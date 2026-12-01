@@ -11,26 +11,29 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CATEGORY_LIST, CATEGORY_META } from '../data/categories'
 import type { ItineraryDay, ItineraryStop } from '../types/itinerary'
 
-type TileStyleId = 'voyager' | 'light' | 'osm'
+type TileStyleId = 'esri-street' | 'esri-topo' | 'esri-imagery'
 
 const TILE_STYLES: Record<
   TileStyleId,
-  { label: string; url: string; attribution: string }
+  { label: string; url: string; attribution: string; maxNativeZoom: number }
 > = {
-  voyager: {
-    label: 'Voyager',
-    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
+  'esri-street': {
+    label: 'Esri Street',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Esri, HERE, Garmin, OpenStreetMap contributors',
+    maxNativeZoom: 18,
   },
-  light: {
-    label: 'Minimal',
-    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
+  'esri-topo': {
+    label: 'Esri Topo',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Esri, HERE, Garmin, OpenStreetMap contributors',
+    maxNativeZoom: 18,
   },
-  osm: {
-    label: 'Street',
-    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
-    attribution: '&copy; OpenStreetMap contributors',
+  'esri-imagery': {
+    label: 'Satellite',
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    attribution: 'Esri, HERE, Garmin, OpenStreetMap contributors',
+    maxNativeZoom: 18,
   },
 }
 
@@ -117,7 +120,7 @@ export function ItineraryMap({
   const markerLayerRef = useRef<L.LayerGroup | null>(null)
   const markersByIdRef = useRef<Record<string, L.Marker>>({})
 
-  const [tileStyle, setTileStyle] = useState<TileStyleId>('voyager')
+  const [tileStyle, setTileStyle] = useState<TileStyleId>('esri-street')
   const [showRoutes, setShowRoutes] = useState(true)
 
   const flatVisibleStops = useMemo(
@@ -147,11 +150,17 @@ export function ItineraryMap({
       preferCanvas: false,
     })
 
+    map.attributionControl.setPrefix(
+      '<a href="https://leafletjs.com" title="A JavaScript library for interactive maps">Leaflet</a>',
+    )
+
     L.control.zoom({ position: 'bottomright' }).addTo(map)
 
-    const initialTile = L.tileLayer(TILE_STYLES.voyager.url, {
-      attribution: TILE_STYLES.voyager.attribution,
+    const defaultCfg = TILE_STYLES['esri-street']
+    const initialTile = L.tileLayer(defaultCfg.url, {
+      attribution: defaultCfg.attribution,
       maxZoom: 19,
+      maxNativeZoom: defaultCfg.maxNativeZoom,
     }).addTo(map)
 
     tileLayerRef.current = initialTile
@@ -195,6 +204,7 @@ export function ItineraryMap({
     tileLayerRef.current = L.tileLayer(cfg.url, {
       attribution: cfg.attribution,
       maxZoom: 19,
+      maxNativeZoom: cfg.maxNativeZoom,
     }).addTo(map)
     tileLayerRef.current.bringToBack()
   }, [tileStyle])
@@ -393,7 +403,7 @@ export function ItineraryMap({
   }
 
   const cycleTileStyle = () => {
-    const order: TileStyleId[] = ['voyager', 'light', 'osm']
+    const order: TileStyleId[] = ['esri-street', 'esri-topo', 'esri-imagery']
     const next = order[(order.indexOf(tileStyle) + 1) % order.length]
     setTileStyle(next)
   }
