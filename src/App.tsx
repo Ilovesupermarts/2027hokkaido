@@ -3,6 +3,7 @@ import { DaySelectorBar, type MobileViewMode } from './components/DaySelectorBar
 import { FilterBar } from './components/FilterBar'
 import { Header, type ActiveTab } from './components/Header'
 import { ItineraryMap } from './components/ItineraryMap'
+import { MobileBottomNav } from './components/MobileBottomNav'
 import { TimelinePanel } from './components/TimelinePanel'
 import { TripInfoHub } from './components/TripInfoHub'
 import { CATEGORY_META } from './data/categories'
@@ -34,7 +35,8 @@ export function App() {
   const [selectionSource, setSelectionSource] = useState<
     'timeline' | 'map' | 'hub'
   >('timeline')
-  const [mobileView, setMobileView] = useState<MobileViewMode>('timeline')
+  // Default mobile portrait to 'split' (map on top + synced timeline below)
+  const [mobileView, setMobileView] = useState<MobileViewMode>('split')
   const [fitTrigger, setFitTrigger] = useState(0)
 
   // Filters & search
@@ -93,7 +95,13 @@ export function App() {
       }
       return true
     },
-    [onlyMustSee, onlyKidFavorite, hideCompleted, completedStopIds, normalizedQuery],
+    [
+      onlyMustSee,
+      onlyKidFavorite,
+      hideCompleted,
+      completedStopIds,
+      normalizedQuery,
+    ],
   )
 
   // Per-day matching stop counts (across all filters) for DaySelectorBar badges
@@ -194,6 +202,12 @@ export function App() {
     setSelectedStopId(stop.id)
   }, [])
 
+  const handleLocateStopOnMap = useCallback((stop: ItineraryStop) => {
+    setSelectionSource('timeline')
+    setSelectedStopId(stop.id)
+    setMobileView('map')
+  }, [])
+
   const handleSelectStopFromMap = useCallback((stop: ItineraryStop) => {
     setSelectionSource('map')
     setSelectedStopId(stop.id)
@@ -231,11 +245,24 @@ export function App() {
     setSelectionSource('hub')
     setSelectedStopId(target.id)
     setActiveTab('itinerary')
-    setMobileView('map')
+    setMobileView('split')
   }, [])
 
+  const handleMobileNavSelect = useCallback(
+    (tab: ActiveTab, view?: MobileViewMode) => {
+      setActiveTab(tab)
+      if (view) {
+        setMobileView(view)
+      }
+    },
+    [],
+  )
+
+  const showMobileMap = mobileView === 'map' || mobileView === 'split'
+  const showMobileTimeline = mobileView === 'timeline' || mobileView === 'split'
+
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#F6F7F9]">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#F6F7F9]">
       <Header
         activeTab={activeTab}
         onTabChange={setActiveTab}
@@ -254,16 +281,40 @@ export function App() {
             stopCountByDay={stopCountByDay}
             totalMatchingStops={totalMatchingStops}
             isFiltering={hasActiveFilters}
-            mobileView={mobileView}
-            onMobileViewChange={setMobileView}
           />
 
-          {/* Main Split Workspace: Timeline (Left) + Synced Leaflet Map (Right) */}
-          <div className="relative flex min-h-0 flex-1 overflow-hidden">
-            {/* Left Pane: Filters + Day-by-Day Timeline */}
+          {/* Main Workspace: Portrait Vertical Split (Map top + Timeline bottom) on Mobile, Side-by-Side (Timeline left + Map right) on Desktop */}
+          <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+            {/* Map Pane: Top 38% in mobile Split, Full height in mobile Map, Right 52-55% on Desktop */}
+            <section
+              className={`order-1 lg:order-2 lg:block lg:h-auto lg:min-h-0 lg:flex-1 lg:border-b-0 ${
+                mobileView === 'split'
+                  ? 'block h-[37%] min-h-[200px] shrink-0 border-b border-[#DCE2EC]'
+                  : mobileView === 'map'
+                    ? 'block min-h-0 flex-1'
+                    : 'hidden'
+              }`}
+            >
+              <ItineraryMap
+                visibleDays={visibleDays}
+                selectedDayId={selectedDayId}
+                selectedStopId={selectedStopId}
+                hoveredStopId={hoveredStopId}
+                pinNumberMap={pinNumberMap}
+                pinColorMap={pinColorMap}
+                completedStopIds={completedStopIds}
+                fitTrigger={fitTrigger}
+                onSelectStopFromMap={handleSelectStopFromMap}
+                onHoverStop={setHoveredStopId}
+                isVisible={activeTab === 'itinerary' && showMobileMap}
+                compactMobile={mobileView === 'split'}
+              />
+            </section>
+
+            {/* Timeline Pane: Bottom 63% in mobile Split, Full height in mobile Timeline, Left 45-48% on Desktop */}
             <aside
-              className={`flex min-h-0 flex-col border-r border-[#E5E9F0] bg-[#F6F7F9] lg:flex lg:w-[48%] xl:w-[45%] ${
-                mobileView === 'timeline' ? 'flex w-full' : 'hidden'
+              className={`order-2 flex min-h-0 flex-col bg-[#F6F7F9] lg:order-1 lg:flex lg:w-[48%] lg:flex-none lg:border-r lg:border-[#E5E9F0] xl:w-[45%] ${
+                showMobileTimeline ? 'flex flex-1' : 'hidden'
               }`}
             >
               <FilterBar
@@ -292,36 +343,23 @@ export function App() {
                 pinColorMap={pinColorMap}
                 completedStopIds={completedStopIds}
                 onSelectStop={handleSelectStopFromTimeline}
+                onLocateStopOnMap={handleLocateStopOnMap}
                 onHoverStop={setHoveredStopId}
                 onToggleComplete={handleToggleComplete}
                 onFocusDayOnMap={handleSelectDay}
                 onResetFilters={handleResetFilters}
               />
             </aside>
-
-            {/* Right Pane: Interactive Synced Leaflet Map */}
-            <section
-              className={`min-h-0 flex-1 lg:block ${
-                mobileView === 'map' ? 'block w-full' : 'hidden'
-              }`}
-            >
-              <ItineraryMap
-                visibleDays={visibleDays}
-                selectedDayId={selectedDayId}
-                selectedStopId={selectedStopId}
-                hoveredStopId={hoveredStopId}
-                pinNumberMap={pinNumberMap}
-                pinColorMap={pinColorMap}
-                completedStopIds={completedStopIds}
-                fitTrigger={fitTrigger}
-                onSelectStopFromMap={handleSelectStopFromMap}
-                onHoverStop={setHoveredStopId}
-                isVisible={mobileView === 'map' || activeTab === 'itinerary'}
-              />
-            </section>
           </div>
         </>
       )}
+
+      {/* Thumb-friendly Bottom Navigation Bar for Mobile Portrait (< lg) */}
+      <MobileBottomNav
+        activeTab={activeTab}
+        mobileView={mobileView}
+        onSelectMode={handleMobileNavSelect}
+      />
     </div>
   )
 }

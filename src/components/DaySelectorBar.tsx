@@ -3,13 +3,11 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  List,
-  Map as MapIcon,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { ItineraryDay } from '../types/itinerary'
 
-export type MobileViewMode = 'timeline' | 'map'
+export type MobileViewMode = 'split' | 'timeline' | 'map'
 
 interface DaySelectorBarProps {
   days: ItineraryDay[]
@@ -18,8 +16,6 @@ interface DaySelectorBarProps {
   stopCountByDay: Record<string, number>
   totalMatchingStops: number
   isFiltering: boolean
-  mobileView: MobileViewMode
-  onMobileViewChange: (mode: MobileViewMode) => void
 }
 
 export function DaySelectorBar({
@@ -29,8 +25,6 @@ export function DaySelectorBar({
   stopCountByDay,
   totalMatchingStops,
   isFiltering,
-  mobileView,
-  onMobileViewChange,
 }: DaySelectorBarProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
@@ -64,94 +58,61 @@ export function DaySelectorBar({
   }
 
   return (
-    <div className="border-b border-[#E5E9F0] bg-white">
-      {/* Mobile Day Controls (< md): Dropdown + Prev/Next + All/D1..D8 Quick Strip */}
-      <div className="space-y-2 px-3 py-2 md:hidden">
+    <div className="shrink-0 border-b border-[#E5E9F0] bg-white">
+      {/* Mobile Portrait Day Controls (< lg): Full-width Prev/Dropdown/Next + One-tap All & D1..D8 */}
+      <div className="space-y-1.5 px-3 py-2 lg:hidden">
         <div className="flex items-center gap-1.5">
-          {/* Prev / Dropdown / Next */}
-          <div className="flex min-w-0 flex-1 items-center gap-1">
-            <button
-              id="mobile-prev-day-btn"
-              type="button"
-              onClick={() => handleStepDay(-1)}
-              className="flex h-9 w-8 shrink-0 items-center justify-center rounded-xl border border-[#E5E9F0] bg-[#F8FAFC] text-[#334155] active:bg-slate-100"
-              aria-label="Previous day"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
+          <button
+            id="mobile-prev-day-btn"
+            type="button"
+            onClick={() => handleStepDay(-1)}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E5E9F0] bg-[#F8FAFC] text-[#334155] active:bg-slate-100"
+            aria-label="Previous day"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
 
-            <div className="relative min-w-0 flex-1">
-              <select
-                id="mobile-day-select"
-                aria-label="Select itinerary day"
-                value={selectedDayId}
-                onChange={(e) => onSelectDay(e.target.value)}
-                className="h-9 w-full appearance-none truncate rounded-xl border border-[#1B365D]/25 bg-[#1B365D] pr-8 pl-3 text-xs font-bold text-white shadow-2xs focus:border-[#1B365D] focus:outline-none"
-              >
-                <option value="all" className="bg-white text-[#111827]">
-                  All 8 Days ({totalMatchingStops} stops)
-                </option>
-                {days.map((day) => {
-                  const count = stopCountByDay[day.id] ?? 0
-                  const suffix = isFiltering ? ` (${count})` : ''
-                  return (
-                    <option
-                      key={day.id}
-                      value={day.id}
-                      className="bg-white text-[#111827]"
-                    >
-                      Day {day.dayNumber} · {day.shortDate} — {day.region}
-                      {suffix}
-                    </option>
-                  )
-                })}
-              </select>
-              <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-white/90" />
-            </div>
-
-            <button
-              id="mobile-next-day-btn"
-              type="button"
-              onClick={() => handleStepDay(1)}
-              className="flex h-9 w-8 shrink-0 items-center justify-center rounded-xl border border-[#E5E9F0] bg-[#F8FAFC] text-[#334155] active:bg-slate-100"
-              aria-label="Next day"
+          <div className="relative min-w-0 flex-1">
+            <select
+              id="mobile-day-select"
+              aria-label="Select itinerary day"
+              value={selectedDayId}
+              onChange={(e) => onSelectDay(e.target.value)}
+              className="h-9 w-full appearance-none truncate rounded-xl border border-[#1B365D]/20 bg-[#1B365D] pr-8 pl-3 text-xs font-bold text-white shadow-2xs focus:border-[#1B365D] focus:outline-none"
             >
-              <ChevronRight className="h-4 w-4" />
-            </button>
+              <option value="all" className="bg-white text-[#111827]">
+                All 8 Days ({totalMatchingStops} stops)
+              </option>
+              {days.map((day) => {
+                const count = stopCountByDay[day.id] ?? 0
+                const suffix = isFiltering ? ` (${count})` : ''
+                return (
+                  <option
+                    key={day.id}
+                    value={day.id}
+                    className="bg-white text-[#111827]"
+                  >
+                    Day {day.dayNumber} · {day.shortDate} — {day.region}
+                    {suffix}
+                  </option>
+                )
+              })}
+            </select>
+            <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-white/90" />
           </div>
 
-          {/* Mobile Timeline | Map Switcher */}
-          <div className="flex shrink-0 items-center rounded-xl border border-[#E5E9F0] bg-[#F1F5F9] p-0.5">
-            <button
-              id="mobile-view-timeline"
-              type="button"
-              onClick={() => onMobileViewChange('timeline')}
-              className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                mobileView === 'timeline'
-                  ? 'bg-white text-[#1B365D] shadow-xs'
-                  : 'text-[#475569]'
-              }`}
-              aria-label="Timeline view"
-            >
-              <List className="h-3.5 w-3.5" />
-            </button>
-            <button
-              id="mobile-view-map"
-              type="button"
-              onClick={() => onMobileViewChange('map')}
-              className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-                mobileView === 'map'
-                  ? 'bg-white text-[#1B365D] shadow-xs'
-                  : 'text-[#475569]'
-              }`}
-              aria-label="Map view"
-            >
-              <MapIcon className="h-3.5 w-3.5" />
-            </button>
-          </div>
+          <button
+            id="mobile-next-day-btn"
+            type="button"
+            onClick={() => handleStepDay(1)}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E5E9F0] bg-[#F8FAFC] text-[#334155] active:bg-slate-100"
+            aria-label="Next day"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
         </div>
 
-        {/* One-tap All + D1..D8 grid so every single day is visible at once on mobile */}
+        {/* One-tap All + D1..D8 grid so every single day is visible at once in portrait */}
         <div
           role="tablist"
           aria-label="Quick day switcher"
@@ -172,6 +133,8 @@ export function DaySelectorBar({
           </button>
           {days.map((day) => {
             const isSelected = selectedDayId === day.id
+            const count = stopCountByDay[day.id] ?? 0
+            const dimmed = isFiltering && count === 0 && !isSelected
             return (
               <button
                 key={day.id}
@@ -182,7 +145,9 @@ export function DaySelectorBar({
                 className={`rounded-lg py-1.5 text-center text-[11px] font-bold transition-colors ${
                   isSelected
                     ? 'text-white shadow-2xs'
-                    : 'bg-[#F1F5F9] text-[#334155] active:bg-slate-200'
+                    : dimmed
+                      ? 'bg-slate-100/70 text-slate-400'
+                      : 'bg-[#F1F5F9] text-[#334155] active:bg-slate-200'
                 }`}
                 style={
                   isSelected ? { backgroundColor: day.accentColor } : undefined
@@ -195,8 +160,8 @@ export function DaySelectorBar({
         </div>
       </div>
 
-      {/* Tablet & Desktop Horizontal Day Pills (md+) with Scroll Arrows */}
-      <div className="mx-auto hidden max-w-[1600px] items-center justify-between gap-2 px-4 py-2.5 sm:px-6 md:flex">
+      {/* Desktop Horizontal Day Pills (lg+) with Scroll Arrows */}
+      <div className="mx-auto hidden max-w-[1600px] items-center justify-between gap-2 px-6 py-2.5 lg:flex">
         <div className="relative flex min-w-0 flex-1 items-center">
           {canScrollLeft && (
             <button
@@ -328,36 +293,6 @@ export function DaySelectorBar({
               <ChevronRight className="h-4 w-4" />
             </button>
           )}
-        </div>
-
-        {/* Tablet View Toggle (md to lg) */}
-        <div className="flex shrink-0 items-center rounded-xl border border-[#E5E9F0] bg-[#F1F5F9] p-0.5 lg:hidden">
-          <button
-            type="button"
-            onClick={() => onMobileViewChange('timeline')}
-            className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-              mobileView === 'timeline'
-                ? 'bg-white text-[#1B365D] shadow-xs'
-                : 'text-[#475569]'
-            }`}
-            aria-label="Timeline view"
-          >
-            <List className="h-3.5 w-3.5" />
-            <span>Timeline</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => onMobileViewChange('map')}
-            className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
-              mobileView === 'map'
-                ? 'bg-white text-[#1B365D] shadow-xs'
-                : 'text-[#475569]'
-            }`}
-            aria-label="Map view"
-          >
-            <MapIcon className="h-3.5 w-3.5" />
-            <span>Map</span>
-          </button>
         </div>
       </div>
     </div>

@@ -200,27 +200,27 @@ export function TripInfoHub({ onJumpToStop }: TripInfoHubProps) {
 
   return (
     <main className="thin-scrollbar flex-1 overflow-y-auto bg-[#F6F7F9]">
-      <div className="mx-auto max-w-6xl space-y-8 px-4 py-6 sm:px-6 sm:py-8">
+      <div className="mx-auto max-w-6xl space-y-6 px-3 py-4 sm:space-y-8 sm:px-6 sm:py-8">
         {/* Editorial Hero Card */}
-        <section className="overflow-hidden rounded-3xl border border-[#E5E9F0] bg-white shadow-xs">
-          <div className="relative h-56 w-full overflow-hidden bg-[#1B365D] sm:h-64">
+        <section className="overflow-hidden rounded-2xl border border-[#E5E9F0] bg-white shadow-xs sm:rounded-3xl">
+          <div className="relative h-44 w-full overflow-hidden bg-[#1B365D] sm:h-64">
             <img
               src={bannerUrl}
               alt="Snowy Otaru canal and Mount Yotei winter woodblock illustration"
               className="h-full w-full object-cover object-center"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0F1E36]/90 via-[#0F1E36]/35 to-transparent" />
-            <div className="absolute right-0 bottom-0 left-0 p-5 text-white sm:p-7">
-              <span className="inline-block rounded-md bg-white/15 px-2.5 py-1 font-mono-code text-[11px] font-semibold tracking-wide text-white/95 backdrop-blur-sm">
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0F1E36]/92 via-[#0F1E36]/40 to-transparent" />
+            <div className="absolute right-0 bottom-0 left-0 p-4 text-white sm:p-7">
+              <span className="inline-block rounded-md bg-white/15 px-2 py-0.5 font-mono-code text-[10px] font-semibold tracking-wide text-white/95 backdrop-blur-sm sm:px-2.5 sm:py-1 sm:text-[11px]">
                 TRIP INFO HUB · {TRIP_METADATA.dateRange.toUpperCase()}
               </span>
-              <h2 className="mt-2 text-2xl font-extrabold tracking-tight sm:text-3xl">
+              <h2 className="mt-1.5 text-xl font-extrabold tracking-tight sm:mt-2 sm:text-3xl">
                 Hokkaido 2027 Family Travel Dossier
               </h2>
-              <p className="mt-1 max-w-2xl text-xs text-white/85 sm:text-sm">
+              <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-white/85 sm:text-sm">
                 Flights, station-linked hotels, JR Hokkaido rail strategy,
                 interactive winter packing checklist, budget estimate, and
-                essential Japanese phrases — all in one offline-friendly view.
+                essential Japanese phrases.
               </p>
             </div>
           </div>

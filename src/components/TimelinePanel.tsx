@@ -39,6 +39,7 @@ interface TimelinePanelProps {
   pinColorMap: Record<string, string>
   completedStopIds: Set<string>
   onSelectStop: (stop: ItineraryStop) => void
+  onLocateStopOnMap?: (stop: ItineraryStop) => void
   onHoverStop: (stopId: string | null) => void
   onToggleComplete: (stopId: string) => void
   onFocusDayOnMap: (dayId: string) => void
@@ -71,6 +72,7 @@ export function TimelinePanel({
   pinColorMap,
   completedStopIds,
   onSelectStop,
+  onLocateStopOnMap,
   onHoverStop,
   onToggleComplete,
   onFocusDayOnMap,
@@ -104,7 +106,7 @@ export function TimelinePanel({
 
   if (totalVisibleStops === 0) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
           <SearchX className="h-6 w-6" />
         </div>
@@ -128,18 +130,18 @@ export function TimelinePanel({
   }
 
   return (
-    <div className="thin-scrollbar flex-1 overflow-y-auto px-4 py-4 sm:px-5 sm:py-5">
-      <div className="space-y-8 pb-8">
+    <div className="thin-scrollbar flex-1 overflow-y-auto px-3 py-3 sm:px-5 sm:py-5">
+      <div className="space-y-6 pb-6 sm:space-y-8 sm:pb-8">
         {visibleDays.map(({ day, stops }) => {
           if (stops.length === 0) return null
           return (
             <section
               key={day.id}
               aria-labelledby={`day-heading-${day.id}`}
-              className="space-y-3"
+              className="space-y-2.5 sm:space-y-3"
             >
               {/* Day Header */}
-              <div className="rounded-2xl border border-[#E5E9F0] bg-white p-4 shadow-2xs">
+              <div className="rounded-2xl border border-[#E5E9F0] bg-white p-3.5 shadow-2xs sm:p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -365,7 +367,22 @@ export function TimelinePanel({
                                 ))}
                               </div>
 
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex items-center gap-1 sm:gap-1.5">
+                                {onLocateStopOnMap && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      onLocateStopOnMap(stop)
+                                    }}
+                                    className="inline-flex items-center gap-1 rounded-lg bg-[#1B365D]/8 px-2 py-1 text-[11px] font-semibold text-[#1B365D] transition-colors active:bg-[#1B365D]/15 lg:hidden"
+                                    title="View pin on map"
+                                  >
+                                    <MapPin className="h-3 w-3" />
+                                    <span>Pin</span>
+                                  </button>
+                                )}
+
                                 <button
                                   type="button"
                                   onClick={(e) => handleCopyJapanese(stop, e)}
@@ -380,7 +397,7 @@ export function TimelinePanel({
                                   ) : (
                                     <>
                                       <Copy className="h-3 w-3" />
-                                      <span>JP Address</span>
+                                      <span>JP</span>
                                     </>
                                   )}
                                 </button>

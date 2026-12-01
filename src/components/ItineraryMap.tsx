@@ -50,6 +50,7 @@ interface ItineraryMapProps {
   onSelectStopFromMap: (stop: ItineraryStop) => void
   onHoverStop: (stopId: string | null) => void
   isVisible: boolean
+  compactMobile?: boolean
 }
 
 function escapeHtml(text: string): string {
@@ -113,6 +114,7 @@ export function ItineraryMap({
   onSelectStopFromMap,
   onHoverStop,
   isVisible,
+  compactMobile = false,
 }: ItineraryMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
@@ -185,14 +187,14 @@ export function ItineraryMap({
     }
   }, [])
 
-  // Invalidate size whenever mobile tab toggles map into view
+  // Invalidate size whenever mobile tab toggles map into view or changes split height
   useEffect(() => {
     if (!isVisible || !mapRef.current) return
     const timer = window.setTimeout(() => {
       mapRef.current?.invalidateSize()
-    }, 60)
+    }, 80)
     return () => window.clearTimeout(timer)
-  }, [isVisible])
+  }, [isVisible, compactMobile])
 
   // Switch tile style
   useEffect(() => {
@@ -615,8 +617,14 @@ export function ItineraryMap({
     setTileStyle(next)
   }
 
+  const hasStops = flatVisibleStops.length > 0
+
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#E9EEF4]">
+    <div
+      className={`relative h-full w-full overflow-hidden bg-[#E9EEF4] ${
+        compactMobile ? 'map-compact-mobile' : ''
+      } ${hasStops && !compactMobile ? 'map-has-stepper' : ''}`}
+    >
       {/* Leaflet Container */}
       <div
         ref={containerRef}
@@ -626,23 +634,23 @@ export function ItineraryMap({
       />
 
       {/* Top-Left Compact Map Status / Legend */}
-      <div className="pointer-events-none absolute top-3 left-3 z-[400] flex max-w-[calc(100%-140px)] flex-col gap-2">
-        <div className="pointer-events-auto inline-flex flex-wrap items-center gap-2 rounded-xl border border-[#E5E9F0] bg-white/95 px-3 py-1.5 shadow-sm backdrop-blur-md">
-          <span className="font-display text-xs font-bold text-[#1B365D]">
+      <div className="pointer-events-none absolute top-2.5 left-2.5 z-[400] flex max-w-[calc(100%-132px)] flex-col gap-1.5 sm:top-3 sm:left-3 sm:gap-2">
+        <div className="pointer-events-auto inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-[#E5E9F0] bg-white/95 px-2.5 py-1 shadow-sm backdrop-blur-md sm:gap-2 sm:px-3 sm:py-1.5">
+          <span className="truncate font-display text-[11px] font-bold text-[#1B365D] sm:text-xs">
             {selectedDayId === 'all'
-              ? 'Full Hokkaido Circuit'
+              ? 'Full Circuit'
               : visibleDays[0]?.day
                 ? `Day ${visibleDays[0].day.dayNumber} · ${visibleDays[0].day.region}`
                 : 'Hokkaido Map'}
           </span>
           <span className="text-slate-300">|</span>
-          <span className="font-mono-code text-[11px] font-medium text-[#64748B]">
+          <span className="shrink-0 font-mono-code text-[10px] font-medium text-[#64748B] sm:text-[11px]">
             {flatVisibleStops.length}{' '}
             {flatVisibleStops.length === 1 ? 'pin' : 'pins'}
           </span>
         </div>
 
-        {/* Category Color Legend (single-day view) */}
+        {/* Category Color Legend (single-day view, sm+) */}
         {selectedDayId !== 'all' && (
           <div className="pointer-events-auto hidden flex-wrap items-center gap-2.5 rounded-xl border border-[#E5E9F0] bg-white/92 px-3 py-1.5 shadow-xs backdrop-blur-md sm:inline-flex">
             {CATEGORY_LIST.map((cat) => (
@@ -687,13 +695,14 @@ export function ItineraryMap({
       </div>
 
       {/* Top-Right Floating Map Controls */}
-      <div className="absolute top-3 right-3 z-[400] flex flex-col gap-1.5 sm:flex-row">
+      <div className="absolute top-2.5 right-2.5 z-[400] flex flex-row gap-1 sm:top-3 sm:right-3 sm:gap-1.5">
         <button
           id="map-fit-route-btn"
           type="button"
           onClick={() => fitToVisibleStops(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E9F0] bg-white/95 px-3 py-2 text-xs font-semibold text-[#1E293B] shadow-sm backdrop-blur-md transition-colors hover:bg-white hover:text-[#1B365D]"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E9F0] bg-white/95 p-2 text-xs font-semibold text-[#1E293B] shadow-sm backdrop-blur-md transition-colors hover:bg-white hover:text-[#1B365D] sm:px-3 sm:py-2"
           title="Fit map to visible pins"
+          aria-label="Fit map to route"
         >
           <Maximize2 className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Fit Route</span>
@@ -703,12 +712,13 @@ export function ItineraryMap({
           id="map-toggle-routes-btn"
           type="button"
           onClick={() => setShowRoutes((v) => !v)}
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold shadow-sm backdrop-blur-md transition-colors ${
+          className={`inline-flex items-center gap-1.5 rounded-xl border p-2 text-xs font-semibold shadow-sm backdrop-blur-md transition-colors sm:px-3 sm:py-2 ${
             showRoutes
               ? 'border-[#1B365D] bg-[#1B365D] text-white'
               : 'border-[#E5E9F0] bg-white/95 text-[#475569] hover:bg-white'
           }`}
-          title="Toggle route polylines"
+          title="Toggle route lines"
+          aria-label="Toggle route lines"
         >
           <Route className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Routes</span>
@@ -718,29 +728,34 @@ export function ItineraryMap({
           id="map-tile-style-btn"
           type="button"
           onClick={cycleTileStyle}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E9F0] bg-white/95 px-3 py-2 text-xs font-semibold text-[#1E293B] shadow-sm backdrop-blur-md transition-colors hover:bg-white hover:text-[#1B365D]"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E9F0] bg-white/95 p-2 text-xs font-semibold text-[#1E293B] shadow-sm backdrop-blur-md transition-colors hover:bg-white hover:text-[#1B365D] sm:px-3 sm:py-2"
           title="Switch map tile theme"
+          aria-label="Switch map style"
         >
           <Layers className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">{TILE_STYLES[tileStyle].label}</span>
         </button>
       </div>
 
-      {/* Bottom-Center Stop Stepper Pill */}
-      {flatVisibleStops.length > 0 && (
-        <div className="pointer-events-none absolute right-14 bottom-4 left-3 z-[400] flex justify-start sm:right-auto sm:left-1/2 sm:-translate-x-1/2 sm:justify-center">
-          <div className="pointer-events-auto flex max-w-full items-center gap-1 rounded-2xl border border-[#E5E9F0] bg-white/96 p-1.5 shadow-lg backdrop-blur-md">
+      {/* Bottom-Center Stop Stepper Pill (full Map view & desktop) */}
+      {hasStops && (
+        <div
+          className={`pointer-events-none absolute right-2.5 bottom-3 left-2.5 z-[400] justify-center sm:right-auto sm:bottom-4 sm:left-1/2 sm:-translate-x-1/2 ${
+            compactMobile ? 'hidden lg:flex' : 'flex'
+          }`}
+        >
+          <div className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-1 rounded-2xl border border-[#E5E9F0] bg-white/96 p-1.5 shadow-lg backdrop-blur-md sm:w-auto sm:max-w-full">
             <button
               id="map-prev-stop-btn"
               type="button"
               onClick={() => handleStep(-1)}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#334155] transition-colors hover:bg-slate-100 hover:text-[#1B365D]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#334155] transition-colors hover:bg-slate-100 hover:text-[#1B365D] sm:h-8 sm:w-8"
               aria-label="Previous stop"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
 
-            <div className="flex min-w-0 items-center gap-2 px-2">
+            <div className="flex min-w-0 flex-1 items-center justify-center gap-2 px-1.5 sm:flex-none sm:px-2">
               {selectedEntry ? (
                 <>
                   <span
@@ -752,7 +767,7 @@ export function ItineraryMap({
                   >
                     {pinNumberMap[selectedEntry.stop.id]}
                   </span>
-                  <div className="min-w-0 max-w-[175px] sm:max-w-[240px]">
+                  <div className="min-w-0 flex-1 sm:max-w-[240px]">
                     <div className="truncate text-xs font-bold text-[#111827]">
                       {selectedEntry.stop.title}
                     </div>
@@ -768,15 +783,16 @@ export function ItineraryMap({
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#475569] hover:bg-slate-100 hover:text-[#1B365D] sm:flex"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#1B365D] hover:bg-slate-100 sm:h-7 sm:w-7"
                     title="Open in Google Maps"
+                    aria-label="Open in Google Maps"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </>
               ) : (
-                <span className="px-1 text-xs font-medium text-[#475569]">
-                  Select a pin or step through {flatVisibleStops.length} stops
+                <span className="truncate px-1 text-xs font-medium text-[#475569]">
+                  Tap a pin or step through {flatVisibleStops.length} stops
                 </span>
               )}
             </div>
@@ -785,7 +801,7 @@ export function ItineraryMap({
               id="map-next-stop-btn"
               type="button"
               onClick={() => handleStep(1)}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#334155] transition-colors hover:bg-slate-100 hover:text-[#1B365D]"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#334155] transition-colors hover:bg-slate-100 hover:text-[#1B365D] sm:h-8 sm:w-8"
               aria-label="Next stop"
             >
               <ChevronRight className="h-4 w-4" />
