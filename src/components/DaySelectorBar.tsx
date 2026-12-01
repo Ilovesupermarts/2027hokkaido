@@ -81,7 +81,8 @@ export function DaySelectorBar({
               className="h-9 w-full appearance-none truncate rounded-xl border border-[#1B365D]/20 bg-[#1B365D] pr-8 pl-3 text-xs font-bold text-white shadow-2xs focus:border-[#1B365D] focus:outline-none"
             >
               <option value="all" className="bg-white text-[#111827]">
-                All 8 Days ({totalMatchingStops} stops)
+                All {days.length} {days.length === 1 ? 'Day' : 'Days'} (
+                {totalMatchingStops} stops)
               </option>
               {days.map((day) => {
                 const count = stopCountByDay[day.id] ?? 0
@@ -112,18 +113,31 @@ export function DaySelectorBar({
           </button>
         </div>
 
-        {/* One-tap All + D1..D8 grid so every single day is visible at once in portrait */}
+        {/* One-tap All + D1..DN quick day switcher */}
         <div
           role="tablist"
           aria-label="Quick day switcher"
-          className="grid grid-cols-9 gap-1"
+          className={
+            days.length <= 9
+              ? 'grid gap-1'
+              : 'no-scrollbar flex gap-1 overflow-x-auto'
+          }
+          style={
+            days.length <= 9
+              ? {
+                  gridTemplateColumns: `repeat(${days.length + 1}, minmax(0, 1fr))`,
+                }
+              : undefined
+          }
         >
           <button
             type="button"
             role="tab"
             aria-selected={selectedDayId === 'all'}
             onClick={() => onSelectDay('all')}
-            className={`rounded-lg py-1.5 text-center text-[11px] font-bold transition-colors ${
+            className={`rounded-lg px-2 py-1.5 text-center text-[11px] font-bold transition-colors ${
+              days.length > 9 ? 'shrink-0' : ''
+            } ${
               selectedDayId === 'all'
                 ? 'bg-[#1B365D] text-white shadow-2xs'
                 : 'bg-[#F1F5F9] text-[#475569] active:bg-slate-200'
@@ -196,7 +210,7 @@ export function DaySelectorBar({
               <Calendar className="h-3.5 w-3.5 shrink-0 opacity-85" />
               <div className="flex items-baseline gap-1.5">
                 <span className="text-xs font-bold tracking-tight">
-                  All 8 Days
+                  All {days.length} {days.length === 1 ? 'Day' : 'Days'}
                 </span>
                 <span
                   className={`rounded-full px-1.5 py-0.2 font-mono-code text-[10px] font-medium ${

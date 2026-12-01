@@ -1,9 +1,11 @@
 import { CheckCircle2, Compass, Info, Mountain } from 'lucide-react'
-import { TRIP_METADATA } from '../data/itinerary'
+import type { TripMetadata } from '../types/itinerary'
 
 export type ActiveTab = 'itinerary' | 'info'
 
 interface HeaderProps {
+  tripMetadata: TripMetadata
+  shortDateRange: string
   activeTab: ActiveTab
   onTabChange: (tab: ActiveTab) => void
   completedCount: number
@@ -11,6 +13,8 @@ interface HeaderProps {
 }
 
 export function Header({
+  tripMetadata,
+  shortDateRange,
   activeTab,
   onTabChange,
   completedCount,
@@ -29,21 +33,23 @@ export function Header({
             type="button"
             onClick={() => onTabChange('itinerary')}
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1B365D] text-white shadow-sm transition-transform hover:scale-[1.03] active:scale-[0.98] lg:h-10 lg:w-10"
-            aria-label="Hokkaido 2027 Home"
+            aria-label={`${tripMetadata.title} Home`}
           >
             <Mountain className="h-4 w-4 lg:h-5 lg:w-5" strokeWidth={2.2} />
           </button>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h1 className="truncate text-[15px] font-extrabold tracking-tight text-[#111827] lg:text-lg">
-                {TRIP_METADATA.title}
+                {tripMetadata.title}
               </h1>
-              <span className="rounded-md bg-[#F1F5F9] px-1.5 py-0.5 font-mono-code text-[10px] font-medium text-[#334155] lg:px-2 lg:text-[11px]">
-                Feb 6–13
-              </span>
+              {shortDateRange && (
+                <span className="shrink-0 rounded-md bg-[#F1F5F9] px-1.5 py-0.5 font-mono-code text-[10px] font-medium text-[#334155] lg:px-2 lg:text-[11px]">
+                  {shortDateRange}
+                </span>
+              )}
             </div>
             <p className="hidden truncate text-xs text-[#64748B] lg:block">
-              {TRIP_METADATA.subtitle}
+              {tripMetadata.subtitle}
             </p>
           </div>
         </div>

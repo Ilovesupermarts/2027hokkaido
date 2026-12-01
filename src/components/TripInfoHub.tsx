@@ -20,16 +20,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { BOOKING_META } from '../data/categories'
-import {
-  ACCOMMODATIONS,
-  BUDGET_BREAKDOWN,
-  DEFAULT_PACKING_LIST,
-  FLIGHT_INFO,
-  TRANSIT_GUIDE,
-  TRIP_METADATA,
-  USEFUL_PHRASES,
-} from '../data/itinerary'
-import type { PackingItem } from '../types/itinerary'
+import type { ItineraryBundle, PackingItem } from '../types/itinerary'
 
 const PACKING_STORAGE_KEY = 'hokkaido2027_packing_v1'
 
@@ -38,7 +29,7 @@ interface StoredPackingState {
   customItems: PackingItem[]
 }
 
-function loadPackingState(): StoredPackingState {
+function loadPackingState(defaultPackingList: PackingItem[]): StoredPackingState {
   try {
     const raw = window.localStorage.getItem(PACKING_STORAGE_KEY)
     if (raw) {
@@ -51,12 +42,16 @@ function loadPackingState(): StoredPackingState {
     // fallback to defaults
   }
   return {
-    checkedIds: DEFAULT_PACKING_LIST.filter((i) => i.defaultChecked).map((i) => i.id),
+    checkedIds: defaultPackingList
+      .filter((i) => i.defaultChecked)
+      .map((i) => i.id),
     customItems: [],
   }
 }
 
 interface TripInfoHubProps {
+  bundle: ItineraryBundle
+  circuitRoute: string
   onJumpToStop: (stopId: string) => void
 }
 
@@ -91,9 +86,24 @@ const ONSEN_RULES = [
   },
 ]
 
-export function TripInfoHub({ onJumpToStop }: TripInfoHubProps) {
+export function TripInfoHub({
+  bundle,
+  circuitRoute,
+  onJumpToStop,
+}: TripInfoHubProps) {
+  const {
+    tripMetadata,
+    days,
+    flights,
+    accommodations,
+    transitGuide,
+    packingList,
+    phrases,
+    budgetBreakdown,
+  } = bundle
+
   const [packingState, setPackingState] = useState<StoredPackingState>(() =>
-    loadPackingState(),
+    loadPackingState(packingList),
   )
   const [newItemLabel, setNewItemLabel] = useState('')
   const [newItemCategory, setNewItemCategory] =
@@ -113,8 +123,8 @@ export function TripInfoHub({ onJumpToStop }: TripInfoHubProps) {
   }, [packingState])
 
   const allPackingItems = useMemo(
-    () => [...DEFAULT_PACKING_LIST, ...packingState.customItems],
-    [packingState.customItems],
+    () => [...packingList, ...packingState.customItems],
+    [packingList, packingState.customItems],
   )
 
   const checkedSet = useMemo(
@@ -168,9 +178,7 @@ export function TripInfoHub({ onJumpToStop }: TripInfoHubProps) {
 
   const resetPackingList = () => {
     setPackingState({
-      checkedIds: DEFAULT_PACKING_LIST.filter((i) => i.defaultChecked).map(
-        (i) => i.id,
-      ),
+      checkedIds: packingList.filter((i) => i.defaultChecked).map((i) => i.id),
       customItems: [],
     })
   }
@@ -184,15 +192,18 @@ export function TripInfoHub({ onJumpToStop }: TripInfoHubProps) {
   }
 
   const totalBudgetJpy = useMemo(
-    () => BUDGET_BREAKDOWN.reduce((sum, cat) => sum + cat.estimatedJpy, 0),
-    [],
+    () => budgetBreakdown.reduce((sum, cat) => sum + cat.estimatedJpy, 0),
+    [budgetBreakdown],
   )
+
+  const totalNights = Math.max(0, days.length - 1)
 
   const formatMoney = (jpy: number) => {
     if (currency === 'JPY') {
       return `¥${jpy.toLocaleString('en-US')}`
     }
-    const usd = Math.round(jpy / TRIP_METADATA.jpyPerUsd)
+    const rate = tripMetadata.jpyPerUsd > 0 ? tripMetadata.jpyPerUsd : 150
+    const usd = Math.round(jpy / rate)
     return `$${usd.toLocaleString('en-US')}`
   }
 
@@ -212,10 +223,10 @@ export function TripInfoHub({ onJumpToStop }: TripInfoHubProps) {
             <div className="absolute inset-0 bg-gradient-to-t from-[#0F1E36]/92 via-[#0F1E36]/40 to-transparent" />
             <div className="absolute right-0 bottom-0 left-0 p-4 text-white sm:p-7">
               <span className="inline-block rounded-md bg-white/15 px-2 py-0.5 font-mono-code text-[10px] font-semibold tracking-wide text-white/95 backdrop-blur-sm sm:px-2.5 sm:py-1 sm:text-[11px]">
-                TRIP INFO HUB · {TRIP_METADATA.dateRange.toUpperCase()}
+                TRIP INFO HUB · {tripMetadata.dateRange.toUpperCase()}
               </span>
               <h2 className="mt-1.5 text-xl font-extrabold tracking-tight sm:mt-2 sm:text-3xl">
-                Hokkaido 2027 Family Travel Dossier
+                {tripMetadata.title} Family Travel Dossier
               </h2>
               <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-white/85 sm:text-sm">
                 Flights, station-linked hotels, JR Hokkaido rail strategy,
@@ -236,7 +247,7 @@ export function TripInfoHub({ onJumpToStop }: TripInfoHubProps) {
                   Travelers
                 </div>
                 <div className="text-sm font-bold text-[#111827]">
-                  {TRIP_METADATA.travelers}
+                  {tripMetadata.travelers}
                 </div>
               </div>
             </div>
@@ -250,7 +261,7 @@ export function TripInfoHub({ onJumpToStop }: TripInfoHubProps) {
                   Climate & Gear
                 </div>
                 <div className="text-sm font-bold text-[#111827]">
-                  {TRIP_METADATA.season}
+                  {tripMetadata.season}
                 </div>
               </div>
             </div>
@@ -264,7 +275,7 @@ export function TripInfoHub({ onJumpToStop }: TripInfoHubProps) {
                   Circuit Route
                 </div>
                 <div className="text-sm font-bold text-[#111827]">
-                  Sapporo → Otaru → Furano → Noboribetsu → Hakodate
+                  {circuitRoute || 'Custom Route'}
                 </div>
               </div>
             </div>
@@ -288,7 +299,7 @@ export function TripInfoHub({ onJumpToStop }: TripInfoHubProps) {
             </p>
 
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {FLIGHT_INFO.map((flight) => (
+              {flights.map((flight) => (
                 <div
                   key={flight.id}
                   className="rounded-xl border border-[#E5E9F0] bg-[#FAFBFD] p-4"
@@ -339,9 +350,9 @@ export function TripInfoHub({ onJumpToStop }: TripInfoHubProps) {
               of mind.
             </p>
             <div className="mt-4 space-y-2.5">
-              {TRIP_METADATA.emergencyContacts.map((contact) => (
+              {tripMetadata.emergencyContacts.map((contact, idx) => (
                 <div
-                  key={contact.label}
+                  key={`${contact.label}-${idx}`}
                   className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E9F0] bg-[#FAFBFD] px-3.5 py-2.5"
                 >
                   <div className="min-w-0">
@@ -371,7 +382,11 @@ export function TripInfoHub({ onJumpToStop }: TripInfoHubProps) {
             <div className="flex items-center gap-2">
               <BedDouble className="h-5 w-5 text-[#1E7A6E]" />
               <h3 className="text-base font-bold text-[#111827]">
-                Accommodations Directory (7 Nights)
+                Accommodations Directory (
+                {totalNights > 0
+                  ? `${totalNights} ${totalNights === 1 ? 'Night' : 'Nights'}`
+                  : `${accommodations.length} Stays`}
+                )
               </h3>
             </div>
             <span className="text-xs text-[#64748B]">
@@ -380,7 +395,7 @@ export function TripInfoHub({ onJumpToStop }: TripInfoHubProps) {
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
-            {ACCOMMODATIONS.map((hotel) => {
+            {accommodations.map((hotel) => {
               const badge = BOOKING_META[hotel.status]
               const isCopied = copiedKey === hotel.id
               return (
@@ -441,14 +456,16 @@ export function TripInfoHub({ onJumpToStop }: TripInfoHubProps) {
                           </>
                         )}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => onJumpToStop(hotel.stopId)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-[#1B365D] px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-[#142947]"
-                      >
-                        <MapPin className="h-3 w-3" />
-                        <span>Show on Map</span>
-                      </button>
+                      {hotel.stopId && (
+                        <button
+                          type="button"
+                          onClick={() => onJumpToStop(hotel.stopId)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#1B365D] px-2.5 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-[#142947]"
+                        >
+                          <MapPin className="h-3 w-3" />
+                          <span>Show on Map</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -466,7 +483,7 @@ export function TripInfoHub({ onJumpToStop }: TripInfoHubProps) {
             </h3>
           </div>
           <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
-            {TRANSIT_GUIDE.map((item) => (
+            {transitGuide.map((item) => (
               <div
                 key={item.id}
                 className="rounded-xl border border-[#E5E9F0] bg-[#FAFBFD] p-4"
@@ -681,13 +698,16 @@ export function TripInfoHub({ onJumpToStop }: TripInfoHubProps) {
                   {formatMoney(totalBudgetJpy)}
                 </div>
                 <div className="mt-1 text-[11px] text-white/80">
-                  {TRIP_METADATA.currencyNote}
+                  {tripMetadata.currencyNote}
                 </div>
               </div>
 
               <div className="mt-4 space-y-3.5">
-                {BUDGET_BREAKDOWN.map((cat) => {
-                  const pct = Math.round((cat.estimatedJpy / totalBudgetJpy) * 100)
+                {budgetBreakdown.map((cat) => {
+                  const pct =
+                    totalBudgetJpy > 0
+                      ? Math.round((cat.estimatedJpy / totalBudgetJpy) * 100)
+                      : 0
                   return (
                     <div key={cat.id}>
                       <div className="flex items-baseline justify-between gap-2">
@@ -754,7 +774,7 @@ export function TripInfoHub({ onJumpToStop }: TripInfoHubProps) {
           </div>
 
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {USEFUL_PHRASES.map((phrase) => {
+            {phrases.map((phrase) => {
               const isCopied = copiedKey === phrase.id
               return (
                 <button

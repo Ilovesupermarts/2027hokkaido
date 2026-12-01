@@ -11,21 +11,60 @@ export function getRouteKey(from: ItineraryStop, to: ItineraryStop): string {
   return `${from.id}->${to.id}`
 }
 
+function getCoordRouteKey(from: ItineraryStop, to: ItineraryStop): string {
+  return `${from.lat.toFixed(4)},${from.lng.toFixed(4)}->${to.lat.toFixed(4)},${to.lng.toFixed(4)}`
+}
+
+function isNearPoint(
+  a: [number, number],
+  lat: number,
+  lng: number,
+  toleranceDeg = 0.015,
+): boolean {
+  return Math.abs(a[0] - lat) <= toleranceDeg && Math.abs(a[1] - lng) <= toleranceDeg
+}
+
+function precomputedMatchesStops(
+  leg: PrecomputedRoadLeg,
+  from: ItineraryStop,
+  to: ItineraryStop,
+): boolean {
+  if (leg.segments && leg.segments.length > 0) {
+    const firstCoords = leg.segments[0].coordinates
+    const lastCoords = leg.segments[leg.segments.length - 1].coordinates
+    if (firstCoords.length === 0 || lastCoords.length === 0) return false
+    return (
+      isNearPoint(firstCoords[0], from.lat, from.lng, 0.05) &&
+      isNearPoint(lastCoords[lastCoords.length - 1], to.lat, to.lng, 0.05)
+    )
+  }
+  if (leg.coordinates.length < 2) return false
+  return (
+    isNearPoint(leg.coordinates[0], from.lat, from.lng) &&
+    isNearPoint(leg.coordinates[leg.coordinates.length - 1], to.lat, to.lng)
+  )
+}
+
 /**
  * Synchronously returns a precomputed or cached real road route for a pair of stops,
- * or null if it needs an asynchronous OSRM lookup (e.g., non-consecutive filtered stops).
+ * or null if coordinates changed or an asynchronous OSRM lookup is needed.
  */
 export function getCachedRoadRoute(
   from: ItineraryStop,
   to: ItineraryStop,
 ): PrecomputedRoadLeg | null {
-  const key = getRouteKey(from, to)
-  return PRECOMPUTED_ROAD_ROUTES[key] ?? dynamicRouteCache.get(key) ?? null
+  const idKey = getRouteKey(from, to)
+  const precomputed = PRECOMPUTED_ROAD_ROUTES[idKey]
+  if (precomputed && precomputedMatchesStops(precomputed, from, to)) {
+    return precomputed
+  }
+  return dynamicRouteCache.get(getCoordRouteKey(from, to)) ?? null
 }
 
 /**
  * Fetches a real road route between any two stops via OSRM and caches the result.
- * Used as a dynamic fallback when category/search filters connect non-adjacent stops.
+ * Used as a dynamic fallback when category/search filters connect non-adjacent stops
+ * or when stop coordinates have been edited in Admin Studio.
  */
 export async function fetchRoadRoute(
   from: ItineraryStop,
@@ -34,7 +73,7 @@ export async function fetchRoadRoute(
   const cached = getCachedRoadRoute(from, to)
   if (cached) return cached
 
-  const key = getRouteKey(from, to)
+  const key = getCoordRouteKey(from, to)
   const existing = inFlightRequests.get(key)
   if (existing) return existing
 

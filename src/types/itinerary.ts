@@ -116,6 +116,8 @@ export interface TripMetadata {
   title: string;
   subtitle: string;
   dateRange: string;
+  shortDateRange?: string;
+  circuitRoute?: string;
   travelers: string;
   season: string;
   currencyNote: string;
@@ -125,4 +127,17 @@ export interface TripMetadata {
     number: string;
     note: string;
   }[];
+}
+
+export interface ItineraryBundle {
+  version: number;
+  updatedAt: string;
+  tripMetadata: TripMetadata;
+  days: ItineraryDay[];
+  flights: FlightInfo[];
+  accommodations: AccommodationInfo[];
+  transitGuide: TransitGuideItem[];
+  packingList: PackingItem[];
+  phrases: PhraseItem[];
+  budgetBreakdown: BudgetCategory[];
 }

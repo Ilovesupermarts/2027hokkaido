@@ -7,7 +7,11 @@ import { MobileBottomNav } from './components/MobileBottomNav'
 import { TimelinePanel } from './components/TimelinePanel'
 import { TripInfoHub } from './components/TripInfoHub'
 import { CATEGORY_META } from './data/categories'
-import { ALL_STOPS, ITINERARY_DAYS } from './data/itinerary'
+import {
+  deriveCircuitRoute,
+  deriveShortDateRange,
+  useItineraryBundle,
+} from './data/store'
 import type { ItineraryStop, StopCategory } from './types/itinerary'
 
 const COMPLETED_STORAGE_KEY = 'hokkaido2027_completed_stops_v1'
@@ -28,8 +32,19 @@ function loadCompletedStops(): Set<string> {
 }
 
 export function App() {
+  const { bundle } = useItineraryBundle()
+  const itineraryDays = bundle.days
+  const allStops = useMemo(
+    () => itineraryDays.flatMap((day) => day.stops),
+    [itineraryDays],
+  )
+  const shortDateRange = useMemo(() => deriveShortDateRange(bundle), [bundle])
+  const circuitRoute = useMemo(() => deriveCircuitRoute(bundle), [bundle])
+
   const [activeTab, setActiveTab] = useState<ActiveTab>('itinerary')
-  const [selectedDayId, setSelectedDayId] = useState<string>('day-1')
+  const [selectedDayId, setSelectedDayId] = useState<string>(
+    () => itineraryDays[0]?.id ?? 'all',
+  )
   const [selectedStopId, setSelectedStopId] = useState<string | null>(null)
   const [hoveredStopId, setHoveredStopId] = useState<string | null>(null)
   const [selectionSource, setSelectionSource] = useState<
@@ -53,6 +68,18 @@ export function App() {
     loadCompletedStops(),
   )
 
+  // Keep document title aligned with editable trip metadata
+  useEffect(() => {
+    document.title = `${bundle.tripMetadata.title} — Family Travel Itinerary & Interactive Map`
+  }, [bundle.tripMetadata.title])
+
+  // Ensure selectedDayId stays valid if days were edited/deleted in Admin
+  const effectiveSelectedDayId = useMemo(() => {
+    if (selectedDayId === 'all') return 'all'
+    if (itineraryDays.some((d) => d.id === selectedDayId)) return selectedDayId
+    return itineraryDays[0]?.id ?? 'all'
+  }, [selectedDayId, itineraryDays])
+
   useEffect(() => {
     try {
       window.localStorage.setItem(
@@ -63,6 +90,19 @@ export function App() {
       // ignore storage errors
     }
   }, [completedStopIds])
+
+  const existingStopIdSet = useMemo(
+    () => new Set(allStops.map((s) => s.id)),
+    [allStops],
+  )
+
+  const validCompletedCount = useMemo(() => {
+    let count = 0
+    for (const id of completedStopIds) {
+      if (existingStopIdSet.has(id)) count += 1
+    }
+    return count
+  }, [completedStopIds, existingStopIdSet])
 
   const normalizedQuery = searchQuery.trim().toLowerCase()
 
@@ -108,7 +148,7 @@ export function App() {
   const { stopCountByDay, totalMatchingStops } = useMemo(() => {
     const counts: Record<string, number> = {}
     let total = 0
-    for (const day of ITINERARY_DAYS) {
+    for (const day of itineraryDays) {
       const matched = day.stops.filter((stop) => {
         if (!matchesNonCategoryFilters(stop)) return false
         if (activeCategory !== 'all' && stop.category !== activeCategory) {
@@ -120,14 +160,14 @@ export function App() {
       total += matched
     }
     return { stopCountByDay: counts, totalMatchingStops: total }
-  }, [matchesNonCategoryFilters, activeCategory])
+  }, [itineraryDays, matchesNonCategoryFilters, activeCategory])
 
   // Category pill counts within currently selected day scope
   const categoryCounts = useMemo(() => {
     const scopedDays =
-      selectedDayId === 'all'
-        ? ITINERARY_DAYS
-        : ITINERARY_DAYS.filter((d) => d.id === selectedDayId)
+      effectiveSelectedDayId === 'all'
+        ? itineraryDays
+        : itineraryDays.filter((d) => d.id === effectiveSelectedDayId)
 
     const counts: Record<StopCategory | 'all', number> = {
       all: 0,
@@ -146,14 +186,14 @@ export function App() {
       }
     }
     return counts
-  }, [selectedDayId, matchesNonCategoryFilters])
+  }, [itineraryDays, effectiveSelectedDayId, matchesNonCategoryFilters])
 
   // Visible days & stops rendered in Timeline and Map
   const visibleDays = useMemo(() => {
     const scopedDays =
-      selectedDayId === 'all'
-        ? ITINERARY_DAYS
-        : ITINERARY_DAYS.filter((d) => d.id === selectedDayId)
+      effectiveSelectedDayId === 'all'
+        ? itineraryDays
+        : itineraryDays.filter((d) => d.id === effectiveSelectedDayId)
 
     return scopedDays.map((day) => ({
       day,
@@ -165,23 +205,28 @@ export function App() {
         return true
       }),
     }))
-  }, [selectedDayId, matchesNonCategoryFilters, activeCategory])
+  }, [
+    itineraryDays,
+    effectiveSelectedDayId,
+    matchesNonCategoryFilters,
+    activeCategory,
+  ])
 
   // Unified pin numbers and colors so Timeline cards & Map pins match 1:1
   const { pinNumberMap, pinColorMap } = useMemo(() => {
     const numbers: Record<string, number> = {}
     const colors: Record<string, string> = {}
 
-    if (selectedDayId === 'all') {
+    if (effectiveSelectedDayId === 'all') {
       let running = 1
-      for (const day of ITINERARY_DAYS) {
+      for (const day of itineraryDays) {
         for (const stop of day.stops) {
           numbers[stop.id] = running++
           colors[stop.id] = day.accentColor
         }
       }
     } else {
-      for (const day of ITINERARY_DAYS) {
+      for (const day of itineraryDays) {
         day.stops.forEach((stop, idx) => {
           numbers[stop.id] = idx + 1
           colors[stop.id] = CATEGORY_META[stop.category].color
@@ -189,7 +234,7 @@ export function App() {
       }
     }
     return { pinNumberMap: numbers, pinColorMap: colors }
-  }, [selectedDayId])
+  }, [itineraryDays, effectiveSelectedDayId])
 
   const handleSelectDay = useCallback((dayId: string) => {
     setSelectedDayId(dayId)
@@ -233,20 +278,23 @@ export function App() {
     setHideCompleted(false)
   }, [])
 
-  const handleJumpToStopFromHub = useCallback((stopId: string) => {
-    const target = ALL_STOPS.find((s) => s.id === stopId)
-    if (!target) return
-    setSearchQuery('')
-    setActiveCategory('all')
-    setOnlyMustSee(false)
-    setOnlyKidFavorite(false)
-    setHideCompleted(false)
-    setSelectedDayId(target.dayId)
-    setSelectionSource('hub')
-    setSelectedStopId(target.id)
-    setActiveTab('itinerary')
-    setMobileView('split')
-  }, [])
+  const handleJumpToStopFromHub = useCallback(
+    (stopId: string) => {
+      const target = allStops.find((s) => s.id === stopId)
+      if (!target) return
+      setSearchQuery('')
+      setActiveCategory('all')
+      setOnlyMustSee(false)
+      setOnlyKidFavorite(false)
+      setHideCompleted(false)
+      setSelectedDayId(target.dayId)
+      setSelectionSource('hub')
+      setSelectedStopId(target.id)
+      setActiveTab('itinerary')
+      setMobileView('split')
+    },
+    [allStops],
+  )
 
   const handleMobileNavSelect = useCallback(
     (tab: ActiveTab, view?: MobileViewMode) => {
@@ -264,19 +312,25 @@ export function App() {
   return (
     <div className="flex h-[100dvh] flex-col overflow-hidden bg-[#F6F7F9]">
       <Header
+        tripMetadata={bundle.tripMetadata}
+        shortDateRange={shortDateRange}
         activeTab={activeTab}
         onTabChange={setActiveTab}
-        completedCount={completedStopIds.size}
-        totalStops={ALL_STOPS.length}
+        completedCount={validCompletedCount}
+        totalStops={allStops.length}
       />
 
       {activeTab === 'info' ? (
-        <TripInfoHub onJumpToStop={handleJumpToStopFromHub} />
+        <TripInfoHub
+          bundle={bundle}
+          circuitRoute={circuitRoute}
+          onJumpToStop={handleJumpToStopFromHub}
+        />
       ) : (
         <>
           <DaySelectorBar
-            days={ITINERARY_DAYS}
-            selectedDayId={selectedDayId}
+            days={itineraryDays}
+            selectedDayId={effectiveSelectedDayId}
             onSelectDay={handleSelectDay}
             stopCountByDay={stopCountByDay}
             totalMatchingStops={totalMatchingStops}
@@ -297,7 +351,7 @@ export function App() {
             >
               <ItineraryMap
                 visibleDays={visibleDays}
-                selectedDayId={selectedDayId}
+                selectedDayId={effectiveSelectedDayId}
                 selectedStopId={selectedStopId}
                 hoveredStopId={hoveredStopId}
                 pinNumberMap={pinNumberMap}
@@ -335,7 +389,7 @@ export function App() {
 
               <TimelinePanel
                 visibleDays={visibleDays}
-                selectedDayId={selectedDayId}
+                selectedDayId={effectiveSelectedDayId}
                 selectedStopId={selectedStopId}
                 hoveredStopId={hoveredStopId}
                 selectionSource={selectionSource}

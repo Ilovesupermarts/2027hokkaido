@@ -1,0 +1,146 @@
+import { useCallback, useEffect, useState } from 'react'
+import type { ItineraryBundle } from '../types/itinerary'
+import { buildDateRangesFromDays } from '../utils/dates'
+import { DEFAULT_ITINERARY_BUNDLE } from './itinerary'
+
+export const ITINERARY_OVERRIDE_KEY = 'hokkaido2027_itinerary_bundle_v1'
+const ITINERARY_UPDATED_EVENT = 'hokkaido2027:itinerary-updated'
+
+export type BundleSource = 'bundled' | 'local-override'
+
+export interface LoadedBundle {
+  bundle: ItineraryBundle
+  source: BundleSource
+}
+
+export function cloneBundle(bundle: ItineraryBundle): ItineraryBundle {
+  return JSON.parse(JSON.stringify(bundle)) as ItineraryBundle
+}
+
+export function isValidItineraryBundle(value: unknown): value is ItineraryBundle {
+  if (!value || typeof value !== 'object') return false
+  const obj = value as Record<string, unknown>
+  if (!obj.tripMetadata || typeof obj.tripMetadata !== 'object') return false
+  if (!Array.isArray(obj.days)) return false
+  if (!Array.isArray(obj.flights)) return false
+  if (!Array.isArray(obj.accommodations)) return false
+  if (!Array.isArray(obj.transitGuide)) return false
+  if (!Array.isArray(obj.packingList)) return false
+  if (!Array.isArray(obj.phrases)) return false
+  if (!Array.isArray(obj.budgetBreakdown)) return false
+  return true
+}
+
+function parseTimestamp(iso: string | undefined): number {
+  if (!iso) return 0
+  const ms = Date.parse(iso)
+  return Number.isNaN(ms) ? 0 : ms
+}
+
+/**
+ * Loads the active itinerary bundle.
+ * If a local admin update exists in localStorage AND is newer than the currently deployed build,
+ * it is used immediately for instant preview. Once GitHub Pages deploys an equal or newer build,
+ * the stale local override is cleared automatically so everyone stays synced.
+ */
+export function loadItineraryBundle(): LoadedBundle {
+  try {
+    const raw = window.localStorage.getItem(ITINERARY_OVERRIDE_KEY)
+    if (raw) {
+      const parsed: unknown = JSON.parse(raw)
+      if (isValidItineraryBundle(parsed)) {
+        const overrideMs = parseTimestamp(parsed.updatedAt)
+        const bundledMs = parseTimestamp(DEFAULT_ITINERARY_BUNDLE.updatedAt)
+        if (overrideMs > bundledMs) {
+          return { bundle: parsed, source: 'local-override' }
+        }
+        // Deployed bundle has caught up or surpassed local override
+        window.localStorage.removeItem(ITINERARY_OVERRIDE_KEY)
+      }
+    }
+  } catch {
+    // ignore storage read errors
+  }
+
+  return {
+    bundle: cloneBundle(DEFAULT_ITINERARY_BUNDLE),
+    source: 'bundled',
+  }
+}
+
+export function saveLocalItineraryBundle(
+  bundle: ItineraryBundle,
+  explicitTimestamp?: string,
+): ItineraryBundle {
+  const stamped: ItineraryBundle = {
+    ...bundle,
+    version: bundle.version || 1,
+    updatedAt: explicitTimestamp ?? new Date().toISOString(),
+  }
+  window.localStorage.setItem(ITINERARY_OVERRIDE_KEY, JSON.stringify(stamped))
+  window.dispatchEvent(new CustomEvent(ITINERARY_UPDATED_EVENT))
+  return stamped
+}
+
+export function clearLocalItineraryOverride(): void {
+  try {
+    window.localStorage.removeItem(ITINERARY_OVERRIDE_KEY)
+    window.dispatchEvent(new CustomEvent(ITINERARY_UPDATED_EVENT))
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function deriveShortDateRange(bundle: ItineraryBundle): string {
+  if (bundle.tripMetadata.shortDateRange?.trim()) {
+    return bundle.tripMetadata.shortDateRange.trim()
+  }
+  const derived = buildDateRangesFromDays(bundle.days).shortDateRange
+  return derived || bundle.tripMetadata.dateRange
+}
+
+export function deriveCircuitRoute(bundle: ItineraryBundle): string {
+  if (bundle.tripMetadata.circuitRoute?.trim()) {
+    return bundle.tripMetadata.circuitRoute.trim()
+  }
+  const uniqueRegions: string[] = []
+  for (const day of bundle.days) {
+    const region = day.region.trim()
+    if (region && uniqueRegions[uniqueRegions.length - 1] !== region) {
+      uniqueRegions.push(region)
+    }
+  }
+  return uniqueRegions.join(' → ')
+}
+
+/**
+ * React hook used by the main site so updates saved in admin.html apply immediately
+ * across tabs (via window storage events) and on page reload.
+ */
+export function useItineraryBundle() {
+  const [loaded, setLoaded] = useState<LoadedBundle>(() => loadItineraryBundle())
+
+  const refresh = useCallback(() => {
+    setLoaded(loadItineraryBundle())
+  }, [])
+
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === ITINERARY_OVERRIDE_KEY) {
+        refresh()
+      }
+    }
+    window.addEventListener('storage', onStorage)
+    window.addEventListener(ITINERARY_UPDATED_EVENT, refresh)
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener(ITINERARY_UPDATED_EVENT, refresh)
+    }
+  }, [refresh])
+
+  return {
+    bundle: loaded.bundle,
+    source: loaded.source,
+    refresh,
+  }
+}

@@ -19,6 +19,9 @@ npm install
 npm run dev
 ```
 
-## Customizing the Itinerary
+## Customizing the Itinerary (Admin Studio)
 
-All days, stops, coordinates, flights, accommodations, packing list items, and budget figures live in [`src/data/itinerary.ts`](src/data/itinerary.ts). Edit that file and push to `main` to publish updates automatically to GitHub Pages.
+- **Web Admin Page:** https://ilovesupermarts.github.io/2027hokkaido/admin.html (or `/2027hokkaido/admin.html` locally during `npm run dev`)
+- Edit the trip start date (with one-click whole-trip date shifting), individual day dates, stops, map coordinates (via interactive map pin picker), flights, accommodations, rail tips, packing checklist, Japanese phrases, and budget.
+- Clicking **Update Main Site** immediately updates the main itinerary page in your browser, and when a scoped GitHub Personal Access Token (`Contents: Read and write`) is added under **Publish & Sync**, it commits directly to [`src/data/itinerary-data.json`](src/data/itinerary-data.json) on `main` to automatically redeploy the live GitHub Pages site for everyone.
+

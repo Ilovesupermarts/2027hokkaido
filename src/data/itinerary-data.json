@@ -1,0 +1,1449 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-01T00:00:00.000Z",
+  "tripMetadata": {
+    "title": "Hokkaido 2027",
+    "subtitle": "Family Winter Snow Festival & Onsen Circuit",
+    "dateRange": "Feb 6 – Feb 13, 2027",
+    "travelers": "Family of 4 (2 Adults, 2 Kids)",
+    "season": "Peak Winter · -7°C to 1°C",
+    "currencyNote": "Approximate rate: ¥150 ≈ $1 USD (cash useful at markets & small ramen shops)",
+    "jpyPerUsd": 150,
+    "emergencyContacts": [
+      {
+        "label": "Police",
+        "number": "110",
+        "note": "English interpretation available"
+      },
+      {
+        "label": "Ambulance / Fire",
+        "number": "119",
+        "note": "Medical & fire emergencies"
+      },
+      {
+        "label": "Japan Visitor Hotline (JNTO)",
+        "number": "050-3816-2787",
+        "note": "24/7 multilingual travel & medical support"
+      },
+      {
+        "label": "JR Hokkaido Info",
+        "number": "011-222-7111",
+        "note": "Winter snow delay & train status updates"
+      }
+    ],
+    "shortDateRange": "Feb 6–13",
+    "circuitRoute": "Sapporo → Otaru → Furano → Noboribetsu → Hakodate"
+  },
+  "days": [
+    {
+      "id": "day-1",
+      "dayNumber": 1,
+      "date": "February 6, 2027",
+      "shortDate": "Feb 6",
+      "weekday": "Sat",
+      "region": "Sapporo",
+      "title": "Arrival & Snow Festival Opening Night",
+      "subtitle": "Touch down at New Chitose, settle in by Sapporo Station, and wander Odori Park’s illuminated ice sculptures.",
+      "accentColor": "#1B365D",
+      "weatherHint": "-4°C · Light snow flurries",
+      "overnightBase": "JR Tower Hotel Nikko Sapporo",
+      "stops": [
+        {
+          "id": "d1-s1",
+          "dayId": "day-1",
+          "time": "13:30",
+          "duration": "1h 15m",
+          "title": "New Chitose Airport (CTS)",
+          "japaneseName": "新千歳空港",
+          "category": "transit",
+          "neighborhood": "Chitose",
+          "address": "Bibi, Chitose, Hokkaido 066-0012",
+          "lat": 42.7752,
+          "lng": 141.6923,
+          "summary": "Clear customs, exchange JR Hokkaido Rail Passes at the JR Information Desk (B1F), and grab Hokkaido milk soft serve before boarding.",
+          "familyTip": "Stop by Royce’ Chocolate World on the 3F connecting corridor — kids can watch the automated chocolate factory line for free while stretching their legs.",
+          "bookingStatus": "booked",
+          "estimatedCostJpy": "¥1,150 / adult (covered by JR Pass)",
+          "tags": [
+            "Airport",
+            "JR Pass",
+            "Chocolate",
+            "Soft Serve"
+          ],
+          "transitToNext": {
+            "mode": "train",
+            "duration": "37 min",
+            "label": "JR Rapid Airport Express → Sapporo Station",
+            "notes": "Reserve u-Seat cars (Car 4) for guaranteed family seating & luggage racks."
+          }
+        },
+        {
+          "id": "d1-s2",
+          "dayId": "day-1",
+          "time": "15:30",
+          "duration": "1h 00m",
+          "title": "JR Tower Hotel Nikko Sapporo",
+          "japaneseName": "JRタワーホテル日航札幌",
+          "category": "stay",
+          "neighborhood": "Sapporo Station",
+          "address": "2-5 Kita 5-jo Nishi, Chuo-ku, Sapporo",
+          "lat": 43.0681,
+          "lng": 141.3526,
+          "summary": "Direct indoor access from Sapporo Station’s south exit — zero trudging through slush with suitcases. Drop bags and layer up with thermal gear.",
+          "familyTip": "Use the underground Chi-Ka-Ho walkway right downstairs if snow picks up; it connects all the way to Odori Park indoors.",
+          "bookingStatus": "booked",
+          "tags": [
+            "Hotel",
+            "Check-in",
+            "Station Connected"
+          ],
+          "transitToNext": {
+            "mode": "walk",
+            "duration": "12 min",
+            "label": "Walk via Chi-Ka-Ho Underground Passage to Odori"
+          }
+        },
+        {
+          "id": "d1-s3",
+          "dayId": "day-1",
+          "time": "17:00",
+          "duration": "1h 45m",
+          "title": "Odori Park — Sapporo Snow Festival",
+          "japaneseName": "大通公園・さっぽろ雪まつり",
+          "category": "sightseeing",
+          "neighborhood": "Odori",
+          "address": "Odorinishi 1–12 Chome, Chuo-ku, Sapporo",
+          "lat": 43.0598,
+          "lng": 141.3489,
+          "summary": "Walk blocks 4 through 10 at blue hour to see monumental illuminated snow sculptures, projection mapping shows, and the Sapporo TV Tower.",
+          "familyTip": "Pack hand warmers (kairo) from Seicomart and visit the small snow slides near Block 8–9. Strollers struggle in packed snow — bring a toddler carrier if needed.",
+          "bookingStatus": "free",
+          "mustSee": true,
+          "kidFavorite": true,
+          "tags": [
+            "Snow Festival",
+            "Illumination",
+            "Iconic",
+            "Night View"
+          ],
+          "transitToNext": {
+            "mode": "walk",
+            "duration": "8 min",
+            "label": "Walk south to Tanukikoji / Susukino edge"
+          }
+        },
+        {
+          "id": "d1-s4",
+          "dayId": "day-1",
+          "time": "19:00",
+          "duration": "1h 15m",
+          "title": "Soup Curry Garaku Sapporo",
+          "japaneseName": "スープカレー GARAKU",
+          "category": "food",
+          "neighborhood": "Tanukikoji",
+          "address": "2-6-1 Minami 2-jo Nishi, Chuo-ku, Sapporo",
+          "lat": 43.0562,
+          "lng": 141.3536,
+          "summary": "Warm up with Sapporo’s signature aromatic soup curry packed with tender braised chicken leg, Hokkaido sweet potatoes, and roasted broccoli.",
+          "familyTip": "Spice level 1 (Mild) is genuinely kid-friendly, and you can pair with cheesy rice. Arrive slightly early or grab a ticket via their queue system.",
+          "bookingStatus": "walk-in",
+          "estimatedCostJpy": "¥1,500–¥1,900 / person",
+          "mustSee": true,
+          "tags": [
+            "Soup Curry",
+            "Dinner",
+            "Local Specialty"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "day-2",
+      "dayNumber": 2,
+      "date": "February 7, 2027",
+      "shortDate": "Feb 7",
+      "weekday": "Sun",
+      "region": "Sapporo",
+      "title": "Seafood Market, Chocolate Park & Mt. Moiwa",
+      "subtitle": "A balanced family day mixing a morning market breakfast, hands-on cookie baking, cedar shrine walks, and dusk skyline views.",
+      "accentColor": "#254E7A",
+      "weatherHint": "-3°C · Partly sunny",
+      "overnightBase": "JR Tower Hotel Nikko Sapporo",
+      "stops": [
+        {
+          "id": "d2-s1",
+          "dayId": "day-2",
+          "time": "09:00",
+          "duration": "1h 10m",
+          "title": "Nijo Fish Market",
+          "japaneseName": "二条市場",
+          "category": "food",
+          "neighborhood": "Soseigawa",
+          "address": "Minami 3-jo Higashi 1–2 Chome, Chuo-ku, Sapporo",
+          "lat": 43.0587,
+          "lng": 141.3596,
+          "summary": "Bustling historic seafood arcade famous for salmon roe (ikura), sweet scallops, grilled king crab legs, and piping hot miso crab soup.",
+          "familyTip": "Ohiso and Donburi Chaya offer kid-sized salmon bowls and cooked grilled fish options for little ones who skip raw sashimi.",
+          "bookingStatus": "walk-in",
+          "estimatedCostJpy": "¥2,200–¥3,500 / person",
+          "tags": [
+            "Kaisendon",
+            "Breakfast",
+            "Seafood Market"
+          ],
+          "transitToNext": {
+            "mode": "train",
+            "duration": "28 min",
+            "label": "Tozai Subway Line (Odori → Miyanosawa) + 7 min walk"
+          }
+        },
+        {
+          "id": "d2-s2",
+          "dayId": "day-2",
+          "time": "10:45",
+          "duration": "2h 15m",
+          "title": "Shiroi Koibito Park",
+          "japaneseName": "白い恋人パーク",
+          "category": "family",
+          "neighborhood": "Miyanosawa",
+          "address": "2-2-11-36 Miyanosawa, Nishi-ku, Sapporo",
+          "lat": 43.0886,
+          "lng": 141.2708,
+          "summary": "Storybook chocolate factory park where Hokkaido’s iconic lang-de-chat cookies are made, complete with an hourly mechanical clock tower parade.",
+          "familyTip": "Book the 30-minute heart-shaped cookie decorating workshop upon arrival — kids get to frost and take home their own giant Shiroi Koibito cookie.",
+          "bookingStatus": "recommended",
+          "estimatedCostJpy": "¥800 adult · ¥400 child",
+          "kidFavorite": true,
+          "mustSee": true,
+          "tags": [
+            "Workshop",
+            "Chocolate",
+            "Indoor + Garden",
+            "Kids"
+          ],
+          "transitToNext": {
+            "mode": "train",
+            "duration": "20 min",
+            "label": "Tozai Subway Line → Maruyama-Koen Station"
+          }
+        },
+        {
+          "id": "d2-s3",
+          "dayId": "day-2",
+          "time": "13:45",
+          "duration": "1h 30m",
+          "title": "Maruyama Park & Hokkaido Shrine",
+          "japaneseName": "円山公園・北海道神宮",
+          "category": "sightseeing",
+          "neighborhood": "Maruyama",
+          "address": "474 Miyagaoka, Chuo-ku, Sapporo",
+          "lat": 43.0541,
+          "lng": 141.3077,
+          "summary": "Peaceful winter walk beneath towering snow-laden cedars to Sapporo’s grandest Shinto shrine. Watch for Ezo red squirrels along the trail.",
+          "familyTip": "Stop at the Rokkatei teahouse right next to the shrine for freshly griddled crispy mochi (Hangansama) and free hot roasted green tea.",
+          "bookingStatus": "free",
+          "tags": [
+            "Shrine",
+            "Nature Walk",
+            "Rokkatei Mochi"
+          ],
+          "transitToNext": {
+            "mode": "bus",
+            "duration": "20 min",
+            "label": "Taxi or Streetcar to Mt. Moiwa Ropeway Base"
+          }
+        },
+        {
+          "id": "d2-s4",
+          "dayId": "day-2",
+          "time": "16:15",
+          "duration": "1h 45m",
+          "title": "Mt. Moiwa Ropeway & Summit Observatory",
+          "japaneseName": "藻岩山ロープウェイ",
+          "category": "sightseeing",
+          "neighborhood": "Moiwa",
+          "address": "5-3-7 Fushimi, Chuo-ku, Sapporo",
+          "lat": 43.0226,
+          "lng": 141.3227,
+          "summary": "Ride the aerial gondola and mini cable car to the 531m summit for one of Japan’s New Top Three Night Views over twinkling snow-blanketed Sapporo.",
+          "familyTip": "Arrive 30 minutes before sunset (around 16:45 in Feb) so the family experiences golden hour, blue hour, and full city lights in one trip.",
+          "bookingStatus": "walk-in",
+          "estimatedCostJpy": "¥2,100 adult · ¥1,050 child",
+          "mustSee": true,
+          "tags": [
+            "Ropeway",
+            "Panoramic View",
+            "Sunset"
+          ],
+          "transitToNext": {
+            "mode": "bus",
+            "duration": "22 min",
+            "label": "Sapporo Streetcar back to Susukino"
+          }
+        },
+        {
+          "id": "d2-s5",
+          "dayId": "day-2",
+          "time": "18:45",
+          "duration": "1h 30m",
+          "title": "Sapporo Jingisukan Dinner (Susukino)",
+          "japaneseName": "すすきのジンギスカン",
+          "category": "food",
+          "neighborhood": "Susukino",
+          "address": "Minami 5-jo Nishi 4, Chuo-ku, Sapporo",
+          "lat": 43.0537,
+          "lng": 141.3524,
+          "summary": "Classic Hokkaido dome-griddled lamb & sweet onions seared tableside with savory dipping sauce — rich, smoky, and cozy on a frosty night.",
+          "familyTip": "Book a smoke-vented family booth (e.g. Matsuo Jingisukan or Sapporo Beer Garden Trommel Hall) rather than counter-only smoke-heavy stalls.",
+          "bookingStatus": "recommended",
+          "estimatedCostJpy": "¥3,000–¥4,500 / adult",
+          "tags": [
+            "Jingisukan",
+            "BBQ",
+            "Dinner"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "day-3",
+      "dayNumber": 3,
+      "date": "February 8, 2027",
+      "shortDate": "Feb 8",
+      "weekday": "Mon",
+      "region": "Otaru",
+      "title": "Otaru Canal, Glass Crafts & Snow Light Path",
+      "subtitle": "Easy coastal JR day trip to historic brick warehouses, music boxes, cheesecake cafes, and candlelit canal lanterns.",
+      "accentColor": "#0E7490",
+      "weatherHint": "-5°C · Crisp coastal snow",
+      "overnightBase": "JR Tower Hotel Nikko Sapporo",
+      "stops": [
+        {
+          "id": "d3-s1",
+          "dayId": "day-3",
+          "time": "09:30",
+          "duration": "1h 15m",
+          "title": "JR Otaru Station & Sankaku Market",
+          "japaneseName": "小樽駅・三角市場",
+          "category": "food",
+          "neighborhood": "Otaru Station",
+          "address": "3-10-16 Inaho, Otaru, Hokkaido",
+          "lat": 43.1977,
+          "lng": 140.9937,
+          "summary": "Take the scenic Sea of Japan coastal JR Rapid train (35 min) and step straight next door to Sankaku Market for sweet Hokkaido scallops and snow crab.",
+          "familyTip": "Sit on the right-hand side of the train heading to Otaru for dramatic winter wave views right alongside the tracks at Zenibako.",
+          "bookingStatus": "walk-in",
+          "estimatedCostJpy": "¥2,000–¥3,200 / bowl",
+          "tags": [
+            "Coastal Train",
+            "Seafood",
+            "Market"
+          ],
+          "transitToNext": {
+            "mode": "walk",
+            "duration": "12 min",
+            "label": "Walk down Chuo-dori to Sakaimachi Street"
+          }
+        },
+        {
+          "id": "d3-s2",
+          "dayId": "day-3",
+          "time": "11:15",
+          "duration": "1h 45m",
+          "title": "Sakaimachi Street, Kitaichi Glass & LeTAO",
+          "japaneseName": "堺町通り・北一硝子・ルタオ本店",
+          "category": "sightseeing",
+          "neighborhood": "Sakaimachi",
+          "address": "7-16 Sakaimachi, Otaru, Hokkaido",
+          "lat": 43.1924,
+          "lng": 141.0052,
+          "summary": "Stroll the merchant district lined with Meiji-era stone storefronts, oil-lamp glass cafes, and LeTAO’s flagship Double Fromage cheesecake lounge.",
+          "familyTip": "Pop into Kitaichi Hall (167 flickering kerosene lamps) for warm milk tea and let kids browse Snoopy Village & Miffy Oyatsu-do on the same street.",
+          "bookingStatus": "walk-in",
+          "estimatedCostJpy": "¥1,000–¥1,500 cafe treat",
+          "mustSee": true,
+          "tags": [
+            "Cheesecake",
+            "Glassware",
+            "Historic Street"
+          ],
+          "transitToNext": {
+            "mode": "walk",
+            "duration": "5 min",
+            "label": "Walk to Marchen Crossroads"
+          }
+        },
+        {
+          "id": "d3-s3",
+          "dayId": "day-3",
+          "time": "13:15",
+          "duration": "1h 15m",
+          "title": "Otaru Music Box Museum",
+          "japaneseName": "小樽オルゴール堂 本館",
+          "category": "family",
+          "neighborhood": "Marchen Square",
+          "address": "4-1 Sumiyoshicho, Otaru, Hokkaido",
+          "lat": 43.1905,
+          "lng": 141.0079,
+          "summary": "Three glowing wooden floors holding 25,000+ handcrafted music boxes, guarded outside by an antique Canadian steam clock that chimes every 15 minutes.",
+          "familyTip": "Walk across the street to the Yu Kobo Craft Studio so each child can pick a melody and assemble their own custom glass-topped music box souvenir.",
+          "bookingStatus": "free",
+          "kidFavorite": true,
+          "tags": [
+            "Music Box",
+            "DIY Souvenir",
+            "Steam Clock"
+          ],
+          "transitToNext": {
+            "mode": "bus",
+            "duration": "18 min",
+            "label": "Chuo Bus #9 or Taxi to Tenguyama Ropeway"
+          }
+        },
+        {
+          "id": "d3-s4",
+          "dayId": "day-3",
+          "time": "15:00",
+          "duration": "1h 30m",
+          "title": "Otaru Tenguyama Ropeway & Snow View",
+          "japaneseName": "小樽天狗山ロープウェイ",
+          "category": "family",
+          "neighborhood": "Tenguyama",
+          "address": "2-16-15 Mogami, Otaru, Hokkaido",
+          "lat": 43.1799,
+          "lng": 140.9746,
+          "summary": "Ascend above Otaru Harbor for sweeping Ishikari Bay panoramas, a charming summit Tengu shrine, and gentle free snow-play hills.",
+          "familyTip": "Grab hot cocoa in the summit cafe while watching the harbor lights flicker on below — it gets noticeably windier than town, so zip up face buffs.",
+          "bookingStatus": "walk-in",
+          "estimatedCostJpy": "¥1,600 adult · ¥800 child",
+          "tags": [
+            "Ropeway",
+            "Harbor View",
+            "Snow Play"
+          ],
+          "transitToNext": {
+            "mode": "bus",
+            "duration": "16 min",
+            "label": "Bus back to Otaru Canal Plaza"
+          }
+        },
+        {
+          "id": "d3-s5",
+          "dayId": "day-3",
+          "time": "17:15",
+          "duration": "1h 30m",
+          "title": "Otaru Canal & Snow Light Path",
+          "japaneseName": "小樽運河・小樽雪あかりの路",
+          "category": "sightseeing",
+          "neighborhood": "Otaru Canal",
+          "address": "Minatomachi, Otaru, Hokkaido",
+          "lat": 43.1993,
+          "lng": 141.0017,
+          "summary": "Gas streetlamps and hundreds of floating glass-ball candles illuminate the stone canal and snow-capped warehouses at twilight before heading back to Sapporo.",
+          "familyTip": "Start at Asakusabashi Bridge for the postcard family photo, then walk along the flat plowed promenade to Otaru Warehouse No. 1 for a cozy dinner before the 19:30 JR train.",
+          "bookingStatus": "free",
+          "mustSee": true,
+          "tags": [
+            "Canal",
+            "Lanterns",
+            "Photography",
+            "Evening"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "day-4",
+      "dayNumber": 4,
+      "date": "February 9, 2027",
+      "shortDate": "Feb 9",
+      "weekday": "Tue",
+      "region": "Asahikawa & Furano",
+      "title": "Penguin Walk at Asahiyama Zoo & Ningle Terrace",
+      "subtitle": "Journey inland to Hokkaido’s snowy heartland for waddling penguins, rich Asahikawa ramen, and a fairytale forest village.",
+      "accentColor": "#1E7A6E",
+      "weatherHint": "-9°C · Deep powder snow",
+      "overnightBase": "New Furano Prince Hotel",
+      "stops": [
+        {
+          "id": "d4-s1",
+          "dayId": "day-4",
+          "time": "08:00",
+          "duration": "1h 25m",
+          "title": "JR Limited Express Lilac → Asahikawa",
+          "japaneseName": "特急ライラック（旭川駅）",
+          "category": "transit",
+          "neighborhood": "Asahikawa Station",
+          "address": "8 Miyashitadori, Asahikawa, Hokkaido",
+          "lat": 43.7627,
+          "lng": 142.3587,
+          "summary": "Forward large suitcases via Yamato Takkyubin to Noboribetsu or stash them in Asahikawa Station coin lockers while traveling light with overnight backpacks.",
+          "familyTip": "Buy eki-ben bento boxes and hot corn soup cans at Sapporo Station before boarding — kids love watching the snowdrifts deepen north of Iwamizawa.",
+          "bookingStatus": "booked",
+          "estimatedCostJpy": "Covered by JR Pass",
+          "tags": [
+            "Limited Express",
+            "Luggage Tip",
+            "Scenic Rail"
+          ],
+          "transitToNext": {
+            "mode": "bus",
+            "duration": "40 min",
+            "label": "Asahikawa Denkikido Bus #41/47 to Asahiyama Zoo"
+          }
+        },
+        {
+          "id": "d4-s2",
+          "dayId": "day-4",
+          "time": "10:30",
+          "duration": "2h 45m",
+          "title": "Asahiyama Zoo — Winter Penguin Walk",
+          "japaneseName": "旭山動物園（ペンギンの散歩）",
+          "category": "family",
+          "neighborhood": "Higashiasahikawacho",
+          "address": "Kuranuma, Higashiasahikawacho, Asahikawa",
+          "lat": 43.7685,
+          "lng": 142.4796,
+          "summary": "Japan’s most beloved winter zoo! Watch King Penguins march down a snow-lined path at 11:00 AM, plus polar bear underwater domes and vertical seal tubes.",
+          "familyTip": "Line up along the penguin parade rope by 10:45 AM for front-row kid views. Slip-on ice cleats (yaktrax) help on the zoo’s gently sloped snowy paths.",
+          "bookingStatus": "walk-in",
+          "estimatedCostJpy": "¥1,000 adult · Free (under junior high)",
+          "mustSee": true,
+          "kidFavorite": true,
+          "tags": [
+            "Penguins",
+            "Polar Bears",
+            "Zoo",
+            "Highlight"
+          ],
+          "transitToNext": {
+            "mode": "drive",
+            "duration": "15 min",
+            "label": "Taxi or Rental Car to Asahikawa Ramen Village"
+          }
+        },
+        {
+          "id": "d4-s3",
+          "dayId": "day-4",
+          "time": "13:45",
+          "duration": "1h 00m",
+          "title": "Asahikawa Ramen Village",
+          "japaneseName": "あさひかわラーメン村",
+          "category": "food",
+          "neighborhood": "Nagayama",
+          "address": "11-jo 4-chome Nagayama, Asahikawa",
+          "lat": 43.7848,
+          "lng": 142.4112,
+          "summary": "Eight celebrated Asahikawa ramen houses under one roof, serving steaming shoyu (soy) ramen topped with an insulating layer of savory broth oil.",
+          "familyTip": "Order mini bowls at Ramen Aoba or Baikohken so the family can sample two styles without over-ordering.",
+          "bookingStatus": "walk-in",
+          "estimatedCostJpy": "¥950–¥1,200 / bowl",
+          "tags": [
+            "Shoyu Ramen",
+            "Lunch",
+            "Warm-up"
+          ],
+          "transitToNext": {
+            "mode": "bus",
+            "duration": "1h 20m",
+            "label": "Lavender Bus / Scenic Drive south through Biei to Furano"
+          }
+        },
+        {
+          "id": "d4-s4",
+          "dayId": "day-4",
+          "time": "16:15",
+          "duration": "1h 15m",
+          "title": "New Furano Prince Hotel",
+          "japaneseName": "新富良野プリンスホテル",
+          "category": "stay",
+          "neighborhood": "Nakagoryo, Furano",
+          "address": "Nakagoryo, Furano, Hokkaido 076-8511",
+          "lat": 43.3204,
+          "lng": 142.3578,
+          "summary": "Ski-in alpine resort nestled right at the foot of Furano’s powder slopes, with direct access to the Shisai-no-Yu hot spring bathhouse and snow park.",
+          "familyTip": "Reserve a mountain-view family room and check the next morning’s snow-rafting hours at the front desk upon check-in.",
+          "bookingStatus": "booked",
+          "tags": [
+            "Resort",
+            "Ski-in",
+            "Onsen"
+          ],
+          "transitToNext": {
+            "mode": "walk",
+            "duration": "4 min",
+            "label": "Walk through the pine boardwalk from the hotel lobby"
+          }
+        },
+        {
+          "id": "d4-s5",
+          "dayId": "day-4",
+          "time": "17:45",
+          "duration": "1h 30m",
+          "title": "Ningle Terrace Illuminated Forest",
+          "japaneseName": "ニングルテラス",
+          "category": "sightseeing",
+          "neighborhood": "Nakagoryo, Furano",
+          "address": "Nakagoryo, Furano, Hokkaido",
+          "lat": 43.3193,
+          "lng": 142.3596,
+          "summary": "Fifteen cozy timber cottages tucked along wooden snow walkways among fir trees, glowing softly after dusk with local woodcarvings, candles, and paper art.",
+          "familyTip": "End the stroll with freshly ground drip coffee or hot milk at Mori-no-Tokei (Cafe of the Forest Clock), where guests grind their own beans at the counter.",
+          "bookingStatus": "free",
+          "mustSee": true,
+          "kidFavorite": true,
+          "tags": [
+            "Fairytale Forest",
+            "Crafts",
+            "Evening Walk"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "day-5",
+      "dayNumber": 5,
+      "date": "February 10, 2027",
+      "shortDate": "Feb 10",
+      "weekday": "Wed",
+      "region": "Furano & Biei",
+      "title": "Furano Powder Snow Play & Biei Winter Hills",
+      "subtitle": "Full morning of family snow tubing & rafting, Furano omelette curry lunch, and Biei’s frozen cobalt waterfalls.",
+      "accentColor": "#3B6E8C",
+      "weatherHint": "-8°C · Bluebird powder morning",
+      "overnightBase": "New Furano Prince Hotel",
+      "stops": [
+        {
+          "id": "d5-s1",
+          "dayId": "day-5",
+          "time": "09:30",
+          "duration": "2h 30m",
+          "title": "Wakuwaku Family Snow Land (Furano)",
+          "japaneseName": "ふらの歓寒村・わくわくファミリースノーランド",
+          "category": "family",
+          "neighborhood": "Furano Ski Resort",
+          "address": "Nakagoryo, Furano, Hokkaido",
+          "lat": 43.3212,
+          "lng": 142.3563,
+          "summary": "Dedicated family snow playground with high-banked snow tubing runs, snowmobile-towed banana boat rides, and gentle beginner sled hills.",
+          "familyTip": "No ski gear required! Rent snowsuits/boots on-site if needed, and bring waterproof mittens + ski goggles so kids can stay out happily for two hours.",
+          "bookingStatus": "walk-in",
+          "estimatedCostJpy": "¥2,500–¥3,500 / person pass",
+          "mustSee": true,
+          "kidFavorite": true,
+          "tags": [
+            "Snow Tubing",
+            "Snow Rafting",
+            "Family Fun"
+          ],
+          "transitToNext": {
+            "mode": "drive",
+            "duration": "12 min",
+            "label": "Shuttle / Drive into downtown Furano"
+          }
+        },
+        {
+          "id": "d5-s2",
+          "dayId": "day-5",
+          "time": "12:30",
+          "duration": "1h 15m",
+          "title": "Kumagera — Furano Omelette Curry",
+          "japaneseName": "くまげら（富良野オムカレー）",
+          "category": "food",
+          "neighborhood": "Hinodecho, Furano",
+          "address": "3-22 Hinodecho, Furano, Hokkaido",
+          "lat": 43.3446,
+          "lng": 142.3879,
+          "summary": "Warm timber farmhouse restaurant famous for fluffy Furano egg omelette curry served with local farm milk and seasonal Hokkaido root vegetables.",
+          "familyTip": "Every Furano Omucurry comes with a little bottle of fresh Furano milk and a cute toothpick flag — always a hit with kids.",
+          "bookingStatus": "walk-in",
+          "estimatedCostJpy": "¥1,400–¥2,000 / person",
+          "tags": [
+            "Omucurry",
+            "Local Farm Milk",
+            "Lunch"
+          ],
+          "transitToNext": {
+            "mode": "drive",
+            "duration": "45 min",
+            "label": "Scenic winter drive / tour bus to Shirogane Onsen"
+          }
+        },
+        {
+          "id": "d5-s3",
+          "dayId": "day-5",
+          "time": "14:45",
+          "duration": "1h 30m",
+          "title": "Shirahige Waterfall & Frozen Blue Pond",
+          "japaneseName": "白ひげの滝・白金青い池",
+          "category": "sightseeing",
+          "neighborhood": "Shirogane, Biei",
+          "address": "Shirogane, Biei, Kamikawa District, Hokkaido",
+          "lat": 43.4757,
+          "lng": 142.6373,
+          "summary": "Steaming groundwater cascades over icicle-draped basalt cliffs into a vivid turquoise river, paired with the snow-blanketed Shirogane Blue Pond.",
+          "familyTip": "Wait until dusk illumination kicks on around 17:00 at Blue Pond if driving with a tour, or visit mid-afternoon when the turquoise contrast pops against white snow.",
+          "bookingStatus": "free",
+          "mustSee": true,
+          "tags": [
+            "Waterfall",
+            "Blue Pond",
+            "Winter Scenery"
+          ],
+          "transitToNext": {
+            "mode": "drive",
+            "duration": "28 min",
+            "label": "Drive across Biei’s snowy hill country"
+          }
+        },
+        {
+          "id": "d5-s4",
+          "dayId": "day-5",
+          "time": "16:45",
+          "duration": "0h 45m",
+          "title": "Biei Patchwork Road & Lone Winter Trees",
+          "japaneseName": "美瑛パッチワークの路",
+          "category": "sightseeing",
+          "neighborhood": "Biei Hills",
+          "address": "Biei, Kamikawa District, Hokkaido",
+          "lat": 43.6213,
+          "lng": 142.4561,
+          "summary": "Minimalist snow-swept undulating hills dotted with lone birch and oak silhouettes glowing pastel pink in Hokkaido’s early winter twilight.",
+          "familyTip": "Always view and photograph strictly from designated plowed roadside turnouts — never step onto farmers’ buried snowfields.",
+          "bookingStatus": "free",
+          "tags": [
+            "Scenic Drive",
+            "Sunset",
+            "Photography"
+          ],
+          "transitToNext": {
+            "mode": "drive",
+            "duration": "45 min",
+            "label": "Return south to Furano resort & onsen"
+          }
+        },
+        {
+          "id": "d5-s5",
+          "dayId": "day-5",
+          "time": "19:00",
+          "duration": "1h 45m",
+          "title": "Furano Harvest Dinner & Shisai-no-Yu Onsen",
+          "japaneseName": "富良野ブッフェ・紫彩の湯",
+          "category": "stay",
+          "neighborhood": "Nakagoryo, Furano",
+          "address": "Nakagoryo, Furano, Hokkaido",
+          "lat": 43.3209,
+          "lng": 142.3581,
+          "summary": "Refuel with Hokkaido roast vegetables, grilled scallops, and Furano melon ice cream before soaking tired legs in the steaming outdoor pine onsen.",
+          "familyTip": "Wash thoroughly at the seated shower stations before entering the onsen pool, and keep small modesty towels out of the bathwater.",
+          "bookingStatus": "booked",
+          "tags": [
+            "Buffet",
+            "Hot Spring",
+            "Relaxation"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "day-6",
+      "dayNumber": 6,
+      "date": "February 11, 2027",
+      "shortDate": "Feb 11",
+      "weekday": "Thu",
+      "region": "Noboribetsu",
+      "title": "Hell Valley & Traditional Onsen Ryokan",
+      "subtitle": "Travel south to Hokkaido’s premier hot-spring valley for volcanic steam vents, brown bears, tatami rooms, and kaiseki.",
+      "accentColor": "#C85A32",
+      "weatherHint": "-2°C · Steaming volcanic mist",
+      "overnightBase": "Dai-ichi Takimotokan Ryokan",
+      "stops": [
+        {
+          "id": "d6-s1",
+          "dayId": "day-6",
+          "time": "09:00",
+          "duration": "3h 15m",
+          "title": "Transfer South to Noboribetsu Onsen",
+          "japaneseName": "登別温泉へ移動",
+          "category": "transit",
+          "neighborhood": "Noboribetsu",
+          "address": "Noboribetsuonsencho, Noboribetsu, Hokkaido",
+          "lat": 42.4956,
+          "lng": 141.1476,
+          "summary": "Scenic winter transit via Sapporo / Minami-Chitose on JR Hokuto + local Donan bus (or direct private transfer) into the volcanic forested gorge.",
+          "familyTip": "Keep an eye out for the giant red and blue Oni (guardian demon) statues welcoming visitors along the road into Noboribetsu Onsen town!",
+          "bookingStatus": "booked",
+          "estimatedCostJpy": "Covered by JR Pass + ¥350 bus",
+          "tags": [
+            "Transit",
+            "Scenic Route",
+            "Oni Statues"
+          ],
+          "transitToNext": {
+            "mode": "walk",
+            "duration": "4 min",
+            "label": "Walk down Gokuraku-dori Shopping Street"
+          }
+        },
+        {
+          "id": "d6-s2",
+          "dayId": "day-6",
+          "time": "12:30",
+          "duration": "1h 00m",
+          "title": "Onsen Ichiba — Seafood & Enma Yakisoba",
+          "japaneseName": "温泉市場",
+          "category": "food",
+          "neighborhood": "Gokuraku-dori",
+          "address": "50 Noboribetsuonsencho, Noboribetsu",
+          "lat": 42.4946,
+          "lng": 141.146,
+          "summary": "Lively hot-spring town eatery serving live-tank scallop bowls, salmon roe donburi, and Noboribetsu’s signature sesame-chili Enma yakisoba.",
+          "familyTip": "After lunch, pause at the Enma-do shrine across the street on the hour to watch the animatronic King of Hell transform with dramatic sound effects.",
+          "bookingStatus": "walk-in",
+          "estimatedCostJpy": "¥1,400–¥2,400 / person",
+          "tags": [
+            "Lunch",
+            "Seafood",
+            "Local Specialty"
+          ],
+          "transitToNext": {
+            "mode": "walk",
+            "duration": "7 min",
+            "label": "Walk uphill to Hell Valley boardwalk"
+          }
+        },
+        {
+          "id": "d6-s3",
+          "dayId": "day-6",
+          "time": "14:00",
+          "duration": "1h 30m",
+          "title": "Jigokudani (Hell Valley) & Natural Footbath",
+          "japaneseName": "登別地獄谷・大湯沼川天然足湯",
+          "category": "sightseeing",
+          "neighborhood": "Jigokudani",
+          "address": "Noboribetsuonsencho, Noboribetsu, Hokkaido",
+          "lat": 42.4979,
+          "lng": 141.1489,
+          "summary": "Dramatic 450-meter volcanic crater billowing white steam plumes against snowy red rock cliffs, feeding 10,000 tons of mineral-rich water daily.",
+          "familyTip": "Bring a small hand towel so the whole family can dip chilly toes into the warm natural Oyunuma River footbath nestled right in the snowy forest.",
+          "bookingStatus": "free",
+          "mustSee": true,
+          "tags": [
+            "Volcanic Crater",
+            "Footbath",
+            "Boardwalk"
+          ],
+          "transitToNext": {
+            "mode": "walk",
+            "duration": "9 min",
+            "label": "Walk to Bear Park Ropeway terminal"
+          }
+        },
+        {
+          "id": "d6-s4",
+          "dayId": "day-6",
+          "time": "15:45",
+          "duration": "1h 15m",
+          "title": "Noboribetsu Bear Park Ropeway",
+          "japaneseName": "のぼりべつクマ牧場",
+          "category": "family",
+          "neighborhood": "Mt. Shihorei",
+          "address": "224 Noboribetsuonsencho, Noboribetsu",
+          "lat": 42.4937,
+          "lng": 141.1536,
+          "summary": "Seven-minute gondola climb to a ridge overlooking glassy Lake Kuttara, home to rescued Hokkaido Ezo brown bears and a Yukara Ainu heritage village.",
+          "familyTip": "Step inside the glass-walled \"Human Cage\" observatory so kids can safely see massive Hokkaido brown bears up close at eye level.",
+          "bookingStatus": "walk-in",
+          "estimatedCostJpy": "¥3,000 adult · ¥1,500 child",
+          "kidFavorite": true,
+          "tags": [
+            "Ropeway",
+            "Brown Bears",
+            "Lake View"
+          ],
+          "transitToNext": {
+            "mode": "walk",
+            "duration": "6 min",
+            "label": "Walk directly to Dai-ichi Takimotokan"
+          }
+        },
+        {
+          "id": "d6-s5",
+          "dayId": "day-6",
+          "time": "17:30",
+          "duration": "Evening",
+          "title": "Dai-ichi Takimotokan Ryokan & Grand Onsen",
+          "japaneseName": "第一滝本館",
+          "category": "stay",
+          "neighborhood": "Hell Valley Rim",
+          "address": "55 Noboribetsuonsencho, Noboribetsu",
+          "lat": 42.4963,
+          "lng": 141.1466,
+          "summary": "Iconic 160-year-old ryokan perched beside Hell Valley, boasting 5 distinct mineral spring types across 35 indoor and snow-viewing outdoor pools.",
+          "familyTip": "This ryokan also has a dedicated family-friendly indoor heated swimming pool with a gentle waterslide (bring swimsuits!) right beside the traditional onsen.",
+          "bookingStatus": "booked",
+          "mustSee": true,
+          "kidFavorite": true,
+          "tags": [
+            "Ryokan",
+            "Kaiseki Dinner",
+            "35 Onsen Baths",
+            "Kids Pool"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "day-7",
+      "dayNumber": 7,
+      "date": "February 12, 2027",
+      "shortDate": "Feb 12",
+      "weekday": "Fri",
+      "region": "Lake Toya & Hakodate",
+      "title": "Volcanic Lake Toya & Hakodate Twilight Harbor",
+      "subtitle": "Peer into steaming Mt. Usu above Lake Toya, ride the coastal train south, and cap the night atop Mt. Hakodate.",
+      "accentColor": "#7C4D2B",
+      "weatherHint": "0°C · Clear evening skies",
+      "overnightBase": "La Vista Hakodate Bay",
+      "stops": [
+        {
+          "id": "d7-s1",
+          "dayId": "day-7",
+          "time": "09:30",
+          "duration": "2h 00m",
+          "title": "Lake Toya & Usuzan Ropeway",
+          "japaneseName": "洞爺湖・有珠山ロープウェイ",
+          "category": "sightseeing",
+          "neighborhood": "Sobetsu / Toyako",
+          "address": "184-5 Showashinzan, Sobetsu, Hokkaido",
+          "lat": 42.5432,
+          "lng": 140.8588,
+          "summary": "Ride the Swiss-made cable car past steaming red-lava dome Mt. Showa-Shinzan to look across unfrozen caldera Lake Toya and Mt. Yotei on clear days.",
+          "familyTip": "Grab warm corn soup and inspect the volcanic ash exhibits at the base station while waiting for the next gondola departure.",
+          "bookingStatus": "walk-in",
+          "estimatedCostJpy": "¥2,000 adult · ¥1,000 child",
+          "tags": [
+            "Volcano",
+            "Caldera Lake",
+            "Ropeway"
+          ],
+          "transitToNext": {
+            "mode": "train",
+            "duration": "1h 55m",
+            "label": "JR Hokuto Limited Express (Toya → Hakodate)"
+          }
+        },
+        {
+          "id": "d7-s2",
+          "dayId": "day-7",
+          "time": "14:30",
+          "duration": "1h 30m",
+          "title": "Kanemori Red Brick Warehouse & Lucky Pierrot",
+          "japaneseName": "金森赤レンガ倉庫・ラッキーピエロ",
+          "category": "food",
+          "neighborhood": "Hakodate Bay",
+          "address": "14-12 Suehirocho, Hakodate, Hokkaido",
+          "lat": 41.7666,
+          "lng": 140.7166,
+          "summary": "Atmospheric Meiji-era brick shipping warehouses turned bayfront boutiques. Stop at Hakodate’s cult-favorite Lucky Pierrot for sweet-soy Chinese Chicken Burgers.",
+          "familyTip": "Pick up Pastry Snaffle’s melt-in-your-mouth Catchcakes inside the Bay Warehouse — they’re bite-sized Hokkaido cheesecake clouds.",
+          "bookingStatus": "walk-in",
+          "estimatedCostJpy": "¥900–¥1,300 / meal",
+          "kidFavorite": true,
+          "tags": [
+            "Red Brick",
+            "Burgers",
+            "Cheesecake",
+            "Bayfront"
+          ],
+          "transitToNext": {
+            "mode": "walk",
+            "duration": "8 min",
+            "label": "Stroll uphill into the historic Motomachi district"
+          }
+        },
+        {
+          "id": "d7-s3",
+          "dayId": "day-7",
+          "time": "16:15",
+          "duration": "0h 50m",
+          "title": "Motomachi Historic Slopes & Hachiman-zaka",
+          "japaneseName": "元町・八幡坂",
+          "category": "sightseeing",
+          "neighborhood": "Motomachi",
+          "address": "Motomachi, Hakodate, Hokkaido",
+          "lat": 41.7623,
+          "lng": 140.7113,
+          "summary": "One of Japan’s most photogenic streets: a straight tree-lined slope descending straight toward Hakodate Harbor and the moored Mashu Maru ferry.",
+          "familyTip": "Sidewalks here are heated in winter, making the gentle uphill walk toward the ropeway station much less icy for kids.",
+          "bookingStatus": "free",
+          "tags": [
+            "Historic Quarter",
+            "Harbor Vista",
+            "Architecture"
+          ],
+          "transitToNext": {
+            "mode": "walk",
+            "duration": "7 min",
+            "label": "Walk to Mt. Hakodate Ropeway Sanroku Station"
+          }
+        },
+        {
+          "id": "d7-s4",
+          "dayId": "day-7",
+          "time": "17:15",
+          "duration": "1h 30m",
+          "title": "Mt. Hakodate Ropeway — Million-Dollar Night View",
+          "japaneseName": "函館山ロープウェイ",
+          "category": "sightseeing",
+          "neighborhood": "Mt. Hakodate",
+          "address": "19-7 Motomachi, Hakodate, Hokkaido",
+          "lat": 41.7591,
+          "lng": 140.7042,
+          "summary": "Three-minute panoramic ascent to 334m where the hourglass isthmus of Hakodate glows between two dark seas — Michelin 3-star winter nightscape.",
+          "familyTip": "Head up 30 minutes before sunset to beat the biggest tour-bus queue; warm up inside the 2F glass-walled observation lounge afterward.",
+          "bookingStatus": "walk-in",
+          "estimatedCostJpy": "¥1,800 adult · ¥900 child",
+          "mustSee": true,
+          "tags": [
+            "Michelin 3-Star View",
+            "Ropeway",
+            "Twilight"
+          ],
+          "transitToNext": {
+            "mode": "walk",
+            "duration": "14 min",
+            "label": "Walk downhill to La Vista Hakodate Bay"
+          }
+        },
+        {
+          "id": "d7-s5",
+          "dayId": "day-7",
+          "time": "19:15",
+          "duration": "Overnight",
+          "title": "La Vista Hakodate Bay & Rooftop Onsen",
+          "japaneseName": "ラビスタ函館ベイ",
+          "category": "stay",
+          "neighborhood": "Hakodate Bay",
+          "address": "12-6 Toyokawacho, Hakodate, Hokkaido",
+          "lat": 41.7681,
+          "lng": 140.7176,
+          "summary": "Taisho-romantic harborfront hotel famous across Japan for its top-floor open-air hot spring overlooking Mt. Hakodate and free post-bath popsicles.",
+          "familyTip": "Grab free chilled ice-lollies in the 13F cooling lounge after your soak — kids talk about this ritual long after the trip ends!",
+          "bookingStatus": "booked",
+          "mustSee": true,
+          "tags": [
+            "Boutique Hotel",
+            "Rooftop Onsen",
+            "Famous Breakfast"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "day-8",
+      "dayNumber": 8,
+      "date": "February 13, 2027",
+      "shortDate": "Feb 13",
+      "weekday": "Sat",
+      "region": "Hakodate → Tokyo",
+      "title": "Morning Market, Star Fort & Shinkansen to Tokyo",
+      "subtitle": "Catch breakfast at Hakodate Asaichi, gaze over snow-rimmed Goryokaku, then ride the Hayabusa Shinkansen under the Tsugaru Strait to Tokyo.",
+      "accentColor": "#007A5E",
+      "weatherHint": "1°C Hakodate · 9°C Tokyo",
+      "overnightBase": "Tokyo (Shinkansen Arrival)",
+      "stops": [
+        {
+          "id": "d8-s1",
+          "dayId": "day-8",
+          "time": "08:00",
+          "duration": "1h 30m",
+          "title": "Hakodate Morning Market (Asaichi)",
+          "japaneseName": "函館朝市・駅二市場",
+          "category": "family",
+          "neighborhood": "Hakodate Station",
+          "address": "9-19 Wakamatsucho, Hakodate, Hokkaido",
+          "lat": 41.7727,
+          "lng": 140.7253,
+          "summary": "250 lively stalls offering sweet Yubari melon slices, grilled buttered scallops, and the famous indoor live squid-fishing tank inside Ekini Market.",
+          "familyTip": "Let the kids try hooking a squid with the gentle barbless hook (~¥1,200) — the chef prepares it right at the counter in under a minute!",
+          "bookingStatus": "walk-in",
+          "estimatedCostJpy": "¥1,500–¥2,500 / person",
+          "mustSee": true,
+          "kidFavorite": true,
+          "tags": [
+            "Squid Fishing",
+            "Morning Market",
+            "Breakfast"
+          ],
+          "transitToNext": {
+            "mode": "train",
+            "duration": "22 min",
+            "label": "Hakodate City Tram → Goryokaku-Koen-Mae + 10 min walk"
+          }
+        },
+        {
+          "id": "d8-s2",
+          "dayId": "day-8",
+          "time": "10:00",
+          "duration": "1h 45m",
+          "title": "Goryokaku Tower & Star-Shaped Fort",
+          "japaneseName": "五稜郭タワー・五稜郭公園",
+          "category": "sightseeing",
+          "neighborhood": "Goryokaku",
+          "address": "43-9 Goryokakucho, Hakodate, Hokkaido",
+          "lat": 41.7946,
+          "lng": 140.754,
+          "summary": "Ascend the 107m glass observatory for a crisp aerial view of Japan’s first Western-style star fortress outlined in bright winter snow.",
+          "familyTip": "Walk onto the tempered glass floor panel on the observation deck and stroll across the moat bridge to see the restored wooden Magistrate’s Office.",
+          "bookingStatus": "walk-in",
+          "estimatedCostJpy": "¥1,000 adult · ¥500 child",
+          "mustSee": true,
+          "tags": [
+            "Star Fort",
+            "Observatory",
+            "History"
+          ],
+          "transitToNext": {
+            "mode": "walk",
+            "duration": "2 min",
+            "label": "Walk right across the street from Goryokaku Tower"
+          }
+        },
+        {
+          "id": "d8-s3",
+          "dayId": "day-8",
+          "time": "12:00",
+          "duration": "1h 00m",
+          "title": "Ajisai — Classic Hakodate Shio Ramen",
+          "japaneseName": "函館麺厨房 あじさい 本店",
+          "category": "food",
+          "neighborhood": "Goryokaku",
+          "address": "29-22 Goryokakucho, Hakodate, Hokkaido",
+          "lat": 41.7939,
+          "lng": 140.7536,
+          "summary": "Complete the Hokkaido ramen trifecta (Sapporo miso/curry, Asahikawa shoyu, Hakodate shio) with Ajisai’s crystal-clear golden kelp-and-pork salt broth.",
+          "familyTip": "Pair the light shio ramen with their crispy golden zangi (Hokkaido fried chicken) — a guaranteed crowd-pleaser before boarding the Shinkansen.",
+          "bookingStatus": "walk-in",
+          "estimatedCostJpy": "¥1,000–¥1,300 / bowl",
+          "tags": [
+            "Shio Ramen",
+            "Zangi",
+            "Farewell Lunch"
+          ],
+          "transitToNext": {
+            "mode": "train",
+            "duration": "25 min",
+            "label": "Taxi or Hakodate Liner to Shin-Hakodate-Hokuto Station"
+          }
+        },
+        {
+          "id": "d8-s4",
+          "dayId": "day-8",
+          "time": "13:45",
+          "duration": "0h 30m",
+          "title": "Shin-Hakodate-Hokuto Station — Shinkansen Hayabusa",
+          "japaneseName": "新函館北斗駅（北海道新幹線はやぶさ）",
+          "category": "transit",
+          "neighborhood": "Hokuto",
+          "address": "1-1 Ichinowatari, Hokuto, Hokkaido 041-1242",
+          "lat": 41.9046,
+          "lng": 140.6484,
+          "summary": "Board the sleek emerald-green E5/H5 Series Shinkansen Hayabusa! Stock up on Hokkaido milk, ekiben bento boxes, and Rokkatei butter sandwiches on the concourse.",
+          "familyTip": "Reserve Seats D & E together (and oversized luggage seats if carrying suitcases >160 cm). Kids love photographing the Hayabusa’s aerodynamic nose on Platform 11.",
+          "bookingStatus": "booked",
+          "estimatedCostJpy": "¥23,430 adult (all-reserved) · 50% child",
+          "mustSee": true,
+          "kidFavorite": true,
+          "tags": [
+            "Shinkansen",
+            "Hayabusa",
+            "Ekiben"
+          ],
+          "transitToNext": {
+            "mode": "train",
+            "duration": "4h 02m",
+            "label": "Hokkaido & Tohoku Shinkansen Hayabusa → Tokyo via 53.85 km Seikan Undersea Tunnel",
+            "notes": "Dives 240 m below the Tsugaru Strait between Hokkaido and Aomori before cruising at 320 km/h down Honshu."
+          }
+        },
+        {
+          "id": "d8-s5",
+          "dayId": "day-8",
+          "time": "18:17",
+          "duration": "Arrival",
+          "title": "Tokyo Station — Shinkansen Arrival",
+          "japaneseName": "東京駅（東北・北海道新幹線ホーム）",
+          "category": "transit",
+          "neighborhood": "Marunouchi, Tokyo",
+          "address": "1-9-1 Marunouchi, Chiyoda-ku, Tokyo 100-0005",
+          "lat": 35.6812,
+          "lng": 139.7671,
+          "summary": "Step off the bullet train in the heart of Tokyo after covering ~855 km from Hokkaido — passing underneath the Tsugaru Strait through the Seikan Tunnel and gliding past Sendai at 320 km/h.",
+          "familyTip": "Head downstairs to Tokyo Character Street (First Avenue Tokyo Station) for a fun final souvenir stretch before transferring to Haneda Airport or your Tokyo hotel.",
+          "bookingStatus": "booked",
+          "tags": [
+            "Tokyo Station",
+            "Shinkansen",
+            "Seikan Tunnel"
+          ]
+        }
+      ]
+    }
+  ],
+  "flights": [
+    {
+      "id": "flight-out",
+      "direction": "Outbound",
+      "date": "Sat, Feb 6, 2027",
+      "route": "Home Hub → Tokyo (HND) → Sapporo (CTS)",
+      "airports": "HND → CTS",
+      "flightCode": "NH 061 / JL 511 (Target Slot)",
+      "departureTime": "11:00",
+      "arrivalTime": "12:35",
+      "duration": "1h 35m domestic leg",
+      "notes": "Allow at least 2.5 hrs for international-to-domestic baggage re-check at Haneda Terminal 3 → Terminal 1/2."
+    },
+    {
+      "id": "flight-ret",
+      "direction": "Return",
+      "date": "Sat, Feb 13, 2027",
+      "route": "Shin-Hakodate-Hokuto → Seikan Tunnel → Tokyo Station",
+      "airports": "Shinkansen → TYO",
+      "flightCode": "Hayabusa 28 / 32 (E5/H5 Bullet Train)",
+      "departureTime": "14:15",
+      "arrivalTime": "18:17",
+      "duration": "4h 02m · ~855 km rail",
+      "notes": "All-reserved seats. Crosses under the Tsugaru Strait through the 53.85 km Seikan Undersea Tunnel (240 m below sea level) at up to 320 km/h on the Tohoku line."
+    }
+  ],
+  "accommodations": [
+    {
+      "id": "acc-1",
+      "name": "JR Tower Hotel Nikko Sapporo",
+      "japaneseName": "JRタワーホテル日航札幌",
+      "city": "Sapporo",
+      "nights": "3 Nights",
+      "dates": "Feb 6 – Feb 9",
+      "checkIn": "15:00",
+      "checkOut": "11:00",
+      "address": "2-5 Kita 5-jo Nishi, Chuo-ku, Sapporo",
+      "familyPerk": "Direct indoor JR Station connection & 22F panoramic Sky Resort Spa",
+      "status": "booked",
+      "stopId": "d1-s2"
+    },
+    {
+      "id": "acc-2",
+      "name": "New Furano Prince Hotel",
+      "japaneseName": "新富良野プリンスホテル",
+      "city": "Furano",
+      "nights": "2 Nights",
+      "dates": "Feb 9 – Feb 11",
+      "checkIn": "15:00",
+      "checkOut": "11:00",
+      "address": "Nakagoryo, Furano, Hokkaido 076-8511",
+      "familyPerk": "Steps from Wakuwaku Family Snow Land & Ningle Terrace boardwalk",
+      "status": "booked",
+      "stopId": "d4-s4"
+    },
+    {
+      "id": "acc-3",
+      "name": "Dai-ichi Takimotokan Ryokan",
+      "japaneseName": "第一滝本館",
+      "city": "Noboribetsu Onsen",
+      "nights": "1 Night",
+      "dates": "Feb 11 – Feb 12",
+      "checkIn": "14:00",
+      "checkOut": "10:00",
+      "address": "55 Noboribetsuonsencho, Noboribetsu",
+      "familyPerk": "35 natural onsen baths + heated indoor family pool with kids’ slide",
+      "status": "booked",
+      "stopId": "d6-s5"
+    },
+    {
+      "id": "acc-4",
+      "name": "La Vista Hakodate Bay",
+      "japaneseName": "ラビスタ函館ベイ",
+      "city": "Hakodate",
+      "nights": "1 Night",
+      "dates": "Feb 12 – Feb 13",
+      "checkIn": "15:00",
+      "checkOut": "11:00",
+      "address": "12-6 Toyokawacho, Hakodate, Hokkaido",
+      "familyPerk": "Award-winning DIY kaisendon breakfast & rooftop harbor onsen",
+      "status": "booked",
+      "stopId": "d7-s5"
+    }
+  ],
+  "transitGuide": [
+    {
+      "id": "tg-1",
+      "title": "JR Hokkaido Rail Pass (7-Day)",
+      "badge": "Recommended",
+      "description": "Covers unlimited rides on JR Limited Express trains (Lilac, Hokuto), Rapid Airport, and Otaru coastal trains across Days 1–7.",
+      "tips": [
+        "Reserve seats together as a family at the Sapporo or New Chitose JR counter upon arrival.",
+        "In heavy snowstorms, check JR Hokkaido’s English operation status page before morning departures."
+      ]
+    },
+    {
+      "id": "tg-2",
+      "title": "IC Cards (Kitaca / Suica / Apple Wallet)",
+      "badge": "Tap & Go",
+      "description": "Essential for Sapporo subways, Sapporo & Hakodate streetcars, convenience stores, and coin lockers without fumbling for coins in gloves.",
+      "tips": [
+        "Add digital Suica/PASMO directly to Apple Wallet before flying; reload anytime via Apple Pay.",
+        "Child IC cards (50% off transit fares for ages 6–11) can be purchased in 2 minutes at JR ticket offices with passports."
+      ]
+    },
+    {
+      "id": "tg-3",
+      "title": "Hands-Free Luggage Forwarding (Takkyubin)",
+      "badge": "Family Lifesaver",
+      "description": "Send large suitcases directly from Sapporo hotel → Noboribetsu or Hakodate via Yamato Transport (~¥2,200 per suitcase, next-day delivery).",
+      "tips": [
+        "Drop suitcases at the Sapporo hotel bell desk by 08:30 on Day 4 and pack a nimble 2-night duffel for Asahikawa & Furano.",
+        "Saves hauling heavy luggage through snowbanks onto buses and regional trains."
+      ]
+    }
+  ],
+  "packingList": [
+    {
+      "id": "pack-1",
+      "category": "Clothing & Layers",
+      "label": "Merino / Heattech base layers (3–4 sets each)",
+      "detail": "Indoor spaces in Hokkaido are heavily heated — easy-peel layering beats one bulky sweater.",
+      "defaultChecked": true
+    },
+    {
+      "id": "pack-2",
+      "category": "Clothing & Layers",
+      "label": "Waterproof insulated down parkas & windproof pants",
+      "detail": "Essential for Odori Park night views, Mt. Hakodate wind, and Furano snow play."
+    },
+    {
+      "id": "pack-3",
+      "category": "Clothing & Layers",
+      "label": "Waterproof mittens, wool beanies & neck gaiters",
+      "detail": "Mittens keep kids’ fingers noticeably warmer than five-finger gloves."
+    },
+    {
+      "id": "pack-4",
+      "category": "Snow Footwear",
+      "label": "Waterproof insulated winter boots with deep tread",
+      "detail": "Sidewalks in Sapporo & Otaru freeze into black ice after dusk."
+    },
+    {
+      "id": "pack-5",
+      "category": "Snow Footwear",
+      "label": "Slip-on ice cleats / micro-spikes",
+      "detail": "Also sold at every Hokkaido convenience store & shoe shop (~¥1,200); remove indoors."
+    },
+    {
+      "id": "pack-6",
+      "category": "Kids Essentials",
+      "label": "Stick-on kairo warmers (pockets & toes)",
+      "detail": "Stock up at 7-Eleven or Seicomart on arrival — lifesaver during the Snow Festival."
+    },
+    {
+      "id": "pack-7",
+      "category": "Kids Essentials",
+      "label": "Swimsuits for Noboribetsu ryokan kids pool",
+      "detail": "Dai-ichi Takimotokan has a heated indoor pool + slide (swimsuits required; onsen itself is nude)."
+    },
+    {
+      "id": "pack-8",
+      "category": "Kids Essentials",
+      "label": "Ski goggles & extra dry wool socks in daypack",
+      "detail": "Keeps snow glare & damp toes from cutting Furano Snow Land short."
+    },
+    {
+      "id": "pack-9",
+      "category": "Documents & Tech",
+      "label": "Passports, JR Pass vouchers & Visit Japan Web QR",
+      "detail": "Screenshot Visit Japan Web customs/immigration QR codes offline before landing.",
+      "defaultChecked": true
+    },
+    {
+      "id": "pack-10",
+      "category": "Documents & Tech",
+      "label": "High-capacity power bank & eSIM / Pocket Wi-Fi",
+      "detail": "Sub-zero cold drains phone batteries twice as fast — keep phones in inner coat pockets."
+    },
+    {
+      "id": "pack-11",
+      "category": "Onsen & Comfort",
+      "label": "Rich lip balm, hand cream & travel moisturizer",
+      "detail": "Crisp winter air + indoor heating gets very dry overnight."
+    },
+    {
+      "id": "pack-12",
+      "category": "Onsen & Comfort",
+      "label": "Small quick-dry towel for Hell Valley footbath",
+      "detail": "Handy for drying feet right beside the snowy Oyunuma River footbath."
+    }
+  ],
+  "phrases": [
+    {
+      "id": "ph-1",
+      "english": "A table for four (2 adults, 2 children), please.",
+      "japanese": "大人2人、子供2人です。",
+      "romaji": "Otona futari, kodomo futari desu.",
+      "context": "Restaurants"
+    },
+    {
+      "id": "ph-2",
+      "english": "Could you make this non-spicy for kids?",
+      "japanese": "子供用に辛くないものはありますか？",
+      "romaji": "Kodomo-you ni karakunai mono wa arimasu ka?",
+      "context": "Soup Curry / Ramen"
+    },
+    {
+      "id": "ph-3",
+      "english": "Please take us to this address.",
+      "japanese": "この住所までお願いします。",
+      "romaji": "Kono juusho made onegaishimasu.",
+      "context": "Taxis"
+    },
+    {
+      "id": "ph-4",
+      "english": "We’d like to forward these suitcases to our next hotel.",
+      "japanese": "この荷物を次のホテルへ送りたいです。",
+      "romaji": "Kono nimotsu o tsugi no hoteru e okuritai desu.",
+      "context": "Hotel Front Desk"
+    },
+    {
+      "id": "ph-5",
+      "english": "Excuse me, thank you for the delicious meal!",
+      "japanese": "ごちそうさまでした！とても美味しかったです。",
+      "romaji": "Gochisousama deshita! Totemo oishikatta desu.",
+      "context": "After Dining"
+    }
+  ],
+  "budgetBreakdown": [
+    {
+      "id": "b-lodging",
+      "label": "Hotels & Onsen Ryokan (7 nights)",
+      "estimatedJpy": 385000,
+      "notes": "Family rooms in Sapporo, Furano, Noboribetsu (half-board kaiseki), and Hakodate."
+    },
+    {
+      "id": "b-transit",
+      "label": "JR Hokkaido Rail Passes, Buses & Taxis",
+      "estimatedJpy": 112000,
+      "notes": "2 adult + 2 child rail passes, local ropeway transfers, and Takkyubin luggage shipping."
+    },
+    {
+      "id": "b-food",
+      "label": "Dining, Markets & Cafe Treats",
+      "estimatedJpy": 128000,
+      "notes": "Seafood markets, soup curry, ramen, Jingisukan BBQ, LeTAO sweets, and convenience snacks."
+    },
+    {
+      "id": "b-activities",
+      "label": "Ropeways, Zoo, Snow Land & Workshops",
+      "estimatedJpy": 68000,
+      "notes": "Shiroi Koibito workshop, Asahiyama Zoo, Furano snow tubing, 4 scenic ropeways & Bear Park."
+    }
+  ]
+}
