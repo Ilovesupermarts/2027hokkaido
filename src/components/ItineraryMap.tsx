@@ -1,0 +1,556 @@
+import L from 'leaflet'
+import {
+  ChevronLeft,
+  ChevronRight,
+  ExternalLink,
+  Layers,
+  Maximize2,
+  Route,
+} from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { CATEGORY_LIST, CATEGORY_META } from '../data/categories'
+import type { ItineraryDay, ItineraryStop } from '../types/itinerary'
+
+type TileStyleId = 'voyager' | 'light' | 'osm'
+
+const TILE_STYLES: Record<
+  TileStyleId,
+  { label: string; url: string; attribution: string }
+> = {
+  voyager: {
+    label: 'Voyager',
+    url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+    attribution: '&copy; OpenStreetMap &copy; CARTO',
+  },
+  light: {
+    label: 'Minimal',
+    url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+    attribution: '&copy; OpenStreetMap &copy; CARTO',
+  },
+  osm: {
+    label: 'Street',
+    url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; OpenStreetMap contributors',
+  },
+}
+
+interface ItineraryMapProps {
+  visibleDays: { day: ItineraryDay; stops: ItineraryStop[] }[]
+  selectedDayId: string
+  selectedStopId: string | null
+  hoveredStopId: string | null
+  pinNumberMap: Record<string, number>
+  pinColorMap: Record<string, string>
+  completedStopIds: Set<string>
+  fitTrigger: number
+  onSelectStopFromMap: (stop: ItineraryStop) => void
+  onHoverStop: (stopId: string | null) => void
+  isVisible: boolean
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
+}
+
+function buildPopupHtml(
+  stop: ItineraryStop,
+  dayNumber: number,
+  pinNumber: number,
+  pinColor: string,
+): string {
+  const cat = CATEGORY_META[stop.category]
+  const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `${stop.title} ${stop.japaneseName} Hokkaido`,
+  )}`
+
+  return `
+    <div style="padding: 12px 14px; font-family: Inter, sans-serif;">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+        <span style="display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:9999px; background:${pinColor}; color:#fff; font-weight:700; font-size:11px; flex-shrink:0;">
+          ${pinNumber}
+        </span>
+        <span style="font-size:11px; font-weight:600; color:#64748B;">
+          Day ${dayNumber} · ${escapeHtml(stop.time)} · ${escapeHtml(cat.shortLabel)}
+        </span>
+      </div>
+      <div style="font-weight:700; font-size:14px; color:#111827; line-height:1.3;">
+        ${escapeHtml(stop.title)}
+      </div>
+      <div style="font-size:11px; color:#64748B; margin-top:2px;">
+        ${escapeHtml(stop.japaneseName)} · ${escapeHtml(stop.neighborhood)}
+      </div>
+      <p style="font-size:12px; color:#374151; line-height:1.45; margin:8px 0 10px 0;">
+        ${escapeHtml(stop.summary)}
+      </p>
+      <div style="display:flex; align-items:center; justify-content:space-between; border-top:1px solid #F1F5F9; padding-top:8px;">
+        <span style="font-size:11px; color:#64748B;">${escapeHtml(stop.duration)}</span>
+        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="font-size:11px; font-weight:600; color:#1B365D; text-decoration:none;">
+          Open Google Maps ↗
+        </a>
+      </div>
+    </div>
+  `
+}
+
+export function ItineraryMap({
+  visibleDays,
+  selectedDayId,
+  selectedStopId,
+  hoveredStopId,
+  pinNumberMap,
+  pinColorMap,
+  completedStopIds,
+  fitTrigger,
+  onSelectStopFromMap,
+  onHoverStop,
+  isVisible,
+}: ItineraryMapProps) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<L.Map | null>(null)
+  const tileLayerRef = useRef<L.TileLayer | null>(null)
+  const routeLayerRef = useRef<L.LayerGroup | null>(null)
+  const markerLayerRef = useRef<L.LayerGroup | null>(null)
+  const markersByIdRef = useRef<Record<string, L.Marker>>({})
+
+  const [tileStyle, setTileStyle] = useState<TileStyleId>('voyager')
+  const [showRoutes, setShowRoutes] = useState(true)
+
+  const flatVisibleStops = useMemo(
+    () =>
+      visibleDays.flatMap(({ day, stops }) =>
+        stops.map((stop) => ({ day, stop })),
+      ),
+    [visibleDays],
+  )
+
+  const selectedIndex = useMemo(
+    () => flatVisibleStops.findIndex((entry) => entry.stop.id === selectedStopId),
+    [flatVisibleStops, selectedStopId],
+  )
+
+  const selectedEntry =
+    selectedIndex >= 0 ? flatVisibleStops[selectedIndex] : null
+
+  // Initialize Leaflet map once
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return
+
+    const map = L.map(containerRef.current, {
+      center: [43.06, 141.35],
+      zoom: 7,
+      zoomControl: false,
+      preferCanvas: false,
+    })
+
+    L.control.zoom({ position: 'bottomright' }).addTo(map)
+
+    const initialTile = L.tileLayer(TILE_STYLES.voyager.url, {
+      attribution: TILE_STYLES.voyager.attribution,
+      maxZoom: 19,
+    }).addTo(map)
+
+    tileLayerRef.current = initialTile
+    routeLayerRef.current = L.layerGroup().addTo(map)
+    markerLayerRef.current = L.layerGroup().addTo(map)
+    mapRef.current = map
+
+    const resizeObserver = new ResizeObserver(() => {
+      map.invalidateSize()
+    })
+    resizeObserver.observe(containerRef.current)
+
+    return () => {
+      resizeObserver.disconnect()
+      map.remove()
+      mapRef.current = null
+      tileLayerRef.current = null
+      routeLayerRef.current = null
+      markerLayerRef.current = null
+      markersByIdRef.current = {}
+    }
+  }, [])
+
+  // Invalidate size whenever mobile tab toggles map into view
+  useEffect(() => {
+    if (!isVisible || !mapRef.current) return
+    const timer = window.setTimeout(() => {
+      mapRef.current?.invalidateSize()
+    }, 60)
+    return () => window.clearTimeout(timer)
+  }, [isVisible])
+
+  // Switch tile style
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map) return
+    if (tileLayerRef.current) {
+      map.removeLayer(tileLayerRef.current)
+    }
+    const cfg = TILE_STYLES[tileStyle]
+    tileLayerRef.current = L.tileLayer(cfg.url, {
+      attribution: cfg.attribution,
+      maxZoom: 19,
+    }).addTo(map)
+    tileLayerRef.current.bringToBack()
+  }, [tileStyle])
+
+  // Fit bounds helper
+  const fitToVisibleStops = useCallback(
+    (animate = true) => {
+      const map = mapRef.current
+      if (!map || flatVisibleStops.length === 0) return
+
+      if (flatVisibleStops.length === 1) {
+        const { stop } = flatVisibleStops[0]
+        map.setView([stop.lat, stop.lng], 14, { animate })
+        return
+      }
+
+      const bounds = L.latLngBounds(
+        flatVisibleStops.map(({ stop }) => [stop.lat, stop.lng] as [number, number]),
+      )
+      map.fitBounds(bounds, {
+        paddingTopLeft: [48, 64],
+        paddingBottomRight: [48, 86],
+        maxZoom: 14,
+        animate,
+      })
+    },
+    [flatVisibleStops],
+  )
+
+  // Draw route polylines & numbered markers
+  useEffect(() => {
+    const map = mapRef.current
+    const routeLayer = routeLayerRef.current
+    const markerLayer = markerLayerRef.current
+    if (!map || !routeLayer || !markerLayer) return
+
+    routeLayer.clearLayers()
+    markerLayer.clearLayers()
+    markersByIdRef.current = {}
+
+    // 1. Route polylines per day
+    if (showRoutes) {
+      visibleDays.forEach(({ day, stops }) => {
+        if (stops.length < 2) return
+        const coords: [number, number][] = stops.map((s) => [s.lat, s.lng])
+        const lineColor =
+          selectedDayId === 'all' ? day.accentColor : '#1B365D'
+
+        // Crisp white halo underneath for map legibility
+        L.polyline(coords, {
+          color: '#FFFFFF',
+          weight: 6.5,
+          opacity: 0.85,
+          lineCap: 'round',
+          lineJoin: 'round',
+        }).addTo(routeLayer)
+
+        // Inner styled route line
+        L.polyline(coords, {
+          color: lineColor,
+          weight: 3.2,
+          opacity: 0.88,
+          dashArray: selectedDayId === 'all' ? '7 6' : '8 6',
+          lineCap: 'round',
+          lineJoin: 'round',
+        }).addTo(routeLayer)
+      })
+    }
+
+    // 2. Numbered markers
+    const isOverview = selectedDayId === 'all'
+    visibleDays.forEach(({ day, stops }) => {
+      stops.forEach((stop, idx) => {
+        const pinNum = pinNumberMap[stop.id] ?? idx + 1
+        const pinColor =
+          pinColorMap[stop.id] ?? CATEGORY_META[stop.category].color
+        const isDone = completedStopIds.has(stop.id)
+
+        const iconSize: [number, number] = isOverview ? [28, 34] : [32, 38]
+        const iconAnchor: [number, number] = isOverview ? [14, 34] : [16, 38]
+
+        const classes = [
+          'hokkaido-pin',
+          isOverview ? 'hokkaido-pin--overview' : '',
+          isDone ? 'hokkaido-pin--done' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')
+
+        const icon = L.divIcon({
+          className: 'hokkaido-pin-wrapper',
+          html: `<div class="${classes}" style="background:${pinColor}; --pin-color:${pinColor};">${pinNum}</div>`,
+          iconSize,
+          iconAnchor,
+          popupAnchor: [0, isOverview ? -32 : -36],
+        })
+
+        const marker = L.marker([stop.lat, stop.lng], {
+          icon,
+          zIndexOffset: pinNum,
+        })
+
+        marker.bindTooltip(
+          `<strong>#${pinNum} ${escapeHtml(stop.title)}</strong> · ${escapeHtml(stop.time)}`,
+          {
+            direction: 'top',
+            offset: [0, isOverview ? -30 : -34],
+            opacity: 0.96,
+          },
+        )
+
+        marker.bindPopup(
+          buildPopupHtml(stop, day.dayNumber, pinNum, pinColor),
+          {
+            closeButton: true,
+            autoPanPaddingTopLeft: L.point(24, 68),
+            autoPanPaddingBottomRight: L.point(24, 90),
+          },
+        )
+
+        marker.on('click', () => {
+          onSelectStopFromMap(stop)
+        })
+        marker.on('mouseover', () => {
+          onHoverStop(stop.id)
+        })
+        marker.on('mouseout', () => {
+          onHoverStop(null)
+        })
+
+        marker.addTo(markerLayer)
+        markersByIdRef.current[stop.id] = marker
+      })
+    })
+  }, [
+    visibleDays,
+    selectedDayId,
+    showRoutes,
+    pinNumberMap,
+    pinColorMap,
+    completedStopIds,
+    onSelectStopFromMap,
+    onHoverStop,
+  ])
+
+  // Sync active/hovered pin visual elevation in-place without closing popups
+  useEffect(() => {
+    for (const [stopId, marker] of Object.entries(markersByIdRef.current)) {
+      const pinEl = marker.getElement()?.querySelector('.hokkaido-pin')
+      const isSelected = stopId === selectedStopId
+      const isHovered = stopId === hoveredStopId
+      const baseZ = pinNumberMap[stopId] ?? 1
+
+      if (pinEl) {
+        pinEl.classList.toggle('hokkaido-pin--active', isSelected)
+        pinEl.classList.toggle('hokkaido-pin--hovered', isHovered && !isSelected)
+      }
+      marker.setZIndexOffset(isSelected ? 1000 : isHovered ? 500 : baseZ)
+    }
+  }, [selectedStopId, hoveredStopId, visibleDays, pinNumberMap])
+
+  // Fit bounds when day changes or user clicks Fit Route
+  useEffect(() => {
+    fitToVisibleStops(true)
+  }, [selectedDayId, fitTrigger, fitToVisibleStops])
+
+  // Fly to selected stop & open its popup
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !selectedStopId) return
+    const entry = flatVisibleStops.find((e) => e.stop.id === selectedStopId)
+    if (!entry) return
+
+    const targetZoom = Math.max(map.getZoom(), selectedDayId === 'all' ? 12 : 14)
+    map.flyTo([entry.stop.lat, entry.stop.lng], targetZoom, {
+      duration: 0.65,
+      easeLinearity: 0.25,
+    })
+
+    const marker = markersByIdRef.current[selectedStopId]
+    if (marker && !marker.isPopupOpen()) {
+      marker.openPopup()
+    }
+  }, [selectedStopId, flatVisibleStops, selectedDayId])
+
+  const handleStep = (delta: number) => {
+    if (flatVisibleStops.length === 0) return
+    const nextIdx =
+      selectedIndex < 0
+        ? delta > 0
+          ? 0
+          : flatVisibleStops.length - 1
+        : (selectedIndex + delta + flatVisibleStops.length) %
+          flatVisibleStops.length
+    onSelectStopFromMap(flatVisibleStops[nextIdx].stop)
+  }
+
+  const cycleTileStyle = () => {
+    const order: TileStyleId[] = ['voyager', 'light', 'osm']
+    const next = order[(order.indexOf(tileStyle) + 1) % order.length]
+    setTileStyle(next)
+  }
+
+  return (
+    <div className="relative h-full w-full overflow-hidden bg-[#E9EEF4]">
+      {/* Leaflet Container */}
+      <div
+        ref={containerRef}
+        id="hokkaido-leaflet-map"
+        className="h-full w-full"
+        aria-label="Interactive Hokkaido itinerary map"
+      />
+
+      {/* Top-Left Compact Map Status / Legend */}
+      <div className="pointer-events-none absolute top-3 left-3 z-[400] flex max-w-[calc(100%-140px)] flex-col gap-2">
+        <div className="pointer-events-auto inline-flex flex-wrap items-center gap-2 rounded-xl border border-[#E5E9F0] bg-white/95 px-3 py-1.5 shadow-sm backdrop-blur-md">
+          <span className="font-display text-xs font-bold text-[#1B365D]">
+            {selectedDayId === 'all'
+              ? 'Full Hokkaido Circuit'
+              : visibleDays[0]?.day
+                ? `Day ${visibleDays[0].day.dayNumber} · ${visibleDays[0].day.region}`
+                : 'Hokkaido Map'}
+          </span>
+          <span className="text-slate-300">|</span>
+          <span className="font-mono-code text-[11px] font-medium text-[#64748B]">
+            {flatVisibleStops.length}{' '}
+            {flatVisibleStops.length === 1 ? 'pin' : 'pins'}
+          </span>
+        </div>
+
+        {/* Category Color Legend (single-day view) */}
+        {selectedDayId !== 'all' && (
+          <div className="pointer-events-auto hidden flex-wrap items-center gap-2.5 rounded-xl border border-[#E5E9F0] bg-white/92 px-3 py-1.5 shadow-xs backdrop-blur-md sm:inline-flex">
+            {CATEGORY_LIST.map((cat) => (
+              <span
+                key={cat.id}
+                className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#475569]"
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: cat.color }}
+                />
+                {cat.shortLabel}
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Top-Right Floating Map Controls */}
+      <div className="absolute top-3 right-3 z-[400] flex flex-col gap-1.5 sm:flex-row">
+        <button
+          id="map-fit-route-btn"
+          type="button"
+          onClick={() => fitToVisibleStops(true)}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E9F0] bg-white/95 px-3 py-2 text-xs font-semibold text-[#1E293B] shadow-sm backdrop-blur-md transition-colors hover:bg-white hover:text-[#1B365D]"
+          title="Fit map to visible pins"
+        >
+          <Maximize2 className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Fit Route</span>
+        </button>
+
+        <button
+          id="map-toggle-routes-btn"
+          type="button"
+          onClick={() => setShowRoutes((v) => !v)}
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold shadow-sm backdrop-blur-md transition-colors ${
+            showRoutes
+              ? 'border-[#1B365D] bg-[#1B365D] text-white'
+              : 'border-[#E5E9F0] bg-white/95 text-[#475569] hover:bg-white'
+          }`}
+          title="Toggle route polylines"
+        >
+          <Route className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Routes</span>
+        </button>
+
+        <button
+          id="map-tile-style-btn"
+          type="button"
+          onClick={cycleTileStyle}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E9F0] bg-white/95 px-3 py-2 text-xs font-semibold text-[#1E293B] shadow-sm backdrop-blur-md transition-colors hover:bg-white hover:text-[#1B365D]"
+          title="Switch map tile theme"
+        >
+          <Layers className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">{TILE_STYLES[tileStyle].label}</span>
+        </button>
+      </div>
+
+      {/* Bottom-Center Stop Stepper Pill */}
+      {flatVisibleStops.length > 0 && (
+        <div className="pointer-events-none absolute right-14 bottom-4 left-3 z-[400] flex justify-start sm:right-auto sm:left-1/2 sm:-translate-x-1/2 sm:justify-center">
+          <div className="pointer-events-auto flex max-w-full items-center gap-1 rounded-2xl border border-[#E5E9F0] bg-white/96 p-1.5 shadow-lg backdrop-blur-md">
+            <button
+              id="map-prev-stop-btn"
+              type="button"
+              onClick={() => handleStep(-1)}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#334155] transition-colors hover:bg-slate-100 hover:text-[#1B365D]"
+              aria-label="Previous stop"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+
+            <div className="flex min-w-0 items-center gap-2 px-2">
+              {selectedEntry ? (
+                <>
+                  <span
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-display text-[11px] font-bold text-white"
+                    style={{
+                      backgroundColor:
+                        pinColorMap[selectedEntry.stop.id] ?? '#1B365D',
+                    }}
+                  >
+                    {pinNumberMap[selectedEntry.stop.id]}
+                  </span>
+                  <div className="min-w-0 max-w-[175px] sm:max-w-[240px]">
+                    <div className="truncate text-xs font-bold text-[#111827]">
+                      {selectedEntry.stop.title}
+                    </div>
+                    <div className="truncate text-[10px] text-[#64748B]">
+                      Day {selectedEntry.day.dayNumber} ·{' '}
+                      {selectedEntry.stop.time} ·{' '}
+                      {selectedEntry.stop.neighborhood}
+                    </div>
+                  </div>
+                  <a
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                      `${selectedEntry.stop.title} ${selectedEntry.stop.japaneseName} Hokkaido`,
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hidden h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[#475569] hover:bg-slate-100 hover:text-[#1B365D] sm:flex"
+                    title="Open in Google Maps"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+                </>
+              ) : (
+                <span className="px-1 text-xs font-medium text-[#475569]">
+                  Select a pin or step through {flatVisibleStops.length} stops
+                </span>
+              )}
+            </div>
+
+            <button
+              id="map-next-stop-btn"
+              type="button"
+              onClick={() => handleStep(1)}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#334155] transition-colors hover:bg-slate-100 hover:text-[#1B365D]"
+              aria-label="Next stop"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
