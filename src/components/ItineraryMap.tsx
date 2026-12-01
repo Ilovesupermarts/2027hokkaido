@@ -321,10 +321,134 @@ export function ItineraryMap({
       return { halo, line }
     }
 
+    const addShinkansenLeg = (
+      segments: NonNullable<ReturnType<typeof getCachedRoadRoute>>['segments'],
+      totalKm: number,
+    ) => {
+      if (!segments) return
+      segments.forEach((seg) => {
+        if (seg.kind === 'undersea-tunnel') {
+          // Ocean-cyan outer glow + dashed deep sea-blue undersea rail tunnel
+          const glow = L.polyline(seg.coordinates, {
+            color: '#0EA5E9',
+            weight: 9,
+            opacity: 0.28,
+            lineCap: 'round',
+            lineJoin: 'round',
+            interactive: false,
+          }).addTo(routeLayer)
+
+          const tunnelLine = L.polyline(seg.coordinates, {
+            color: '#0369A1',
+            weight: 3.8,
+            opacity: 0.95,
+            dashArray: '7 6',
+            lineCap: 'round',
+            lineJoin: 'round',
+          }).addTo(routeLayer)
+
+          tunnelLine.bindTooltip(
+            `<strong>Seikan Undersea Tunnel (青函トンネル)</strong><br/>53.85 km total · 23.3 km under Tsugaru Strait · 240 m below sea level`,
+            { sticky: true, opacity: 0.97 },
+          )
+
+          tunnelLine.on('mouseover', () => {
+            tunnelLine.setStyle({ weight: 5 })
+            glow.setStyle({ weight: 11, opacity: 0.4 })
+          })
+          tunnelLine.on('mouseout', () => {
+            tunnelLine.setStyle({ weight: 3.8 })
+            glow.setStyle({ weight: 9, opacity: 0.28 })
+          })
+
+          // Midpoint callout pill right over the Tsugaru Strait
+          const midPt =
+            seg.coordinates[Math.floor(seg.coordinates.length / 2)]
+          if (midPt) {
+            const tunnelIcon = L.divIcon({
+              className: 'seikan-tunnel-marker',
+              html: `<div class="seikan-tunnel-pill"><span>Seikan Undersea Tunnel · 53.85 km</span></div>`,
+              iconSize: [0, 0],
+              iconAnchor: [-10, 12],
+            })
+            const badge = L.marker(midPt, {
+              icon: tunnelIcon,
+              zIndexOffset: 450,
+            })
+            badge.bindPopup(
+              `
+              <div style="padding: 12px 14px; font-family: Inter, sans-serif;">
+                <div style="font-size:11px; font-weight:700; color:#0369A1; text-transform:uppercase; letter-spacing:0.04em;">
+                  Undersea Rail Crossing
+                </div>
+                <div style="font-weight:700; font-size:14px; color:#111827; margin-top:2px;">
+                  Seikan Tunnel (青函トンネル)
+                </div>
+                <p style="font-size:12px; color:#374151; line-height:1.45; margin:6px 0 0 0;">
+                  The world’s longest undersea railway tunnel at <strong>53.85 km</strong> (23.3 km beneath the seabed of the Tsugaru Strait, 240 m below sea level), connecting Hokkaido and Honshu along the Shinkansen track.
+                </p>
+              </div>
+              `,
+              { closeButton: true },
+            )
+            badge.addTo(routeLayer)
+          }
+          return
+        }
+
+        // Above-ground Shinkansen track: white casing + Hayabusa emerald rail + crisp white rail ties
+        const casing = L.polyline(seg.coordinates, {
+          color: '#FFFFFF',
+          weight: 7.5,
+          opacity: 0.94,
+          lineCap: 'round',
+          lineJoin: 'round',
+          interactive: false,
+        }).addTo(routeLayer)
+
+        const railBase = L.polyline(seg.coordinates, {
+          color: '#007A5E',
+          weight: 4.5,
+          opacity: 0.96,
+          lineCap: 'round',
+          lineJoin: 'round',
+        }).addTo(routeLayer)
+
+        const railTies = L.polyline(seg.coordinates, {
+          color: '#FFFFFF',
+          weight: 1.8,
+          opacity: 0.9,
+          dashArray: '6 8',
+          lineCap: 'butt',
+          interactive: false,
+        }).addTo(routeLayer)
+
+        railBase.bindTooltip(
+          `<strong>${escapeHtml(seg.label)}</strong> · Total rail ${totalKm.toFixed(0)} km`,
+          { sticky: true, opacity: 0.97 },
+        )
+
+        railBase.on('mouseover', () => {
+          railBase.setStyle({ weight: 5.8 })
+          casing.setStyle({ weight: 9 })
+          railTies.setStyle({ weight: 2.2 })
+        })
+        railBase.on('mouseout', () => {
+          railBase.setStyle({ weight: 4.5 })
+          casing.setStyle({ weight: 7.5 })
+          railTies.setStyle({ weight: 1.8 })
+        })
+      })
+    }
+
     legs.forEach((leg) => {
       const cached = getCachedRoadRoute(leg.from, leg.to)
       if (cached) {
-        addRoadPolyline(cached.coordinates, leg, cached.distanceKm)
+        if (cached.segments && cached.segments.length > 0) {
+          addShinkansenLeg(cached.segments, cached.distanceKm)
+        } else {
+          addRoadPolyline(cached.coordinates, leg, cached.distanceKm)
+        }
         return
       }
 
@@ -533,6 +657,31 @@ export function ItineraryMap({
                 {cat.shortLabel}
               </span>
             ))}
+          </div>
+        )}
+
+        {/* Shinkansen & Undersea Tunnel Legend */}
+        {showRoutes && (selectedDayId === 'all' || selectedDayId === 'day-8') && (
+          <div className="pointer-events-auto hidden flex-wrap items-center gap-3 rounded-xl border border-[#E5E9F0] bg-white/92 px-3 py-1.5 shadow-xs backdrop-blur-md sm:inline-flex">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#475569]">
+              <span className="inline-block h-1 w-4 rounded-full bg-[#1B365D]" />
+              Road Route
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#007A5E]">
+              <span
+                className="inline-block h-1.5 w-5 rounded-full"
+                style={{
+                  backgroundImage:
+                    'repeating-linear-gradient(90deg, #007A5E 0 4px, #FFFFFF 4px 6px)',
+                  border: '1px solid #007A5E',
+                }}
+              />
+              Shinkansen Track
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#0369A1]">
+              <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#0369A1]" />
+              Seikan Undersea Tunnel
+            </span>
           </div>
         )}
       </div>

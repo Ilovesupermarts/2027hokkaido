@@ -278,12 +278,13 @@ export function TripInfoHub({ onJumpToStop }: TripInfoHubProps) {
             <div className="flex items-center gap-2">
               <Plane className="h-5 w-5 text-[#1B365D]" />
               <h3 className="text-base font-bold text-[#111827]">
-                Flights & Open-Jaw Routing
+                Flights & Shinkansen Return
               </h3>
             </div>
             <p className="mt-1 text-xs text-[#64748B]">
-              Flying into New Chitose (CTS) and departing from Hakodate (HKD)
-              avoids a 4-hour winter backtrack on Day 8.
+              Fly into New Chitose (CTS) to start in Sapporo, then ride the
+              Shinkansen Hayabusa south from Hakodate under the Tsugaru Strait
+              straight into Tokyo Station.
             </p>
 
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
