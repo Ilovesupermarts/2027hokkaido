@@ -10,6 +10,7 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CATEGORY_LIST, CATEGORY_META } from '../data/categories'
 import type { ItineraryDay, ItineraryStop } from '../types/itinerary'
+import { fetchRoadRoute, getCachedRoadRoute } from '../utils/routing'
 
 type TileStyleId = 'esri-street' | 'esri-topo' | 'esri-imagery'
 
@@ -234,47 +235,130 @@ export function ItineraryMap({
     [flatVisibleStops],
   )
 
-  // Draw route polylines & numbered markers
+  // Draw actual road route polylines (instant precomputed OSRM geometries + live fallback for filtered subsets)
   useEffect(() => {
     const map = mapRef.current
     const routeLayer = routeLayerRef.current
-    const markerLayer = markerLayerRef.current
-    if (!map || !routeLayer || !markerLayer) return
+    if (!map || !routeLayer) return
 
     routeLayer.clearLayers()
+    if (!showRoutes) return
+
+    let cancelled = false
+
+    interface LegSpec {
+      from: ItineraryStop
+      to: ItineraryStop
+      color: string
+      dayLabel: string
+    }
+
+    const legs: LegSpec[] = []
+    const isOverview = selectedDayId === 'all'
+    const nonEmptyDays = visibleDays.filter((entry) => entry.stops.length > 0)
+
+    nonEmptyDays.forEach(({ day, stops }, dayIdx) => {
+      const dayColor = isOverview ? day.accentColor : '#1B365D'
+      for (let i = 0; i < stops.length - 1; i++) {
+        legs.push({
+          from: stops[i],
+          to: stops[i + 1],
+          color: dayColor,
+          dayLabel: `Day ${day.dayNumber}`,
+        })
+      }
+
+      // Connect consecutive days along Hokkaido highways in Full Circuit overview
+      if (isOverview && dayIdx < nonEmptyDays.length - 1) {
+        const nextEntry = nonEmptyDays[dayIdx + 1]
+        legs.push({
+          from: stops[stops.length - 1],
+          to: nextEntry.stops[0],
+          color: nextEntry.day.accentColor,
+          dayLabel: `Day ${day.dayNumber} → Day ${nextEntry.day.dayNumber}`,
+        })
+      }
+    })
+
+    const addRoadPolyline = (
+      coords: [number, number][],
+      leg: LegSpec,
+      distanceKm?: number,
+    ) => {
+      const halo = L.polyline(coords, {
+        color: '#FFFFFF',
+        weight: 6.5,
+        opacity: 0.9,
+        lineCap: 'round',
+        lineJoin: 'round',
+        interactive: false,
+      }).addTo(routeLayer)
+
+      const line = L.polyline(coords, {
+        color: leg.color,
+        weight: 3.6,
+        opacity: 0.92,
+        lineCap: 'round',
+        lineJoin: 'round',
+      }).addTo(routeLayer)
+
+      const distSuffix =
+        typeof distanceKm === 'number' ? ` · ${distanceKm.toFixed(1)} km` : ''
+      line.bindTooltip(
+        `<strong>${escapeHtml(leg.dayLabel)}</strong>: ${escapeHtml(leg.from.title)} → ${escapeHtml(leg.to.title)}${distSuffix}`,
+        { sticky: true, opacity: 0.96 },
+      )
+
+      line.on('mouseover', () => {
+        line.setStyle({ weight: 5, opacity: 1 })
+        halo.setStyle({ weight: 8 })
+      })
+      line.on('mouseout', () => {
+        line.setStyle({ weight: 3.6, opacity: 0.92 })
+        halo.setStyle({ weight: 6.5 })
+      })
+
+      return { halo, line }
+    }
+
+    legs.forEach((leg) => {
+      const cached = getCachedRoadRoute(leg.from, leg.to)
+      if (cached) {
+        addRoadPolyline(cached.coordinates, leg, cached.distanceKm)
+        return
+      }
+
+      // Temporary lightweight connector while live OSRM road path loads for non-adjacent filtered stops
+      const tempCoords: [number, number][] = [
+        [leg.from.lat, leg.from.lng],
+        [leg.to.lat, leg.to.lng],
+      ]
+      const { halo, line } = addRoadPolyline(tempCoords, leg)
+
+      void fetchRoadRoute(leg.from, leg.to).then((resolved) => {
+        if (cancelled || !resolved) return
+        halo.setLatLngs(resolved.coordinates)
+        line.setLatLngs(resolved.coordinates)
+        line.setTooltipContent(
+          `<strong>${escapeHtml(leg.dayLabel)}</strong>: ${escapeHtml(leg.from.title)} → ${escapeHtml(leg.to.title)} · ${resolved.distanceKm.toFixed(1)} km`,
+        )
+      })
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [visibleDays, selectedDayId, showRoutes])
+
+  // Draw numbered markers
+  useEffect(() => {
+    const map = mapRef.current
+    const markerLayer = markerLayerRef.current
+    if (!map || !markerLayer) return
+
     markerLayer.clearLayers()
     markersByIdRef.current = {}
 
-    // 1. Route polylines per day
-    if (showRoutes) {
-      visibleDays.forEach(({ day, stops }) => {
-        if (stops.length < 2) return
-        const coords: [number, number][] = stops.map((s) => [s.lat, s.lng])
-        const lineColor =
-          selectedDayId === 'all' ? day.accentColor : '#1B365D'
-
-        // Crisp white halo underneath for map legibility
-        L.polyline(coords, {
-          color: '#FFFFFF',
-          weight: 6.5,
-          opacity: 0.85,
-          lineCap: 'round',
-          lineJoin: 'round',
-        }).addTo(routeLayer)
-
-        // Inner styled route line
-        L.polyline(coords, {
-          color: lineColor,
-          weight: 3.2,
-          opacity: 0.88,
-          dashArray: selectedDayId === 'all' ? '7 6' : '8 6',
-          lineCap: 'round',
-          lineJoin: 'round',
-        }).addTo(routeLayer)
-      })
-    }
-
-    // 2. Numbered markers
     const isOverview = selectedDayId === 'all'
     visibleDays.forEach(({ day, stops }) => {
       stops.forEach((stop, idx) => {
@@ -342,7 +426,6 @@ export function ItineraryMap({
   }, [
     visibleDays,
     selectedDayId,
-    showRoutes,
     pinNumberMap,
     pinColorMap,
     completedStopIds,
