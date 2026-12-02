@@ -70,6 +70,7 @@ interface StopDialogState {
   purpose: string
   lat: number | null
   lng: number | null
+  googlePlaceId?: string
   neighborhood: string
   description: string
 }
@@ -366,6 +367,7 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
       purpose: '',
       lat: null,
       lng: null,
+      googlePlaceId: undefined,
       neighborhood: activeDay?.region ?? '',
       description: '',
     })
@@ -380,6 +382,7 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
       purpose: stop.purpose ?? '',
       lat: stop.lat,
       lng: stop.lng,
+      googlePlaceId: stop.googlePlaceId,
       neighborhood: stop.neighborhood,
       description: stop.summary,
     })
@@ -393,6 +396,7 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
             location: place.fullLabel,
             lat: place.lat,
             lng: place.lng,
+            googlePlaceId: place.googlePlaceId,
             neighborhood: place.subtitle || place.name,
             title: prev.title.trim() ? prev.title : place.name,
           }
@@ -460,6 +464,7 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
         category: purposeMeta?.category ?? 'sightseeing',
         neighborhood: stopDialog.neighborhood || cleanLocation || activeDay.region,
         address: cleanLocation,
+        googlePlaceId: stopDialog.googlePlaceId,
         lat: resolvedLat,
         lng: resolvedLng,
         summary: cleanDesc,
@@ -475,13 +480,16 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
       const idx = activeDay.stops.findIndex((s) => s.id === stopDialog.stopId)
       const existing = idx >= 0 ? activeDay.stops[idx] : null
       if (existing) {
+        const unchangedLegacyLoc =
+          !existing.location && cleanLocation === getStopLocationLabel(existing)
         const updatedStop: ItineraryStop = {
           ...existing,
           title: finalTitle,
-          location: cleanLocation,
+          location: unchangedLegacyLoc ? existing.location : cleanLocation,
           purpose: cleanPurpose || undefined,
           category: purposeMeta?.category ?? existing.category,
           address: cleanLocation,
+          googlePlaceId: stopDialog.googlePlaceId,
           neighborhood: stopDialog.neighborhood || cleanLocation || existing.neighborhood,
           lat: resolvedLat,
           lng: resolvedLng,
@@ -1149,7 +1157,13 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                   onChangeText={(text) =>
                     setStopDialog((prev) =>
                       prev
-                        ? { ...prev, location: text, lat: null, lng: null }
+                        ? {
+                            ...prev,
+                            location: text,
+                            lat: null,
+                            lng: null,
+                            googlePlaceId: undefined,
+                          }
                         : null,
                     )
                   }

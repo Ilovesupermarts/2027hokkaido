@@ -204,17 +204,17 @@ const CURATED_LOCATIONS: LocationSuggestion[] = [
 
   // Southern Hokkaido / Hakodate / Nanae / Shinkansen
   { id: 'loc-shin-hakodate', name: 'Shin-Hakodate-Hokuto Station', jpName: '新函館北斗駅', subtitle: 'Ichinowatari, Hokuto, Hokkaido', fullLabel: 'Shin-Hakodate-Hokuto Station, Hokuto, Hokkaido', lat: 41.9046, lng: 140.6484, category: 'Station', source: 'curated' },
-  { id: 'loc-nanairo-nanae', name: 'Road Station Nanairo-Nanae', jpName: '道の駅 なないろ・ななえ', subtitle: 'Togeshita, Nanae, Hokkaido, Japan', fullLabel: 'Road Station Nanairo-Nanae, Togeshita, Nanae, Hokkaido', lat: 41.926, lng: 140.6573, category: 'Road Station', source: 'curated' },
+  { id: 'loc-nanairo-nanae', name: 'Road Station Nanairo-Nanae', jpName: '道の駅 なないろ・ななえ', subtitle: 'Togeshita, Nanae, Hokkaido, Japan', fullLabel: 'Road Station Nanairo-Nanae, Togeshita, Nanae, Hokkaido', lat: 41.9258, lng: 140.6572, category: 'Road Station', source: 'curated' },
   { id: 'loc-onuma-park', name: 'Onuma Quasi-National Park', jpName: '大沼国定公園', subtitle: 'Onumacho, Nanae, Hokkaido, Japan', fullLabel: 'Onuma Quasi-National Park, Nanae, Hokkaido', lat: 41.9853, lng: 140.6705, category: 'Park', source: 'curated' },
-  { id: 'loc-shikabe-geyser', name: 'Michi-no-Eki Shikabe Geyser Park', jpName: '道の駅 しかべ間歇泉公園', subtitle: 'Shikabe, Kayabe, Hokkaido, Japan', fullLabel: 'Shikabe Geyser Park, Shikabe, Hokkaido', lat: 42.0273, lng: 140.8286, category: 'Road Station', source: 'curated' },
+  { id: 'loc-shikabe-geyser', name: 'Michi-no-Eki Shikabe Geyser Park', jpName: '道の駅 しかべ間歇泉公園', subtitle: 'Shikabe, Kayabe, Hokkaido, Japan', fullLabel: 'Shikabe Geyser Park, Shikabe, Hokkaido', lat: 42.0284, lng: 140.8307, category: 'Road Station', source: 'curated' },
   { id: 'loc-hakodate-stn', name: 'Hakodate Station', jpName: '函館駅', subtitle: 'Wakamatsucho, Hakodate, Hokkaido', fullLabel: 'Hakodate Station, Hakodate, Hokkaido', lat: 41.7737, lng: 140.7264, category: 'Station', source: 'curated' },
   { id: 'loc-hakodate-mt', name: 'Mt. Hakodate Ropeway', jpName: '函館山ロープウェイ', subtitle: 'Motomachi, Hakodate, Hokkaido', fullLabel: 'Mt. Hakodate Ropeway, Hakodate, Hokkaido', lat: 41.7606, lng: 140.7132, category: 'Viewpoint', source: 'curated' },
   { id: 'loc-goryokaku', name: 'Goryokaku Tower & Fort', jpName: '五稜郭タワー', subtitle: 'Goryokakucho, Hakodate, Hokkaido', fullLabel: 'Goryokaku Tower, Hakodate, Hokkaido', lat: 41.7946, lng: 140.7539, category: 'Landmark', source: 'curated' },
   { id: 'loc-hakodate-mkt', name: 'Hakodate Morning Market', jpName: '函館朝市', subtitle: 'Wakamatsucho, Hakodate, Hokkaido', fullLabel: 'Hakodate Morning Market, Hakodate, Hokkaido', lat: 41.7717, lng: 140.7254, category: 'Market', source: 'curated' },
   { id: 'loc-kanemori', name: 'Kanemori Red Brick Warehouse', jpName: '金森赤レンガ倉庫', subtitle: 'Suehirocho, Hakodate, Hokkaido', fullLabel: 'Kanemori Red Brick Warehouse, Hakodate, Hokkaido', lat: 41.7662, lng: 140.7171, category: 'Landmark', source: 'curated' },
   { id: 'loc-lavista-hkd', name: 'La Vista Hakodate Bay', jpName: 'ラビスタ函館ベイ', subtitle: 'Toyokawacho, Hakodate, Hokkaido', fullLabel: 'La Vista Hakodate Bay, Hakodate, Hokkaido', lat: 41.7676, lng: 140.7198, category: 'Hotel', source: 'curated' },
-  { id: 'loc-lucky-pierrot-nanae', name: 'Lucky Pierrot Nanae Tōgeshita General Head Shop', jpName: 'ラッキーピエロ 峠下総本店', subtitle: 'Togeshita, Nanae, Hokkaido, Japan', fullLabel: 'Lucky Pierrot Nanae Tōgeshita General Head Shop, Nanae, Hokkaido', lat: 41.9195, lng: 140.6632, category: 'Dining', source: 'curated' },
-  { id: 'loc-lucky-pierrot', name: 'Lucky Pierrot Marina Suehiro', jpName: 'ラッキーピエロ マリーナ末広店', subtitle: 'Suehirocho, Hakodate, Hokkaido', fullLabel: 'Lucky Pierrot Marina Suehiro, Hakodate, Hokkaido', lat: 41.7655, lng: 140.7166, category: 'Dining', source: 'curated' },
+  { id: 'loc-lucky-pierrot-nanae', name: 'Lucky Pierrot Nanae Tōgeshita General Head Shop', jpName: 'ラッキーピエロ 峠下総本店', subtitle: 'Togeshita, Nanae, Hokkaido, Japan', fullLabel: 'Lucky Pierrot Nanae Tōgeshita General Head Shop, Nanae, Hokkaido', lat: 41.9244, lng: 140.6621, category: 'Dining', source: 'curated' },
+  { id: 'loc-lucky-pierrot', name: 'Lucky Pierrot Marina Suehiro', jpName: 'ラッキーピエロ マリーナ末広店', subtitle: 'Suehirocho, Hakodate, Hokkaido', fullLabel: 'Lucky Pierrot Marina Suehiro, Hakodate, Hokkaido', lat: 41.7668, lng: 140.7159, category: 'Dining', source: 'curated' },
   { id: 'loc-hasegawa', name: 'Hasegawa Store Bay Area', jpName: 'ハセガワストア ベイエリア店', subtitle: 'Suehirocho, Hakodate, Hokkaido', fullLabel: 'Hasegawa Store Bay Area, Hakodate, Hokkaido', lat: 41.7656, lng: 140.7149, category: 'Dining', source: 'curated' },
   { id: 'loc-shin-aomori', name: 'Shin-Aomori Station', jpName: '新青森駅', subtitle: 'Ishie, Aomori, Japan', fullLabel: 'Shin-Aomori Station, Aomori', lat: 40.8275, lng: 140.6934, category: 'Station', source: 'curated' },
   { id: 'loc-sendai-stn', name: 'Sendai Station', jpName: '仙台駅', subtitle: 'Aoba-ku, Sendai, Miyagi', fullLabel: 'Sendai Station, Sendai, Miyagi', lat: 38.2601, lng: 140.8824, category: 'Station', source: 'curated' },
@@ -816,7 +816,7 @@ export function LocationAutocomplete({
               lat: details.lat,
               lng: details.lng,
               category: details.category,
-              googlePlaceId: undefined,
+              googlePlaceId: details.placeId,
             })
           }
         })

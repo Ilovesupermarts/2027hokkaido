@@ -122,14 +122,74 @@ export function getStopLocationLabel(stop: ItineraryStop): string {
   )
 }
 
+const COORD_ONLY_RE = /^(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)$/
+
+function cleanStopTitleForMaps(title: string): string {
+  // Strip editorial subtitle after em-dash, e.g. "Odori Park — Sapporo Snow Festival" -> "Odori Park"
+  return title.split(/\s+—\s+/)[0]?.trim() || title.trim()
+}
+
+export function buildGoogleMapsStopQuery(stop: ItineraryStop): string {
+  const explicitLoc = stop.location?.trim() ?? ''
+  if (explicitLoc) {
+    const coordMatch = explicitLoc.match(COORD_ONLY_RE)
+    if (coordMatch) {
+      return `${coordMatch[1]},${coordMatch[2]}`
+    }
+    const nb = stop.neighborhood?.trim() ?? ''
+    if (
+      !explicitLoc.includes(',') &&
+      nb &&
+      !/^pinned from google maps/i.test(nb) &&
+      !explicitLoc.toLowerCase().includes(nb.toLowerCase())
+    ) {
+      return `${explicitLoc}, ${nb}`
+    }
+    return explicitLoc
+  }
+
+  const rawTitle = stop.title?.trim() ?? ''
+  const cleanTitle = cleanStopTitleForMaps(rawTitle)
+  const addr = stop.address?.trim() ?? ''
+  const nb = stop.neighborhood?.trim() ?? ''
+  const fallbackLoc = addr || nb
+
+  const isTransitTitle =
+    rawTitle.includes('→') || /^transfer\b/i.test(rawTitle)
+  if (isTransitTitle && fallbackLoc) {
+    if (nb && addr && !addr.toLowerCase().includes(nb.toLowerCase())) {
+      return `${nb}, ${addr}`
+    }
+    return fallbackLoc
+  }
+
+  if (cleanTitle && fallbackLoc) {
+    if (fallbackLoc.toLowerCase().includes(cleanTitle.toLowerCase())) {
+      return fallbackLoc
+    }
+    return `${cleanTitle}, ${fallbackLoc}`
+  }
+
+  if (cleanTitle) return cleanTitle
+  if (fallbackLoc) return fallbackLoc
+
+  if (
+    Number.isFinite(stop.lat) &&
+    Number.isFinite(stop.lng) &&
+    (stop.lat !== 0 || stop.lng !== 0)
+  ) {
+    return `${stop.lat},${stop.lng}`
+  }
+  return ''
+}
+
 export function buildGoogleMapsPlaceUrl(stop: ItineraryStop): string {
-  const loc = getStopLocationLabel(stop)
-  const query = loc
-    ? `${stop.title}, ${loc}`
-    : stop.lat && stop.lng
-      ? `${stop.lat},${stop.lng}`
-      : stop.title
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
+  const query = buildGoogleMapsStopQuery(stop)
+  let url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
+  if (stop.googlePlaceId?.trim()) {
+    url += `&query_place_id=${encodeURIComponent(stop.googlePlaceId.trim())}`
+  }
+  return url
 }
 
 export function buildGoogleMapsDirectionsUrl(
@@ -137,17 +197,18 @@ export function buildGoogleMapsDirectionsUrl(
   to: ItineraryStop,
   mode: 'walk' | 'train' | 'bus' | 'drive' | 'ropeway',
 ): string {
-  const origin =
-    from.lat && from.lng
-      ? `${from.lat},${from.lng}`
-      : getStopLocationLabel(from) || from.title
-  const destination =
-    to.lat && to.lng
-      ? `${to.lat},${to.lng}`
-      : getStopLocationLabel(to) || to.title
+  const origin = buildGoogleMapsStopQuery(from)
+  const destination = buildGoogleMapsStopQuery(to)
   const travelmode =
     mode === 'drive' ? 'driving' : mode === 'walk' ? 'walking' : 'transit'
-  return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&travelmode=${travelmode}`
+  let url = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&travelmode=${travelmode}`
+  if (from.googlePlaceId?.trim()) {
+    url += `&origin_place_id=${encodeURIComponent(from.googlePlaceId.trim())}`
+  }
+  if (to.googlePlaceId?.trim()) {
+    url += `&destination_place_id=${encodeURIComponent(to.googlePlaceId.trim())}`
+  }
+  return url
 }
 
 function haversineKm(
