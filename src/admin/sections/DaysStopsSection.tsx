@@ -856,9 +856,11 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                           </span>
                           <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="font-mono-code text-xs font-semibold text-[#1B365D]">
-                                {stop.time}
-                              </span>
+                              {stop.showTime && stop.time && (
+                                <span className="font-mono-code text-xs font-semibold text-[#1B365D]">
+                                  {stop.time}
+                                </span>
+                              )}
                               <span className="truncate text-sm font-bold text-[#111827]">
                                 {stop.title || 'Untitled Stop'}
                               </span>
@@ -948,9 +950,37 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                         <div className="space-y-4 border-t border-[#E5E9F0] bg-[#FAFBFD]/60 p-4 sm:p-5">
                           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
                             <div>
-                              <label className={LABEL_CLS}>Start Time</label>
+                              <div className="mb-1.5 flex items-center justify-between gap-2">
+                                <label
+                                  htmlFor={`stop-time-${stop.id}`}
+                                  className={`block text-[11px] font-semibold tracking-wide uppercase ${
+                                    stop.showTime
+                                      ? 'text-[#475569]'
+                                      : 'text-slate-400'
+                                  }`}
+                                >
+                                  Start Time
+                                </label>
+                                <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-[#475569]">
+                                  <input
+                                    id={`stop-show-time-${stop.id}`}
+                                    type="checkbox"
+                                    checked={Boolean(stop.showTime)}
+                                    onChange={(e) =>
+                                      updateStop(activeDay.id, stop.id, (s) => ({
+                                        ...s,
+                                        showTime: e.target.checked || undefined,
+                                      }))
+                                    }
+                                    className="h-3.5 w-3.5 accent-[#1B365D]"
+                                  />
+                                  <span>Show</span>
+                                </label>
+                              </div>
                               <input
+                                id={`stop-time-${stop.id}`}
                                 type="text"
+                                disabled={!stop.showTime}
                                 value={stop.time}
                                 onChange={(e) =>
                                   updateStop(activeDay.id, stop.id, (s) => ({
@@ -959,14 +989,23 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                                   }))
                                 }
                                 placeholder="09:30"
-                                className={`${INPUT_CLS} font-mono-code`}
+                                className={`${INPUT_CLS} font-mono-code disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-200/75 disabled:text-slate-400`}
                               />
                             </div>
 
                             <div>
-                              <label className={LABEL_CLS}>Duration</label>
+                              <label
+                                htmlFor={`stop-duration-${stop.id}`}
+                                className={`${LABEL_CLS} ${
+                                  !stop.showTime ? 'text-slate-400' : ''
+                                }`}
+                              >
+                                Duration
+                              </label>
                               <input
+                                id={`stop-duration-${stop.id}`}
                                 type="text"
+                                disabled={!stop.showTime}
                                 value={stop.duration}
                                 onChange={(e) =>
                                   updateStop(activeDay.id, stop.id, (s) => ({
@@ -975,7 +1014,7 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                                   }))
                                 }
                                 placeholder="1h 30m"
-                                className={INPUT_CLS}
+                                className={`${INPUT_CLS} disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-200/75 disabled:text-slate-400`}
                               />
                             </div>
 

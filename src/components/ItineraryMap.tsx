@@ -100,6 +100,13 @@ function buildPopupHtml(
     `${stop.title} ${stop.japaneseName} Hokkaido`,
   )}`
 
+  const timePart =
+    stop.showTime && stop.time ? ` · ${escapeHtml(stop.time)}` : ''
+  const durationHtml =
+    stop.showTime && stop.duration
+      ? `<span style="font-size:11px; color:${t.inkMuted};">${escapeHtml(stop.duration)}</span>`
+      : '<span></span>'
+
   return `
     <div style="padding: 12px 14px; font-family: Inter, sans-serif; border-top: 3px solid ${pinColor};">
       <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
@@ -107,7 +114,7 @@ function buildPopupHtml(
           ${pinNumber}
         </span>
         <span style="font-size:11px; font-weight:600; color:${t.inkMuted};">
-          Day ${dayNumber} · ${escapeHtml(stop.time)} · ${escapeHtml(cat.shortLabel)}
+          Day ${dayNumber}${timePart} · ${escapeHtml(cat.shortLabel)}
         </span>
       </div>
       <div style="font-weight:700; font-size:14px; color:${t.ink}; line-height:1.3;">
@@ -120,7 +127,7 @@ function buildPopupHtml(
         ${escapeHtml(stop.summary)}
       </p>
       <div style="display:flex; align-items:center; justify-content:space-between; border-top:1px solid ${t.border}; padding-top:8px;">
-        <span style="font-size:11px; color:${t.inkMuted};">${escapeHtml(stop.duration)}</span>
+        ${durationHtml}
         <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="font-size:11px; font-weight:700; color:${t.secondaryDeep}; text-decoration:none;">
           Open Google Maps ↗
         </a>
@@ -611,8 +618,10 @@ export function ItineraryMap({
           zIndexOffset: pinNum,
         })
 
+        const tooltipTime =
+          stop.showTime && stop.time ? ` · ${escapeHtml(stop.time)}` : ''
         marker.bindTooltip(
-          `<strong>#${pinNum} ${escapeHtml(stop.title)}</strong> · ${escapeHtml(stop.time)}`,
+          `<strong>#${pinNum} ${escapeHtml(stop.title)}</strong>${tooltipTime}`,
           {
             direction: 'top',
             offset: [0, isOverview ? -30 : -34],
@@ -1118,9 +1127,11 @@ export function ItineraryMap({
                       {selectedEntry.stop.title}
                     </div>
                     <div className="truncate text-[10px] text-[var(--wada-ink-muted)]">
-                      Day {selectedEntry.day.dayNumber} ·{' '}
-                      {selectedEntry.stop.time} ·{' '}
-                      {selectedEntry.stop.neighborhood}
+                      Day {selectedEntry.day.dayNumber}
+                      {selectedEntry.stop.showTime && selectedEntry.stop.time
+                        ? ` · ${selectedEntry.stop.time}`
+                        : ''}{' '}
+                      · {selectedEntry.stop.neighborhood}
                     </div>
                   </div>
                   <a

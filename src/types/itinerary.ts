@@ -21,6 +21,7 @@ export interface ItineraryStop {
   dayId: string;
   time: string;
   duration: string;
+  showTime?: boolean;
   title: string;
   japaneseName: string;
   category: StopCategory;
