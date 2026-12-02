@@ -369,6 +369,46 @@ export interface GoogleRouteResult {
   durationSec: number
   distanceKm: number
   transitService?: string
+  coordinates?: [number, number][]
+}
+
+/**
+ * Decodes a Google Encoded Polyline string into [lat, lng] coordinate tuples.
+ */
+export function decodeGooglePolyline(encoded: string): [number, number][] {
+  const points: [number, number][] = []
+  let index = 0
+  let lat = 0
+  let lng = 0
+
+  while (index < encoded.length) {
+    let shift = 0
+    let result = 0
+    let byte: number
+    do {
+      byte = encoded.charCodeAt(index++) - 63
+      result |= (byte & 0x1f) << shift
+      shift += 5
+    } while (byte >= 0x20 && index < encoded.length)
+    const dLat = (result & 1) !== 0 ? ~(result >> 1) : result >> 1
+    lat += dLat
+
+    if (index >= encoded.length) break
+
+    shift = 0
+    result = 0
+    do {
+      byte = encoded.charCodeAt(index++) - 63
+      result |= (byte & 0x1f) << shift
+      shift += 5
+    } while (byte >= 0x20 && index < encoded.length)
+    const dLng = (result & 1) !== 0 ? ~(result >> 1) : result >> 1
+    lng += dLng
+
+    points.push([lat / 1e5, lng / 1e5])
+  }
+
+  return points
 }
 
 /**
@@ -393,13 +433,13 @@ function parseGoogleDurationSeconds(dur?: string): number | null {
 }
 
 /**
- * Official Google Maps Routes API (computeRoutes) for Train (TRANSIT), Car (DRIVE), or Walk (WALK).
- * Picks the fastest route when alternatives are returned and extracts the train line name(s).
+ * Official Google Maps Routes API (computeRoutes) for Train (TRANSIT), Bus (TRANSIT), Car (DRIVE), or Walk (WALK).
+ * Picks the fastest route when alternatives are returned, extracts train line names, and decodes the route polyline.
  */
 export async function googleComputeRoute(
   from: { lat: number; lng: number },
   to: { lat: number; lng: number },
-  mode: 'train' | 'drive' | 'walk',
+  mode: 'train' | 'drive' | 'walk' | 'bus',
   apiKeyOverride?: string,
 ): Promise<GoogleRouteResult | null> {
   const apiKey = apiKeyOverride ?? loadGoogleMapsApiKey()
@@ -409,7 +449,11 @@ export async function googleComputeRoute(
     restrictRailOnly: boolean,
   ): Promise<GoogleRouteResult | null> => {
     const travelMode =
-      mode === 'train' ? 'TRANSIT' : mode === 'drive' ? 'DRIVE' : 'WALK'
+      mode === 'train' || mode === 'bus'
+        ? 'TRANSIT'
+        : mode === 'drive'
+          ? 'DRIVE'
+          : 'WALK'
 
     const body: Record<string, unknown> = {
       origin: {
@@ -423,7 +467,7 @@ export async function googleComputeRoute(
       languageCode: 'en',
     }
 
-    if (mode === 'train') {
+    if (mode === 'train' || mode === 'bus') {
       body.departureTime = getNextDaytimeJstIso()
       body.transitPreferences = restrictRailOnly
         ? {
@@ -443,7 +487,7 @@ export async function googleComputeRoute(
           'Content-Type': 'application/json',
           'X-Goog-Api-Key': apiKey,
           'X-Goog-FieldMask':
-            'routes.duration,routes.distanceMeters,routes.legs.steps.transitDetails',
+            'routes.duration,routes.distanceMeters,routes.polyline.encodedPolyline,routes.legs.steps.transitDetails,routes.legs.steps.polyline.encodedPolyline',
         },
         body: JSON.stringify(body),
       },
@@ -454,8 +498,14 @@ export async function googleComputeRoute(
       routes?: {
         duration?: string
         distanceMeters?: number
+        polyline?: {
+          encodedPolyline?: string
+        }
         legs?: {
           steps?: {
+            polyline?: {
+              encodedPolyline?: string
+            }
             transitDetails?: {
               transitLine?: {
                 name?: string
@@ -487,8 +537,34 @@ export async function googleComputeRoute(
         ? Math.round((bestRoute.distanceMeters / 1000) * 10) / 10
         : 0
 
+    let coordinates: [number, number][] | undefined
+    if (bestRoute.polyline?.encodedPolyline) {
+      const decoded = decodeGooglePolyline(bestRoute.polyline.encodedPolyline)
+      if (decoded.length >= 2) {
+        coordinates = decoded
+      }
+    } else if (bestRoute.legs?.length) {
+      const stitched: [number, number][] = []
+      for (const leg of bestRoute.legs) {
+        for (const step of leg.steps ?? []) {
+          const enc = step.polyline?.encodedPolyline
+          if (!enc) continue
+          const pts = decodeGooglePolyline(enc)
+          for (const pt of pts) {
+            const last = stitched[stitched.length - 1]
+            if (!last || last[0] !== pt[0] || last[1] !== pt[1]) {
+              stitched.push(pt)
+            }
+          }
+        }
+      }
+      if (stitched.length >= 2) {
+        coordinates = stitched
+      }
+    }
+
     let transitService: string | undefined
-    if (mode === 'train') {
+    if (mode === 'train' || mode === 'bus') {
       const lines: string[] = []
       for (const leg of bestRoute.legs ?? []) {
         for (const step of leg.steps ?? []) {
@@ -508,6 +584,7 @@ export async function googleComputeRoute(
       durationSec: bestSec,
       distanceKm,
       transitService,
+      coordinates,
     }
   }
 
