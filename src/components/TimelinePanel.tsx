@@ -12,6 +12,7 @@ import {
   Footprints,
   MapPin,
   Navigation,
+  Plane,
   SearchX,
   Sparkles,
   Star,
@@ -28,6 +29,7 @@ import type {
   ItineraryStop,
   TransitMode,
 } from '../types/itinerary'
+import { formatDayDisplayDate } from '../utils/dates'
 
 interface TimelinePanelProps {
   visibleDays: { day: ItineraryDay; stops: ItineraryStop[] }[]
@@ -152,7 +154,7 @@ export function TimelinePanel({
                         DAY {day.dayNumber}
                       </span>
                       <span className="text-xs font-semibold text-[#475569]">
-                        {day.weekday}, {day.date}
+                        {formatDayDisplayDate(day)}
                       </span>
                       <span className="text-xs text-slate-300">•</span>
                       <span className="text-xs font-semibold text-[#1B365D]">
@@ -188,13 +190,47 @@ export function TimelinePanel({
                     <CloudSnow className="h-3.5 w-3.5 text-[#3B6E8C]" />
                     <span>{day.weatherHint}</span>
                   </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <BedDouble className="h-3.5 w-3.5 text-[#1E7A6E]" />
-                    <span className="font-medium text-[#334155]">
-                      {day.overnightBase}
+                  {day.overnightBase && (
+                    <span className="inline-flex items-center gap-1.5">
+                      <BedDouble className="h-3.5 w-3.5 text-[#1E7A6E]" />
+                      <span className="font-medium text-[#334155]">
+                        {day.overnightBase}
+                      </span>
                     </span>
-                  </span>
+                  )}
                 </div>
+
+                {/* Day Flights (added from Admin Studio) */}
+                {day.flights && day.flights.length > 0 && (
+                  <div className="mt-2.5 flex flex-wrap gap-2 border-t border-[#F1F5F9] pt-2.5">
+                    {day.flights.map((fl) => (
+                      <div
+                        key={fl.id}
+                        className="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-[#1B365D]/15 bg-[#F8FAFC] px-2.5 py-1 text-[11px]"
+                      >
+                        <Plane className="h-3 w-3 shrink-0 text-[#1B365D]" />
+                        <span className="font-mono-code font-bold text-[#1B365D]">
+                          {fl.flightNumber || 'FLIGHT'}
+                        </span>
+                        {(fl.origin || fl.destination) && (
+                          <span className="font-mono-code font-semibold text-[#111827]">
+                            {fl.origin} → {fl.destination}
+                          </span>
+                        )}
+                        {(fl.departureTime || fl.arrivalTime) && (
+                          <span className="font-mono-code text-[#475569]">
+                            {fl.departureTime}–{fl.arrivalTime}
+                          </span>
+                        )}
+                        {fl.duration && (
+                          <span className="rounded bg-white px-1 py-0.2 font-mono-code text-[10px] text-[#64748B] ring-1 ring-[#E5E9F0]">
+                            {fl.duration}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               {/* Chronological Stops */}

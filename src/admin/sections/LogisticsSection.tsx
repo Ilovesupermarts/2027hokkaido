@@ -1,4 +1,5 @@
-import { Plane, Plus, TrainFront, Trash2 } from 'lucide-react'
+import { Plane, Plus, Sparkles, TrainFront, Trash2 } from 'lucide-react'
+import { lookupFlightSchedule } from '../../data/flightDirectory'
 import type {
   FlightInfo,
   ItineraryBundle,
@@ -30,17 +31,32 @@ export function LogisticsSection({ bundle, onChange }: LogisticsSectionProps) {
     }))
   }
 
+  const handleAutoFillFlight = async (flight: FlightInfo) => {
+    const res = await lookupFlightSchedule(flight.flightCode)
+    if (!res.record) return
+    const rec = res.record
+    updateFlight(flight.id, (f) => ({
+      ...f,
+      flightCode: `${rec.flightNumber} (${rec.airline})`,
+      airports: `${rec.origin} → ${rec.destination}`,
+      route: `${rec.origin} → ${rec.destination} (${rec.airline})`,
+      departureTime: rec.departureTime,
+      arrivalTime: rec.arrivalTime,
+      duration: rec.duration,
+    }))
+  }
+
   const addFlight = () => {
     const item: FlightInfo = {
       id: `flight-${Date.now()}`,
       direction: 'Outbound',
       date: '',
       route: '',
-      airports: 'HND → CTS',
+      airports: '',
       flightCode: '',
-      departureTime: '09:00',
-      arrivalTime: '10:35',
-      duration: '1h 35m',
+      departureTime: '',
+      arrivalTime: '',
+      duration: '',
       notes: '',
     }
     onChange((prev) => ({ ...prev, flights: [...prev.flights, item] }))
@@ -182,7 +198,19 @@ export function LogisticsSection({ bundle, onChange }: LogisticsSectionProps) {
                 </div>
 
                 <div>
-                  <label className={LABEL_CLS}>Flight / Train Code</label>
+                  <div className="mb-1.5 flex items-center justify-between gap-1">
+                    <label className="text-[11px] font-semibold tracking-wide text-[#475569] uppercase">
+                      Flight / Train Code
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => void handleAutoFillFlight(flight)}
+                      className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#1B365D] hover:underline"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      <span>Auto-fill</span>
+                    </button>
+                  </div>
                   <input
                     type="text"
                     value={flight.flightCode}
@@ -192,6 +220,7 @@ export function LogisticsSection({ bundle, onChange }: LogisticsSectionProps) {
                         flightCode: e.target.value,
                       }))
                     }
+                    placeholder="e.g. CX714, SQ632"
                     className={`${INPUT_CLS} font-mono-code`}
                   />
                 </div>

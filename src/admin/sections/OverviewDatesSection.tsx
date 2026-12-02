@@ -16,6 +16,7 @@ import {
   parseDisplayDateToIso,
   shiftAllDayDates,
 } from '../../utils/dates'
+import { FormattedDatePicker } from '../components/FormattedDatePicker'
 import { CARD_CLS, INPUT_CLS, LABEL_CLS } from '../ui'
 
 interface OverviewDatesSectionProps {
@@ -191,15 +192,13 @@ export function OverviewDatesSection({
               <label htmlFor="trip-start-date-picker" className={LABEL_CLS}>
                 Trip Start Date (Day 1)
               </label>
-              <input
+              <FormattedDatePicker
                 id="trip-start-date-picker"
-                type="date"
-                value={newStartIso}
-                onChange={(e) => {
-                  setDraftStartIso(e.target.value)
+                isoValue={newStartIso}
+                onChange={(iso) => {
+                  setDraftStartIso(iso)
                   setShiftBanner(null)
                 }}
-                className={`${INPUT_CLS} font-mono-code font-semibold`}
               />
             </div>
 

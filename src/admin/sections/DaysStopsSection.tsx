@@ -5,7 +5,9 @@ import {
   ArrowUp,
   ChevronDown,
   ChevronUp,
+  CloudSun,
   Copy,
+  Loader2,
   MapPin,
   Plus,
   Sparkles,
@@ -13,7 +15,7 @@ import {
   Trash2,
   Waypoints,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   BOOKING_META,
   CATEGORY_LIST,
@@ -31,9 +33,18 @@ import type {
 import {
   addDaysToIso,
   buildDateRangesFromDays,
+  formatDayDisplayDate,
   formatIsoDate,
   parseDisplayDateToIso,
 } from '../../utils/dates'
+import {
+  fetchHistoricalWeatherHint,
+  type CitySuggestion,
+  type HistoricalWeatherSuggestion,
+} from '../../utils/weatherAndCities'
+import { CityAutocomplete } from '../components/CityAutocomplete'
+import { DayFlightsEditor } from '../components/DayFlightsEditor'
+import { FormattedDatePicker } from '../components/FormattedDatePicker'
 import { MapCoordinatePickerModal } from '../MapCoordinatePickerModal'
 import {
   CARD_CLS,
@@ -71,11 +82,90 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
     stop: ItineraryStop
   } | null>(null)
 
+  const [weatherState, setWeatherState] = useState<{
+    key: string
+    suggestion: HistoricalWeatherSuggestion | null
+    loading: boolean
+  }>({ key: '', suggestion: null, loading: false })
+  const selectedCityCoordsRef = useRef<{
+    cityName: string
+    lat: number
+    lng: number
+  } | null>(null)
+
   const activeDay =
     days.find((d) => d.id === selectedDayId) ?? days[0] ?? null
   const activeDayIndex = activeDay
     ? days.findIndex((d) => d.id === activeDay.id)
     : -1
+
+  const activeDayRegion = activeDay?.region.trim() ?? ''
+  const activeDayIso = useMemo(
+    () => (activeDay ? parseDisplayDateToIso(activeDay.date) : ''),
+    [activeDay],
+  )
+  const weatherLookupKey =
+    activeDayRegion && activeDayIso
+      ? `${activeDayRegion.toLowerCase()}|${activeDayIso}`
+      : ''
+
+  const weatherSuggestion =
+    weatherLookupKey && weatherState.key === weatherLookupKey
+      ? weatherState.suggestion
+      : null
+  const weatherLoading =
+    Boolean(weatherLookupKey) &&
+    weatherState.key === weatherLookupKey &&
+    weatherState.loading
+
+  // Automatically fetch historical weather suggestion whenever the active day's city or date changes
+  useEffect(() => {
+    if (!weatherLookupKey) return
+
+    const controller = new AbortController()
+    const coords =
+      selectedCityCoordsRef.current &&
+      selectedCityCoordsRef.current.cityName.toLowerCase() ===
+        activeDayRegion.toLowerCase()
+        ? {
+            lat: selectedCityCoordsRef.current.lat,
+            lng: selectedCityCoordsRef.current.lng,
+          }
+        : undefined
+
+    const timer = window.setTimeout(() => {
+      setWeatherState((prev) => ({
+        key: weatherLookupKey,
+        suggestion: prev.key === weatherLookupKey ? prev.suggestion : null,
+        loading: true,
+      }))
+      void fetchHistoricalWeatherHint(
+        activeDayRegion,
+        activeDayIso,
+        coords,
+        controller.signal,
+      )
+        .then((suggestion) => {
+          if (!controller.signal.aborted) {
+            setWeatherState({
+              key: weatherLookupKey,
+              suggestion,
+              loading: false,
+            })
+          }
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setWeatherState((prev) => ({ ...prev, loading: false }))
+          }
+        })
+    }, 320)
+
+    return () => {
+      window.clearTimeout(timer)
+      controller.abort()
+    }
+  }, [weatherLookupKey, activeDayRegion, activeDayIso])
 
   const updateDay = (
     dayId: string,
@@ -112,6 +202,38 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
         days: nextDays,
       }
     })
+  }
+
+  const handleSelectCity = (day: ItineraryDay, city: CitySuggestion) => {
+    selectedCityCoordsRef.current = {
+      cityName: city.name,
+      lat: city.lat,
+      lng: city.lng,
+    }
+    updateDay(day.id, (d) => ({ ...d, region: city.name }))
+
+    // Fetch historical weather for this city + date and auto-populate weatherHint
+    const iso = parseDisplayDateToIso(day.date)
+    if (iso) {
+      const nextKey = `${city.name.toLowerCase()}|${iso}`
+      setWeatherState({ key: nextKey, suggestion: null, loading: true })
+      void fetchHistoricalWeatherHint(city.name, iso, {
+        lat: city.lat,
+        lng: city.lng,
+      })
+        .then((suggestion) => {
+          setWeatherState({ key: nextKey, suggestion, loading: false })
+          if (suggestion) {
+            updateDay(day.id, (d) => ({
+              ...d,
+              weatherHint: suggestion.hint,
+            }))
+          }
+        })
+        .catch(() => {
+          setWeatherState((prev) => ({ ...prev, loading: false }))
+        })
+    }
   }
 
   const handleAddDay = () => {
@@ -388,7 +510,7 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                     {activeDay.title || 'Untitled Day'}
                   </h3>
                   <p className="text-[11px] text-[#64748B]">
-                    {activeDay.weekday}, {activeDay.date} · {activeDay.region}
+                    {formatDayDisplayDate(activeDay)} · {activeDay.region}
                   </p>
                 </div>
               </div>
@@ -427,60 +549,36 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
             </div>
 
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div>
-                <label className={LABEL_CLS}>Pick Date (Auto-Formats)</label>
-                <input
-                  type="date"
-                  value={parseDisplayDateToIso(activeDay.date)}
-                  onChange={(e) =>
-                    handleDayDatePick(activeDay.id, e.target.value)
-                  }
-                  className={`${INPUT_CLS} font-mono-code font-semibold`}
+              {/* Single Formatted Date Picker ("18 Jun 2027, Friday") */}
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor={`day-date-picker-${activeDay.id}`}
+                  className={LABEL_CLS}
+                >
+                  Pick Date
+                </label>
+                <FormattedDatePicker
+                  id={`day-date-picker-${activeDay.id}`}
+                  isoValue={activeDayIso}
+                  onChange={(iso) => handleDayDatePick(activeDay.id, iso)}
                 />
               </div>
 
-              <div>
-                <label className={LABEL_CLS}>Full Date Label</label>
-                <input
-                  type="text"
-                  value={activeDay.date}
-                  onChange={(e) =>
-                    updateDay(activeDay.id, (d) => ({
-                      ...d,
-                      date: e.target.value,
-                    }))
+              {/* Airline-style City Autocomplete */}
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor={`day-city-${activeDay.id}`}
+                  className={LABEL_CLS}
+                >
+                  Region / City
+                </label>
+                <CityAutocomplete
+                  id={`day-city-${activeDay.id}`}
+                  value={activeDay.region}
+                  onChangeText={(text) =>
+                    updateDay(activeDay.id, (d) => ({ ...d, region: text }))
                   }
-                  className={INPUT_CLS}
-                />
-              </div>
-
-              <div>
-                <label className={LABEL_CLS}>Short Date</label>
-                <input
-                  type="text"
-                  value={activeDay.shortDate}
-                  onChange={(e) =>
-                    updateDay(activeDay.id, (d) => ({
-                      ...d,
-                      shortDate: e.target.value,
-                    }))
-                  }
-                  className={`${INPUT_CLS} font-mono-code`}
-                />
-              </div>
-
-              <div>
-                <label className={LABEL_CLS}>Weekday</label>
-                <input
-                  type="text"
-                  value={activeDay.weekday}
-                  onChange={(e) =>
-                    updateDay(activeDay.id, (d) => ({
-                      ...d,
-                      weekday: e.target.value,
-                    }))
-                  }
-                  className={INPUT_CLS}
+                  onSelectCity={(city) => handleSelectCity(activeDay, city)}
                 />
               </div>
 
@@ -499,23 +597,36 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                 />
               </div>
 
-              <div>
-                <label className={LABEL_CLS}>Region / City</label>
-                <input
-                  type="text"
-                  value={activeDay.region}
-                  onChange={(e) =>
-                    updateDay(activeDay.id, (d) => ({
-                      ...d,
-                      region: e.target.value,
-                    }))
-                  }
-                  className={INPUT_CLS}
-                />
-              </div>
+              {/* Weather Hint with Historical Weather Suggestion */}
+              <div className="sm:col-span-2">
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label className="text-[11px] font-semibold tracking-wide text-[#475569] uppercase">
+                    Weather Hint
+                  </label>
+                  {weatherLoading ? (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B]">
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                      <span>Checking historical weather...</span>
+                    </span>
+                  ) : weatherSuggestion &&
+                    activeDay.weatherHint.trim() !==
+                      weatherSuggestion.hint.trim() ? (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateDay(activeDay.id, (d) => ({
+                          ...d,
+                          weatherHint: weatherSuggestion.hint,
+                        }))
+                      }
+                      className="inline-flex items-center gap-1 rounded-md bg-[#1E7A6E]/10 px-2 py-0.5 text-[11px] font-semibold text-[#1E7A6E] transition-colors hover:bg-[#1E7A6E]/20"
+                    >
+                      <CloudSun className="h-3 w-3" />
+                      <span>Use {weatherSuggestion.hint}</span>
+                    </button>
+                  ) : null}
+                </div>
 
-              <div>
-                <label className={LABEL_CLS}>Weather Hint</label>
                 <input
                   type="text"
                   value={activeDay.weatherHint}
@@ -525,8 +636,38 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                       weatherHint: e.target.value,
                     }))
                   }
+                  placeholder="e.g. 19°C–26°C · Partly cloudy"
                   className={INPUT_CLS}
                 />
+
+                {weatherSuggestion && (
+                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-[#64748B]">
+                    <span className="inline-flex items-center gap-1">
+                      <CloudSun className="h-3 w-3 shrink-0 text-[#3B6E8C]" />
+                      <span>
+                        {weatherSuggestion.sourceLabel}:{' '}
+                        <strong className="text-[#334155]">
+                          {weatherSuggestion.hint}
+                        </strong>
+                      </span>
+                    </span>
+                    {activeDay.weatherHint.trim() !==
+                      weatherSuggestion.hint.trim() && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateDay(activeDay.id, (d) => ({
+                            ...d,
+                            weatherHint: weatherSuggestion.hint,
+                          }))
+                        }
+                        className="font-semibold text-[#1B365D] hover:underline"
+                      >
+                        Apply
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="sm:col-span-2">
@@ -597,6 +738,18 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                 </div>
               </div>
             </div>
+
+            {/* Add Flight Button + Auto-Populated Flight Rows */}
+            <DayFlightsEditor
+              dayNumber={activeDay.dayNumber}
+              flights={activeDay.flights ?? []}
+              onChange={(nextFlights) =>
+                updateDay(activeDay.id, (d) => ({
+                  ...d,
+                  flights: nextFlights.length > 0 ? nextFlights : undefined,
+                }))
+              }
+            />
           </section>
 
           {/* Stops List for Selected Day */}

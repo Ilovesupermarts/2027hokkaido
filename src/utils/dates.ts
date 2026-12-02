@@ -31,17 +31,28 @@ const MONTHS_SHORT = [
 ] as const
 
 const WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
+const WEEKDAYS_LONG = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const
 
 export interface FormattedDayDate {
   iso: string
-  date: string
-  shortDate: string
-  weekday: string
-  flightDate: string
+  date: string // e.g. "18 Jun 2027"
+  shortDate: string // e.g. "18 Jun"
+  weekday: string // e.g. "Friday"
+  weekdayShort: string // e.g. "Fri"
+  fullDisplay: string // e.g. "18 Jun 2027, Friday"
+  flightDate: string // e.g. "18 Jun 2027, Friday"
 }
 
 /**
- * Parse a YYYY-MM-DD string into local year/month/day integers without timezone drift.
+ * Parse a YYYY-MM-DD string into year/month/day integers without timezone drift.
  */
 export function parseIsoParts(
   iso: string,
@@ -56,7 +67,7 @@ export function parseIsoParts(
 }
 
 /**
- * Format a YYYY-MM-DD string into the itinerary's display formats.
+ * Format a YYYY-MM-DD string into the itinerary's display formats ("18 Jun 2027, Friday").
  */
 export function formatIsoDate(iso: string): FormattedDayDate | null {
   const parts = parseIsoParts(iso)
@@ -69,16 +80,20 @@ export function formatIsoDate(iso: string): FormattedDayDate | null {
   ) {
     return null
   }
-  const monthLong = MONTHS_LONG[parts.month - 1]
   const monthShort = MONTHS_SHORT[parts.month - 1]
-  const weekday = WEEKDAYS_SHORT[d.getUTCDay()]
+  const weekdayShort = WEEKDAYS_SHORT[d.getUTCDay()]
+  const weekdayLong = WEEKDAYS_LONG[d.getUTCDay()]
+  const dateStr = `${parts.day} ${monthShort} ${parts.year}`
+  const fullDisplay = `${dateStr}, ${weekdayLong}`
 
   return {
     iso,
-    date: `${monthLong} ${parts.day}, ${parts.year}`,
-    shortDate: `${monthShort} ${parts.day}`,
-    weekday,
-    flightDate: `${weekday}, ${monthShort} ${parts.day}, ${parts.year}`,
+    date: dateStr,
+    shortDate: `${parts.day} ${monthShort}`,
+    weekday: weekdayLong,
+    weekdayShort,
+    fullDisplay,
+    flightDate: fullDisplay,
   }
 }
 
@@ -95,30 +110,53 @@ export function addDaysToIso(iso: string, deltaDays: number): string | null {
   return `${yyyy}-${mm}-${dd}`
 }
 
+function findMonthIndex(rawMonth: string): number {
+  const lower = rawMonth.toLowerCase()
+  return MONTHS_LONG.findIndex(
+    (m, i) =>
+      m.toLowerCase() === lower || MONTHS_SHORT[i].toLowerCase() === lower,
+  )
+}
+
 /**
- * Best-effort parse of a human-readable date string (e.g. "February 6, 2027" or "Feb 6, 2027")
- * into YYYY-MM-DD for <input type="date">.
+ * Best-effort parse of human-readable date strings:
+ * - "2027-06-18"
+ * - "18 Jun 2027" / "18 Jun 2027, Friday" / "18 June 2027"
+ * - "June 18, 2027" / "Feb 6, 2027"
  */
 export function parseDisplayDateToIso(displayDate: string): string {
   const trimmed = displayDate.trim()
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed
 
-  const match = /^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/.exec(trimmed)
-  if (match) {
-    const rawMonth = match[1].toLowerCase()
-    const day = Number(match[2])
-    const year = Number(match[3])
-    const monthIdx = MONTHS_LONG.findIndex(
-      (m, i) =>
-        m.toLowerCase() === rawMonth ||
-        MONTHS_SHORT[i].toLowerCase() === rawMonth,
-    )
+  // Strip trailing ", Friday" or leading "Fri, "
+  const cleaned = trimmed
+    .replace(/,\s*(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sun|Mon|Tue|Wed|Thu|Fri|Sat)$/i, '')
+    .replace(/^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sun|Mon|Tue|Wed|Thu|Fri|Sat),?\s+/i, '')
+    .trim()
+
+  // DD Mon YYYY (e.g. "18 Jun 2027" or "6 February 2027")
+  const dmy = /^(\d{1,2})\s+([A-Za-z]+),?\s+(\d{4})$/.exec(cleaned)
+  if (dmy) {
+    const day = Number(dmy[1])
+    const monthIdx = findMonthIndex(dmy[2])
+    const year = Number(dmy[3])
     if (monthIdx >= 0 && day >= 1 && day <= 31) {
       return `${String(year).padStart(4, '0')}-${String(monthIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
     }
   }
 
-  const parsed = new Date(trimmed)
+  // Month DD, YYYY (e.g. "February 6, 2027" or "Jun 18, 2027")
+  const mdy = /^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$/.exec(cleaned)
+  if (mdy) {
+    const monthIdx = findMonthIndex(mdy[1])
+    const day = Number(mdy[2])
+    const year = Number(mdy[3])
+    if (monthIdx >= 0 && day >= 1 && day <= 31) {
+      return `${String(year).padStart(4, '0')}-${String(monthIdx + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+    }
+  }
+
+  const parsed = new Date(cleaned)
   if (!Number.isNaN(parsed.getTime())) {
     const yyyy = String(parsed.getFullYear()).padStart(4, '0')
     const mm = String(parsed.getMonth() + 1).padStart(2, '0')
@@ -127,6 +165,18 @@ export function parseDisplayDateToIso(displayDate: string): string {
   }
 
   return ''
+}
+
+/**
+ * Format any ItineraryDay's date as "18 Jun 2027, Friday".
+ */
+export function formatDayDisplayDate(day: Pick<ItineraryDay, 'date' | 'weekday'>): string {
+  const iso = parseDisplayDateToIso(day.date)
+  if (iso) {
+    const fmt = formatIsoDate(iso)
+    if (fmt) return fmt.fullDisplay
+  }
+  return day.weekday ? `${day.date}, ${day.weekday}` : day.date
 }
 
 /**
@@ -152,8 +202,8 @@ export function buildDateRangesFromDays(days: ItineraryDay[]): {
 
     if (days.length === 1) {
       return {
-        dateRange: `${fMonth} ${firstParts.day}, ${firstParts.year}`,
-        shortDateRange: `${fMonth} ${firstParts.day}`,
+        dateRange: `${firstParts.day} ${fMonth} ${firstParts.year}`,
+        shortDateRange: `${firstParts.day} ${fMonth}`,
       }
     }
 
@@ -161,12 +211,12 @@ export function buildDateRangesFromDays(days: ItineraryDay[]): {
     const sameMonth = sameYear && firstParts.month === lastParts.month
 
     const dateRange = sameYear
-      ? `${fMonth} ${firstParts.day} – ${lMonth} ${lastParts.day}, ${lastParts.year}`
-      : `${fMonth} ${firstParts.day}, ${firstParts.year} – ${lMonth} ${lastParts.day}, ${lastParts.year}`
+      ? `${firstParts.day} ${fMonth} – ${lastParts.day} ${lMonth} ${lastParts.year}`
+      : `${firstParts.day} ${fMonth} ${firstParts.year} – ${lastParts.day} ${lMonth} ${lastParts.year}`
 
     const shortDateRange = sameMonth
-      ? `${fMonth} ${firstParts.day}–${lastParts.day}`
-      : `${fMonth} ${firstParts.day}–${lMonth} ${lastParts.day}`
+      ? `${firstParts.day}–${lastParts.day} ${fMonth}`
+      : `${firstParts.day} ${fMonth}–${lastParts.day} ${lMonth}`
 
     return { dateRange, shortDateRange }
   }

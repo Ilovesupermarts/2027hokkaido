@@ -38,6 +38,18 @@ export interface ItineraryStop {
   transitToNext?: TransitLeg;
 }
 
+export interface DayFlight {
+  id: string;
+  flightNumber: string;
+  airline?: string;
+  origin: string;
+  destination: string;
+  departureTime: string;
+  arrivalTime: string;
+  duration?: string;
+  notes?: string;
+}
+
 export interface ItineraryDay {
   id: string;
   dayNumber: number;
@@ -50,6 +62,7 @@ export interface ItineraryDay {
   accentColor: string;
   weatherHint: string;
   overnightBase: string;
+  flights?: DayFlight[];
   stops: ItineraryStop[];
 }
 
