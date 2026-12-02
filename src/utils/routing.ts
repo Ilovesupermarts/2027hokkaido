@@ -180,15 +180,168 @@ export interface CalculatedTransit {
   label: string
 }
 
+interface RailHub {
+  id: string
+  lat: number
+  lng: number
+  radiusKm: number
+  keywords: string[]
+}
+
+const RAIL_HUBS: RailHub[] = [
+  { id: 'tokyo', lat: 35.6812, lng: 139.7671, radiusKm: 10, keywords: ['tokyo station', '東京駅', 'marunouchi', 'tokyo'] },
+  { id: 'ueno', lat: 35.7141, lng: 139.7774, radiusKm: 3.5, keywords: ['ueno', '上野'] },
+  { id: 'omiya', lat: 35.9062, lng: 139.6238, radiusKm: 5, keywords: ['omiya', '大宮'] },
+  { id: 'haneda', lat: 35.5494, lng: 139.7798, radiusKm: 4.5, keywords: ['haneda', '羽田'] },
+  { id: 'narita', lat: 35.772, lng: 140.3929, radiusKm: 6, keywords: ['narita', '成田'] },
+  { id: 'sendai', lat: 38.2601, lng: 140.8824, radiusKm: 8, keywords: ['sendai', '仙台'] },
+  { id: 'morioka', lat: 39.7016, lng: 141.1362, radiusKm: 8, keywords: ['morioka', '盛岡'] },
+  { id: 'shin-aomori', lat: 40.8275, lng: 140.6934, radiusKm: 9, keywords: ['shin-aomori', 'aomori', '新青森', '青森'] },
+  { id: 'shin-hakodate', lat: 41.9046, lng: 140.6484, radiusKm: 4.5, keywords: ['shin-hakodate', 'hokuto', '新函館北斗'] },
+  { id: 'hakodate', lat: 41.7737, lng: 140.7264, radiusKm: 8, keywords: ['hakodate', '函館'] },
+  { id: 'toya', lat: 42.5488, lng: 140.7644, radiusKm: 10, keywords: ['toya', '洞爺'] },
+  { id: 'noboribetsu', lat: 42.4526, lng: 141.1679, radiusKm: 10, keywords: ['noboribetsu', '登別'] },
+  { id: 'cts', lat: 42.7752, lng: 141.6923, radiusKm: 5, keywords: ['new chitose', 'chitose airport', '新千歳'] },
+  { id: 'sapporo', lat: 43.0687, lng: 141.3508, radiusKm: 9, keywords: ['sapporo', '札幌'] },
+  { id: 'otaru', lat: 43.1977, lng: 140.9937, radiusKm: 7, keywords: ['otaru', '小樽'] },
+  { id: 'asahikawa', lat: 43.7627, lng: 142.3587, radiusKm: 10, keywords: ['asahikawa', '旭川'] },
+  { id: 'biei', lat: 43.5905, lng: 142.4637, radiusKm: 9, keywords: ['biei', '美瑛'] },
+  { id: 'furano', lat: 43.3468, lng: 142.3917, radiusKm: 10, keywords: ['furano', '富良野'] },
+  { id: 'obihiro', lat: 42.918, lng: 143.202, radiusKm: 8, keywords: ['obihiro', '帯広'] },
+  { id: 'kushiro', lat: 42.9906, lng: 144.382, radiusKm: 8, keywords: ['kushiro', '釧路'] },
+  { id: 'abashiri', lat: 44.0199, lng: 144.2537, radiusKm: 8, keywords: ['abashiri', '網走'] },
+  { id: 'nagoya', lat: 35.1709, lng: 136.8815, radiusKm: 9, keywords: ['nagoya', '名古屋'] },
+  { id: 'kyoto', lat: 34.9858, lng: 135.7588, radiusKm: 9, keywords: ['kyoto', '京都'] },
+  { id: 'osaka', lat: 34.7335, lng: 135.5003, radiusKm: 12, keywords: ['osaka', 'shin-osaka', '大阪', '新大阪'] },
+  { id: 'kanazawa', lat: 36.5781, lng: 136.6478, radiusKm: 8, keywords: ['kanazawa', '金沢'] },
+]
+
+interface RailCorridor {
+  a: string
+  b: string
+  minutes: number
+  distanceKm: number
+  service: string
+}
+
 /**
- * Auto-calculates travel time between two stops for Train, Car, or Walk
- * using live OSRM road/foot routing with realistic speed calibration and Haversine fallback.
+ * Fastest scheduled train corridors (Shinkansen, JR Hokkaido Limited Express & Rapid services).
+ * Bi-directional lookup; timings reflect the fastest regular train on each corridor.
+ */
+const FASTEST_RAIL_CORRIDORS: RailCorridor[] = [
+  // Tohoku & Hokkaido Shinkansen (Hayabusa)
+  { a: 'tokyo', b: 'shin-hakodate', minutes: 237, distanceKm: 824, service: 'Tohoku / Hokkaido Shinkansen (Hayabusa)' },
+  { a: 'ueno', b: 'shin-hakodate', minutes: 231, distanceKm: 820, service: 'Tohoku / Hokkaido Shinkansen (Hayabusa)' },
+  { a: 'omiya', b: 'shin-hakodate', minutes: 212, distanceKm: 793, service: 'Tohoku / Hokkaido Shinkansen (Hayabusa)' },
+  { a: 'sendai', b: 'shin-hakodate', minutes: 146, distanceKm: 498, service: 'Tohoku / Hokkaido Shinkansen (Hayabusa)' },
+  { a: 'morioka', b: 'shin-hakodate', minutes: 107, distanceKm: 327, service: 'Tohoku / Hokkaido Shinkansen (Hayabusa)' },
+  { a: 'shin-aomori', b: 'shin-hakodate', minutes: 57, distanceKm: 149, service: 'Hokkaido Shinkansen (Hayabusa)' },
+  { a: 'tokyo', b: 'hakodate', minutes: 262, distanceKm: 842, service: 'Tohoku / Hokkaido Shinkansen + Hakodate Liner' },
+  { a: 'tokyo', b: 'shin-aomori', minutes: 179, distanceKm: 714, service: 'Tohoku Shinkansen (Hayabusa)' },
+  { a: 'tokyo', b: 'morioka', minutes: 130, distanceKm: 535, service: 'Tohoku Shinkansen (Hayabusa)' },
+  { a: 'tokyo', b: 'sendai', minutes: 91, distanceKm: 352, service: 'Tohoku Shinkansen (Hayabusa)' },
+
+  // JR Hokkaido Express & Rapid
+  { a: 'shin-hakodate', b: 'hakodate', minutes: 15, distanceKm: 18, service: 'JR Hakodate Liner (Rapid)' },
+  { a: 'shin-hakodate', b: 'sapporo', minutes: 192, distanceKm: 301, service: 'JR Limited Express Hokuto' },
+  { a: 'hakodate', b: 'sapporo', minutes: 210, distanceKm: 319, service: 'JR Limited Express Hokuto' },
+  { a: 'shin-hakodate', b: 'toya', minutes: 88, distanceKm: 140, service: 'JR Limited Express Hokuto' },
+  { a: 'hakodate', b: 'toya', minutes: 104, distanceKm: 158, service: 'JR Limited Express Hokuto' },
+  { a: 'shin-hakodate', b: 'noboribetsu', minutes: 122, distanceKm: 190, service: 'JR Limited Express Hokuto' },
+  { a: 'hakodate', b: 'noboribetsu', minutes: 140, distanceKm: 208, service: 'JR Limited Express Hokuto' },
+  { a: 'toya', b: 'noboribetsu', minutes: 37, distanceKm: 50, service: 'JR Limited Express Hokuto' },
+  { a: 'noboribetsu', b: 'sapporo', minutes: 72, distanceKm: 112, service: 'JR Limited Express Hokuto / Suzuran' },
+  { a: 'noboribetsu', b: 'cts', minutes: 52, distanceKm: 68, service: 'JR Limited Express + Rapid Airport' },
+  { a: 'cts', b: 'sapporo', minutes: 37, distanceKm: 47, service: 'JR Rapid Airport Express' },
+  { a: 'sapporo', b: 'otaru', minutes: 32, distanceKm: 34, service: 'JR Rapid Airport' },
+  { a: 'sapporo', b: 'asahikawa', minutes: 85, distanceKm: 137, service: 'JR Limited Express Lilac / Kamui' },
+  { a: 'asahikawa', b: 'biei', minutes: 33, distanceKm: 24, service: 'JR Furano Line' },
+  { a: 'biei', b: 'furano', minutes: 35, distanceKm: 31, service: 'JR Furano Line' },
+  { a: 'asahikawa', b: 'furano', minutes: 65, distanceKm: 55, service: 'JR Furano Line' },
+  { a: 'sapporo', b: 'furano', minutes: 118, distanceKm: 136, service: 'JR Furano Lavender Express' },
+  { a: 'sapporo', b: 'obihiro', minutes: 155, distanceKm: 220, service: 'JR Limited Express Ozora / Tokachi' },
+  { a: 'sapporo', b: 'kushiro', minutes: 240, distanceKm: 348, service: 'JR Limited Express Ozora' },
+  { a: 'sapporo', b: 'abashiri', minutes: 315, distanceKm: 375, service: 'JR Limited Express Okhotsk' },
+
+  // Other Major Japan Shinkansen & Airport Express
+  { a: 'tokyo', b: 'nagoya', minutes: 94, distanceKm: 342, service: 'Tokaido Shinkansen (Nozomi)' },
+  { a: 'tokyo', b: 'kyoto', minutes: 128, distanceKm: 476, service: 'Tokaido Shinkansen (Nozomi)' },
+  { a: 'tokyo', b: 'osaka', minutes: 141, distanceKm: 515, service: 'Tokaido Shinkansen (Nozomi)' },
+  { a: 'tokyo', b: 'kanazawa', minutes: 145, distanceKm: 451, service: 'Hokuriku Shinkansen (Kagayaki)' },
+  { a: 'tokyo', b: 'haneda', minutes: 24, distanceKm: 20, service: 'Tokyo Monorail / Keikyu Express' },
+  { a: 'tokyo', b: 'narita', minutes: 53, distanceKm: 79, service: "JR Narita Express (N'EX)" },
+]
+
+function matchRailHub(stop: ItineraryStop): { hub: RailHub; offsetKm: number } | null {
+  const haystack = `${stop.title} ${stop.location ?? ''} ${stop.address} ${stop.neighborhood}`.toLowerCase()
+
+  // Prefer closest hub within radius (checking more specific hubs like shin-hakodate before hakodate)
+  let best: { hub: RailHub; offsetKm: number; keywordHit: boolean } | null = null
+  for (const hub of RAIL_HUBS) {
+    const dist = haversineKm(stop.lat, stop.lng, hub.lat, hub.lng)
+    const keywordHit = hub.keywords.some((kw) => haystack.includes(kw))
+    const withinRadius = dist <= hub.radiusKm
+    if (!withinRadius && !(keywordHit && dist <= 25)) continue
+
+    if (
+      !best ||
+      (keywordHit && !best.keywordHit && dist <= best.offsetKm + 5) ||
+      dist < best.offsetKm
+    ) {
+      best = { hub, offsetKm: dist, keywordHit }
+    }
+  }
+  return best ? { hub: best.hub, offsetKm: best.offsetKm } : null
+}
+
+function findFastestRailCorridor(
+  from: ItineraryStop,
+  to: ItineraryStop,
+): CalculatedTransit | null {
+  const fromMatch = matchRailHub(from)
+  const toMatch = matchRailHub(to)
+  if (!fromMatch || !toMatch || fromMatch.hub.id === toMatch.hub.id) {
+    return null
+  }
+
+  const corridor = FASTEST_RAIL_CORRIDORS.find(
+    (c) =>
+      (c.a === fromMatch.hub.id && c.b === toMatch.hub.id) ||
+      (c.a === toMatch.hub.id && c.b === fromMatch.hub.id),
+  )
+  if (!corridor) return null
+
+  // Add modest local access time only if a stop is >2 km from the rail hub station
+  const extraAccessMin =
+    (fromMatch.offsetKm > 2 ? Math.round(fromMatch.offsetKm * 2.2) : 0) +
+    (toMatch.offsetKm > 2 ? Math.round(toMatch.offsetKm * 2.2) : 0)
+
+  const totalMinutes = corridor.minutes + extraAccessMin
+  return {
+    mode: 'train',
+    duration: formatMinutesDuration(totalMinutes),
+    distanceKm: corridor.distanceKm,
+    label: corridor.service,
+  }
+}
+
+/**
+ * Auto-calculates travel time between two stops for Train, Car, or Walk.
+ * For Train, uses the fastest scheduled rail corridor (e.g. Tohoku/Hokkaido Shinkansen Hayabusa,
+ * JR Limited Express Hokuto, Rapid Airport) when matched, falling back to calibrated rail/OSRM routing.
  */
 export async function calculateTransitDuration(
   from: ItineraryStop,
   to: ItineraryStop,
   mode: SimpleTransitMode,
 ): Promise<CalculatedTransit> {
+  if (mode === 'train') {
+    const fastestRail = findFastestRailCorridor(from, to)
+    if (fastestRail) {
+      return fastestRail
+    }
+  }
+
   const straightKm = haversineKm(from.lat, from.lng, to.lat, to.lng)
   let distanceKm = Math.round(straightKm * 1.28 * 10) / 10
   let osrmDurationSec: number | null = null
@@ -234,21 +387,21 @@ export async function calculateTransitDuration(
       minutes = (distanceKm / avgSpeedKmh) * 60
     }
   } else {
-    // Train / rail transit calibration for Japan (station access + wait + rail travel)
+    // Fastest train / rail fallback for unmatched corridors in Japan
     if (distanceKm < 1.5) {
       minutes = 8 + (distanceKm / 20) * 60
     } else if (distanceKm < 15) {
       // Urban metro / JR local + station transfer/walk
       minutes = 10 + (distanceKm / 30) * 60
     } else if (distanceKm < 80) {
-      // Rapid / suburban rail
-      minutes = 12 + (distanceKm / 58) * 60
+      // Rapid / Express rail
+      minutes = 10 + (distanceKm / 62) * 60
     } else if (distanceKm < 250) {
       // Limited Express
-      minutes = 15 + (distanceKm / 82) * 60
+      minutes = 12 + (distanceKm / 92) * 60
     } else {
-      // Shinkansen / inter-regional rail
-      minutes = 20 + (distanceKm / 165) * 60
+      // Shinkansen high-speed rail average (~215 km/h including station stops)
+      minutes = 10 + (distanceKm / 215) * 60
     }
   }
 

@@ -1,4 +1,4 @@
-import { Loader2, MapPin, PlaneTakeoff } from 'lucide-react'
+import { Loader2, MapPin, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   filterCuratedCities,
@@ -15,16 +15,18 @@ interface CityAutocompleteProps {
   placeholder?: string
 }
 
+const HAS_CJK_RE = /[\u3040-\u30ff\u3400-\u9fff]/
+
 /**
- * Airline-booking-style real city autocomplete powered by a curated Japan/Asia/global
- * gateway directory + live Open-Meteo Geocoding lookup.
+ * Google-Maps-style city autocomplete supporting both English and Japanese names
+ * via curated Japan/global cities + live Photon & Open-Meteo geocoding.
  */
 export function CityAutocomplete({
   id,
   value,
   onChangeText,
   onSelectCity,
-  placeholder = 'Search city (e.g., Tokyo, Sapporo, Otaru, Singapore)...',
+  placeholder = 'Search city (e.g. Hakodate, Tokyo, 函館市)...',
 }: CityAutocompleteProps) {
   const [open, setOpen] = useState(false)
   const [remoteState, setRemoteState] = useState<{
@@ -36,12 +38,15 @@ export function CityAutocomplete({
   const containerRef = useRef<HTMLDivElement>(null)
 
   const trimmed = value.trim()
+  const shouldFetchRemote =
+    trimmed.length >= 2 || (trimmed.length >= 1 && HAS_CJK_RE.test(trimmed))
+
   const localImmediate = useMemo(() => filterCuratedCities(value), [value])
   const suggestions =
     remoteState.query === trimmed && remoteState.items.length > 0
       ? remoteState.items
       : localImmediate
-  const loading = open && trimmed.length >= 2 && remoteState.loading
+  const loading = open && shouldFetchRemote && remoteState.loading
 
   // Close on outside tap/click
   useEffect(() => {
@@ -63,7 +68,7 @@ export function CityAutocomplete({
 
   // Fetch live geocoding matches when open & query changes
   useEffect(() => {
-    if (!open || trimmed.length < 2) return
+    if (!open || !shouldFetchRemote) return
 
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
@@ -80,13 +85,13 @@ export function CityAutocomplete({
             setRemoteState((prev) => ({ ...prev, loading: false }))
           }
         })
-    }, 220)
+    }, 200)
 
     return () => {
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [trimmed, open])
+  }, [trimmed, open, shouldFetchRemote])
 
   const commitCity = (city: CitySuggestion) => {
     onSelectCity(city)
@@ -133,16 +138,29 @@ export function CityAutocomplete({
           aria-autocomplete="list"
           className={`${INPUT_CLS} pr-8 pl-8.5 font-medium`}
         />
-        {loading && (
+        {loading ? (
           <Loader2 className="pointer-events-none absolute top-1/2 right-2.5 h-3.5 w-3.5 -translate-y-1/2 animate-spin text-[#64748B]" />
-        )}
+        ) : value ? (
+          <button
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              onChangeText('')
+              setOpen(true)
+            }}
+            className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-0.5 text-[#94A3B8] hover:bg-slate-100 hover:text-[#334155]"
+            aria-label="Clear city"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
       </div>
 
       {open && (
         <div className="absolute right-0 left-0 z-30 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-[#DCE2EC] bg-white p-1 shadow-xl">
           {suggestions.length === 0 ? (
             <div className="px-3 py-2.5 text-xs text-[#64748B]">
-              {loading ? 'Searching real cities...' : 'No matching cities found.'}
+              {loading ? 'Searching cities...' : 'No matching cities found.'}
             </div>
           ) : (
             <ul role="listbox" className="space-y-0.5">
@@ -172,15 +190,18 @@ export function CityAutocomplete({
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
                         <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#F1F5F9] text-[#1B365D]">
-                          {city.iata ? (
-                            <PlaneTakeoff className="h-3.5 w-3.5" />
-                          ) : (
-                            <MapPin className="h-3.5 w-3.5" />
-                          )}
+                          <MapPin className="h-3.5 w-3.5" />
                         </div>
                         <div className="min-w-0">
-                          <div className="truncate text-xs font-bold text-[#111827]">
-                            {city.name}
+                          <div className="flex items-baseline gap-1.5">
+                            <span className="truncate text-xs font-bold text-[#111827]">
+                              {city.name}
+                            </span>
+                            {city.jpName && (
+                              <span className="font-jp shrink-0 text-[10.5px] text-[#64748B]">
+                                {city.jpName}
+                              </span>
+                            )}
                           </div>
                           {subtitle && (
                             <div className="truncate text-[11px] text-[#64748B]">
@@ -189,12 +210,6 @@ export function CityAutocomplete({
                           )}
                         </div>
                       </div>
-
-                      {city.iata && (
-                        <span className="shrink-0 rounded-md bg-[#1B365D]/10 px-1.5 py-0.5 font-mono-code text-[10px] font-bold text-[#1B365D]">
-                          {city.iata}
-                        </span>
-                      )}
                     </button>
                   </li>
                 )
