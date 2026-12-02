@@ -833,45 +833,50 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                     <div key={stop.id}>
                       {/* Stop Card */}
                       <div className="rounded-2xl border border-[#E5E9F0] bg-white px-4 py-3.5 shadow-2xs transition-colors hover:border-slate-300">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex min-w-0 flex-1 items-start gap-3">
-                            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1B365D] font-display text-xs font-bold text-white">
-                              {idx + 1}
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1B365D] font-display text-xs font-bold text-white">
+                            {idx + 1}
+                          </span>
+                          <span className="min-w-0 flex-1 text-sm font-bold text-[#111827]">
+                            {stop.title || 'Untitled Stop'}
+                          </span>
+                        </div>
+
+                        {locLabel && (
+                          <div className="mt-1.5 flex items-start gap-1.5 text-xs text-[#475569]">
+                            <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-[#1E7A6E]" />
+                            <span className="min-w-0 break-words">
+                              {locLabel}
                             </span>
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-sm font-bold text-[#111827]">
-                                  {stop.title || 'Untitled Stop'}
+                          </div>
+                        )}
+
+                        {stop.summary && (
+                          <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
+                            {stop.summary}
+                          </p>
+                        )}
+
+                        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2.5">
+                          <div className="min-w-0">
+                            {purposeMeta && PurposeIcon && (
+                              <span
+                                className="inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                                style={{
+                                  backgroundColor: purposeMeta.bgColor,
+                                  color: purposeMeta.textColor,
+                                  borderColor: purposeMeta.borderColor,
+                                }}
+                              >
+                                <PurposeIcon className="h-3 w-3 shrink-0" />
+                                <span className="truncate">
+                                  {purposeMeta.label}
                                 </span>
-                                {purposeMeta && PurposeIcon && (
-                                  <span
-                                    className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold"
-                                    style={{
-                                      backgroundColor: purposeMeta.bgColor,
-                                      color: purposeMeta.textColor,
-                                      borderColor: purposeMeta.borderColor,
-                                    }}
-                                  >
-                                    <PurposeIcon className="h-2.5 w-2.5 shrink-0" />
-                                    <span>{purposeMeta.label}</span>
-                                  </span>
-                                )}
-                              </div>
-                              {locLabel && (
-                                <div className="mt-0.5 flex items-center gap-1 text-xs text-[#475569]">
-                                  <MapPin className="h-3 w-3 shrink-0 text-[#1E7A6E]" />
-                                  <span className="truncate">{locLabel}</span>
-                                </div>
-                              )}
-                              {stop.summary && (
-                                <p className="mt-1.5 text-xs leading-relaxed text-[#64748B]">
-                                  {stop.summary}
-                                </p>
-                              )}
-                            </div>
+                              </span>
+                            )}
                           </div>
 
-                          <div className="flex shrink-0 items-center gap-1">
+                          <div className="ml-auto flex shrink-0 items-center gap-1">
                             <button
                               type="button"
                               disabled={idx === 0}
