@@ -389,10 +389,18 @@ export function TimelinePanel({
                               <span className="font-mono-code text-[11px] font-semibold text-[var(--wada-ink)]">
                                 {stop.transitToNext.duration}
                               </span>
+                              {stop.transitToNext.label &&
+                                !/^(Train|Car|Walk)\s*·/.test(
+                                  stop.transitToNext.label,
+                                ) && (
+                                  <span className="text-[11px] text-[var(--wada-ink-soft)]">
+                                    · {stop.transitToNext.label}
+                                  </span>
+                                )}
                               {typeof stop.transitToNext.distanceKm ===
                                 'number' && (
                                 <span className="text-[10.5px] text-[var(--wada-ink-muted)]">
-                                  · {stop.transitToNext.distanceKm.toFixed(1)}{' '}
+                                  · {stop.transitToNext.distanceKm.toFixed(0)}{' '}
                                   km
                                 </span>
                               )}

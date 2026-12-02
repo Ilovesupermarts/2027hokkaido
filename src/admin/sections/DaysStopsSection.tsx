@@ -924,22 +924,32 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
 
                               <span className="hidden h-4 w-px bg-[#E2E8F0] sm:inline-block" />
 
-                              <div className="flex items-center gap-1.5">
+                              <div className="flex flex-wrap items-center justify-center gap-1.5">
                                 {isCalculating ? (
                                   <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B]">
                                     <Loader2 className="h-3 w-3 animate-spin" />
                                     <span>Calculating...</span>
                                   </span>
                                 ) : (
-                                  <span className="font-mono-code text-xs font-bold text-[#1E7A6E]">
-                                    {transit.duration}
-                                  </span>
+                                  <>
+                                    <span className="font-mono-code text-xs font-bold text-[#1E7A6E]">
+                                      {transit.duration}
+                                    </span>
+                                    {transit.label &&
+                                      !/^(Train|Car|Walk)\s*·/.test(
+                                        transit.label,
+                                      ) && (
+                                        <span className="text-[11px] font-medium text-[#334155]">
+                                          · {transit.label}
+                                        </span>
+                                      )}
+                                  </>
                                 )}
 
                                 {!isCalculating &&
                                   typeof transit.distanceKm === 'number' && (
                                     <span className="text-[11px] text-[#64748B]">
-                                      ({transit.distanceKm.toFixed(1)} km)
+                                      ({transit.distanceKm.toFixed(0)} km)
                                     </span>
                                   )}
 

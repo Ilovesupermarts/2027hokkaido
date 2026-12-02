@@ -3,11 +3,12 @@ import { parseIsoParts } from './dates'
 export interface CitySuggestion {
   id: string
   name: string
+  jpName?: string
   admin: string
   country: string
-  iata?: string
   lat: number
   lng: number
+  population?: number
   source: 'curated' | 'geocoding'
 }
 
@@ -21,120 +22,274 @@ export interface HistoricalWeatherSuggestion {
 }
 
 /**
- * Curated directory of popular Hokkaido, Japan & international gateway cities
- * for instant airline-style autocomplete (even before network geocoding returns).
+ * Curated directory of Hokkaido, Japan & major international cities with English + Japanese names
+ * for instant, accurate city autocomplete.
  */
 export const CURATED_CITIES: CitySuggestion[] = [
   // Hokkaido
-  { id: 'c-sapporo', name: 'Sapporo', admin: 'Hokkaido', country: 'Japan', iata: 'CTS', lat: 43.0618, lng: 141.3545, source: 'curated' },
-  { id: 'c-otaru', name: 'Otaru', admin: 'Hokkaido', country: 'Japan', iata: 'CTS', lat: 43.1907, lng: 140.9947, source: 'curated' },
-  { id: 'c-asahikawa', name: 'Asahikawa', admin: 'Hokkaido', country: 'Japan', iata: 'AKJ', lat: 43.7706, lng: 142.365, source: 'curated' },
-  { id: 'c-furano', name: 'Furano', admin: 'Hokkaido', country: 'Japan', iata: 'AKJ', lat: 43.3421, lng: 142.3832, source: 'curated' },
-  { id: 'c-biei', name: 'Biei', admin: 'Hokkaido', country: 'Japan', iata: 'AKJ', lat: 43.5889, lng: 142.4675, source: 'curated' },
-  { id: 'c-noboribetsu', name: 'Noboribetsu', admin: 'Hokkaido', country: 'Japan', iata: 'CTS', lat: 42.4128, lng: 141.1066, source: 'curated' },
-  { id: 'c-laketoya', name: 'Lake Toya', admin: 'Hokkaido', country: 'Japan', iata: 'CTS', lat: 42.5642, lng: 140.8226, source: 'curated' },
-  { id: 'c-hakodate', name: 'Hakodate', admin: 'Hokkaido', country: 'Japan', iata: 'HKD', lat: 41.7687, lng: 140.7288, source: 'curated' },
-  { id: 'c-niseko', name: 'Niseko', admin: 'Hokkaido', country: 'Japan', iata: 'CTS', lat: 42.8048, lng: 140.6874, source: 'curated' },
-  { id: 'c-chitose', name: 'Chitose', admin: 'Hokkaido', country: 'Japan', iata: 'CTS', lat: 42.8209, lng: 141.6509, source: 'curated' },
-  { id: 'c-kushiro', name: 'Kushiro', admin: 'Hokkaido', country: 'Japan', iata: 'KUH', lat: 42.9849, lng: 144.3814, source: 'curated' },
-  { id: 'c-obihiro', name: 'Obihiro', admin: 'Hokkaido', country: 'Japan', iata: 'OBO', lat: 42.9239, lng: 143.1961, source: 'curated' },
-  { id: 'c-abashiri', name: 'Abashiri', admin: 'Hokkaido', country: 'Japan', iata: 'MMB', lat: 44.0206, lng: 144.2734, source: 'curated' },
-  { id: 'c-wakkanai', name: 'Wakkanai', admin: 'Hokkaido', country: 'Japan', iata: 'WKJ', lat: 45.4157, lng: 141.6731, source: 'curated' },
-  { id: 'c-tomamu', name: 'Tomamu', admin: 'Hokkaido', country: 'Japan', iata: 'OBO', lat: 43.0631, lng: 142.6311, source: 'curated' },
-  { id: 'c-rusutsu', name: 'Rusutsu', admin: 'Hokkaido', country: 'Japan', iata: 'CTS', lat: 42.7429, lng: 140.8926, source: 'curated' },
-  { id: 'c-jozankei', name: 'Jozankei', admin: 'Hokkaido', country: 'Japan', iata: 'CTS', lat: 42.9672, lng: 141.1647, source: 'curated' },
-  { id: 'c-shiretoko', name: 'Shiretoko', admin: 'Hokkaido', country: 'Japan', iata: 'MMB', lat: 44.0728, lng: 144.9964, source: 'curated' },
+  { id: 'c-sapporo', name: 'Sapporo', jpName: '札幌市', admin: 'Hokkaido', country: 'Japan', lat: 43.0618, lng: 141.3545, population: 1970000, source: 'curated' },
+  { id: 'c-hakodate', name: 'Hakodate', jpName: '函館市', admin: 'Hokkaido', country: 'Japan', lat: 41.7687, lng: 140.7288, population: 251000, source: 'curated' },
+  { id: 'c-otaru', name: 'Otaru', jpName: '小樽市', admin: 'Hokkaido', country: 'Japan', lat: 43.1907, lng: 140.9947, population: 111000, source: 'curated' },
+  { id: 'c-asahikawa', name: 'Asahikawa', jpName: '旭川市', admin: 'Hokkaido', country: 'Japan', lat: 43.7706, lng: 142.365, population: 329000, source: 'curated' },
+  { id: 'c-furano', name: 'Furano', jpName: '富良野市', admin: 'Hokkaido', country: 'Japan', lat: 43.3421, lng: 142.3832, population: 21000, source: 'curated' },
+  { id: 'c-biei', name: 'Biei', jpName: '美瑛町', admin: 'Hokkaido', country: 'Japan', lat: 43.5889, lng: 142.4675, population: 9700, source: 'curated' },
+  { id: 'c-noboribetsu', name: 'Noboribetsu', jpName: '登別市', admin: 'Hokkaido', country: 'Japan', lat: 42.4128, lng: 141.1066, population: 46000, source: 'curated' },
+  { id: 'c-laketoya', name: 'Lake Toya', jpName: '洞爺湖町', admin: 'Hokkaido', country: 'Japan', lat: 42.5642, lng: 140.8226, population: 8500, source: 'curated' },
+  { id: 'c-niseko', name: 'Niseko', jpName: 'ニセコ町', admin: 'Hokkaido', country: 'Japan', lat: 42.8048, lng: 140.6874, population: 5000, source: 'curated' },
+  { id: 'c-chitose', name: 'Chitose', jpName: '千歳市', admin: 'Hokkaido', country: 'Japan', lat: 42.8209, lng: 141.6509, population: 98000, source: 'curated' },
+  { id: 'c-kushiro', name: 'Kushiro', jpName: '釧路市', admin: 'Hokkaido', country: 'Japan', lat: 42.9849, lng: 144.3814, population: 165000, source: 'curated' },
+  { id: 'c-obihiro', name: 'Obihiro', jpName: '帯広市', admin: 'Hokkaido', country: 'Japan', lat: 42.9239, lng: 143.1961, population: 166000, source: 'curated' },
+  { id: 'c-abashiri', name: 'Abashiri', jpName: '網走市', admin: 'Hokkaido', country: 'Japan', lat: 44.0206, lng: 144.2734, population: 34000, source: 'curated' },
+  { id: 'c-wakkanai', name: 'Wakkanai', jpName: '稚内市', admin: 'Hokkaido', country: 'Japan', lat: 45.4157, lng: 141.6731, population: 33000, source: 'curated' },
+  { id: 'c-tomamu', name: 'Tomamu', jpName: 'トマム', admin: 'Hokkaido', country: 'Japan', lat: 43.0631, lng: 142.6311, population: 2000, source: 'curated' },
+  { id: 'c-rusutsu', name: 'Rusutsu', jpName: '留寿都村', admin: 'Hokkaido', country: 'Japan', lat: 42.7429, lng: 140.8926, population: 2000, source: 'curated' },
+  { id: 'c-jozankei', name: 'Jozankei', jpName: '定山渓', admin: 'Hokkaido', country: 'Japan', lat: 42.9672, lng: 141.1647, population: 5000, source: 'curated' },
+  { id: 'c-shiretoko', name: 'Shiretoko', jpName: '知床', admin: 'Hokkaido', country: 'Japan', lat: 44.0728, lng: 144.9964, population: 5000, source: 'curated' },
+  { id: 'c-onuma', name: 'Onuma', jpName: '大沼', admin: 'Hokkaido', country: 'Japan', lat: 41.9825, lng: 140.6694, population: 3000, source: 'curated' },
+  { id: 'c-yoichi', name: 'Yoichi', jpName: '余市町', admin: 'Hokkaido', country: 'Japan', lat: 43.1966, lng: 140.7798, population: 18000, source: 'curated' },
+  { id: 'c-shakotan', name: 'Shakotan', jpName: '積丹町', admin: 'Hokkaido', country: 'Japan', lat: 43.2974, lng: 140.6012, population: 2000, source: 'curated' },
+  { id: 'c-shiraoi', name: 'Shiraoi', jpName: '白老町', admin: 'Hokkaido', country: 'Japan', lat: 42.5503, lng: 141.3547, population: 16000, source: 'curated' },
+  { id: 'c-akan', name: 'Lake Akan', jpName: '阿寒湖', admin: 'Hokkaido', country: 'Japan', lat: 43.4337, lng: 144.0955, population: 2000, source: 'curated' },
+  { id: 'c-sounkyo', name: 'Sounkyo', jpName: '層雲峡', admin: 'Hokkaido', country: 'Japan', lat: 43.7254, lng: 142.948, population: 2000, source: 'curated' },
+  { id: 'c-kitami', name: 'Kitami', jpName: '北見市', admin: 'Hokkaido', country: 'Japan', lat: 43.8079, lng: 143.8942, population: 115000, source: 'curated' },
+  { id: 'c-tomakomai', name: 'Tomakomai', jpName: '苫小牧市', admin: 'Hokkaido', country: 'Japan', lat: 42.6343, lng: 141.6054, population: 170000, source: 'curated' },
+  { id: 'c-muroran', name: 'Muroran', jpName: '室蘭市', admin: 'Hokkaido', country: 'Japan', lat: 42.3152, lng: 140.9738, population: 82000, source: 'curated' },
 
   // Major Japan Cities
-  { id: 'c-tokyo', name: 'Tokyo', admin: 'Tokyo', country: 'Japan', iata: 'HND · NRT', lat: 35.6762, lng: 139.6503, source: 'curated' },
-  { id: 'c-osaka', name: 'Osaka', admin: 'Osaka', country: 'Japan', iata: 'KIX · ITM', lat: 34.6937, lng: 135.5023, source: 'curated' },
-  { id: 'c-kyoto', name: 'Kyoto', admin: 'Kyoto', country: 'Japan', iata: 'KIX', lat: 35.0116, lng: 135.7681, source: 'curated' },
-  { id: 'c-yokohama', name: 'Yokohama', admin: 'Kanagawa', country: 'Japan', iata: 'HND', lat: 35.4437, lng: 139.638, source: 'curated' },
-  { id: 'c-nagoya', name: 'Nagoya', admin: 'Aichi', country: 'Japan', iata: 'NGO', lat: 35.1815, lng: 136.9066, source: 'curated' },
-  { id: 'c-fukuoka', name: 'Fukuoka', admin: 'Fukuoka', country: 'Japan', iata: 'FUK', lat: 33.5904, lng: 130.4017, source: 'curated' },
-  { id: 'c-sendai', name: 'Sendai', admin: 'Miyagi', country: 'Japan', iata: 'SDJ', lat: 38.2682, lng: 140.8694, source: 'curated' },
-  { id: 'c-aomori', name: 'Aomori', admin: 'Aomori', country: 'Japan', iata: 'AOJ', lat: 40.8222, lng: 140.7474, source: 'curated' },
-  { id: 'c-naha', name: 'Okinawa (Naha)', admin: 'Okinawa', country: 'Japan', iata: 'OKA', lat: 26.2124, lng: 127.6809, source: 'curated' },
-  { id: 'c-hiroshima', name: 'Hiroshima', admin: 'Hiroshima', country: 'Japan', iata: 'HIJ', lat: 34.3853, lng: 132.4553, source: 'curated' },
-  { id: 'c-kanazawa', name: 'Kanazawa', admin: 'Ishikawa', country: 'Japan', iata: 'KMQ', lat: 36.5613, lng: 136.6562, source: 'curated' },
-  { id: 'c-kobe', name: 'Kobe', admin: 'Hyogo', country: 'Japan', iata: 'UKB', lat: 34.6901, lng: 135.1956, source: 'curated' },
-  { id: 'c-hakone', name: 'Hakone', admin: 'Kanagawa', country: 'Japan', iata: 'HND', lat: 35.2324, lng: 139.1069, source: 'curated' },
-  { id: 'c-karuizawa', name: 'Karuizawa', admin: 'Nagano', country: 'Japan', iata: 'HND', lat: 36.3489, lng: 138.597, source: 'curated' },
+  { id: 'c-tokyo', name: 'Tokyo', jpName: '東京都', admin: 'Tokyo', country: 'Japan', lat: 35.6762, lng: 139.6503, population: 13960000, source: 'curated' },
+  { id: 'c-osaka', name: 'Osaka', jpName: '大阪市', admin: 'Osaka', country: 'Japan', lat: 34.6937, lng: 135.5023, population: 2750000, source: 'curated' },
+  { id: 'c-kyoto', name: 'Kyoto', jpName: '京都市', admin: 'Kyoto', country: 'Japan', lat: 35.0116, lng: 135.7681, population: 1460000, source: 'curated' },
+  { id: 'c-yokohama', name: 'Yokohama', jpName: '横浜市', admin: 'Kanagawa', country: 'Japan', lat: 35.4437, lng: 139.638, population: 3770000, source: 'curated' },
+  { id: 'c-nagoya', name: 'Nagoya', jpName: '名古屋市', admin: 'Aichi', country: 'Japan', lat: 35.1815, lng: 136.9066, population: 2330000, source: 'curated' },
+  { id: 'c-fukuoka', name: 'Fukuoka', jpName: '福岡市', admin: 'Fukuoka', country: 'Japan', lat: 33.5904, lng: 130.4017, population: 1610000, source: 'curated' },
+  { id: 'c-sendai', name: 'Sendai', jpName: '仙台市', admin: 'Miyagi', country: 'Japan', lat: 38.2682, lng: 140.8694, population: 1090000, source: 'curated' },
+  { id: 'c-aomori', name: 'Aomori', jpName: '青森市', admin: 'Aomori', country: 'Japan', lat: 40.8222, lng: 140.7474, population: 275000, source: 'curated' },
+  { id: 'c-naha', name: 'Naha', jpName: '那覇市', admin: 'Okinawa', country: 'Japan', lat: 26.2124, lng: 127.6809, population: 317000, source: 'curated' },
+  { id: 'c-hiroshima', name: 'Hiroshima', jpName: '広島市', admin: 'Hiroshima', country: 'Japan', lat: 34.3853, lng: 132.4553, population: 1200000, source: 'curated' },
+  { id: 'c-kanazawa', name: 'Kanazawa', jpName: '金沢市', admin: 'Ishikawa', country: 'Japan', lat: 36.5613, lng: 136.6562, population: 463000, source: 'curated' },
+  { id: 'c-kobe', name: 'Kobe', jpName: '神戸市', admin: 'Hyogo', country: 'Japan', lat: 34.6901, lng: 135.1956, population: 1520000, source: 'curated' },
+  { id: 'c-hakone', name: 'Hakone', jpName: '箱根町', admin: 'Kanagawa', country: 'Japan', lat: 35.2324, lng: 139.1069, population: 11000, source: 'curated' },
+  { id: 'c-karuizawa', name: 'Karuizawa', jpName: '軽井沢町', admin: 'Nagano', country: 'Japan', lat: 36.3489, lng: 138.597, population: 19000, source: 'curated' },
+  { id: 'c-nara', name: 'Nara', jpName: '奈良市', admin: 'Nara', country: 'Japan', lat: 34.6851, lng: 135.8048, population: 354000, source: 'curated' },
+  { id: 'c-nikko', name: 'Nikko', jpName: '日光市', admin: 'Tochigi', country: 'Japan', lat: 36.7199, lng: 139.6982, population: 77000, source: 'curated' },
+  { id: 'c-kamakura', name: 'Kamakura', jpName: '鎌倉市', admin: 'Kanagawa', country: 'Japan', lat: 35.3192, lng: 139.5467, population: 172000, source: 'curated' },
+  { id: 'c-takayama', name: 'Takayama', jpName: '高山市', admin: 'Gifu', country: 'Japan', lat: 36.1461, lng: 137.2522, population: 84000, source: 'curated' },
 
-  // Major Asia-Pacific & Global Gateways
-  { id: 'c-singapore', name: 'Singapore', admin: 'Singapore', country: 'Singapore', iata: 'SIN', lat: 1.3521, lng: 103.8198, source: 'curated' },
-  { id: 'c-hongkong', name: 'Hong Kong', admin: 'Hong Kong SAR', country: 'China', iata: 'HKG', lat: 22.3193, lng: 114.1694, source: 'curated' },
-  { id: 'c-taipei', name: 'Taipei', admin: 'Taipei', country: 'Taiwan', iata: 'TPE · TSA', lat: 25.033, lng: 121.5654, source: 'curated' },
-  { id: 'c-seoul', name: 'Seoul', admin: 'Seoul', country: 'South Korea', iata: 'ICN · GMP', lat: 37.5665, lng: 126.978, source: 'curated' },
-  { id: 'c-bangkok', name: 'Bangkok', admin: 'Bangkok', country: 'Thailand', iata: 'BKK · DMK', lat: 13.7563, lng: 100.5018, source: 'curated' },
-  { id: 'c-kl', name: 'Kuala Lumpur', admin: 'Kuala Lumpur', country: 'Malaysia', iata: 'KUL', lat: 3.139, lng: 101.6869, source: 'curated' },
-  { id: 'c-shanghai', name: 'Shanghai', admin: 'Shanghai', country: 'China', iata: 'PVG · SHA', lat: 31.2304, lng: 121.4737, source: 'curated' },
-  { id: 'c-beijing', name: 'Beijing', admin: 'Beijing', country: 'China', iata: 'PEK · PKX', lat: 39.9042, lng: 116.4074, source: 'curated' },
-  { id: 'c-sydney', name: 'Sydney', admin: 'New South Wales', country: 'Australia', iata: 'SYD', lat: -33.8688, lng: 151.2093, source: 'curated' },
-  { id: 'c-melbourne', name: 'Melbourne', admin: 'Victoria', country: 'Australia', iata: 'MEL', lat: -37.8136, lng: 144.9631, source: 'curated' },
-  { id: 'c-london', name: 'London', admin: 'England', country: 'United Kingdom', iata: 'LHR · LGW', lat: 51.5072, lng: -0.1276, source: 'curated' },
-  { id: 'c-sanfrancisco', name: 'San Francisco', admin: 'California', country: 'United States', iata: 'SFO', lat: 37.7749, lng: -122.4194, source: 'curated' },
-  { id: 'c-losangeles', name: 'Los Angeles', admin: 'California', country: 'United States', iata: 'LAX', lat: 34.0522, lng: -118.2437, source: 'curated' },
-  { id: 'c-newyork', name: 'New York', admin: 'New York', country: 'United States', iata: 'JFK · EWR', lat: 40.7128, lng: -74.006, source: 'curated' },
-  { id: 'c-vancouver', name: 'Vancouver', admin: 'British Columbia', country: 'Canada', iata: 'YVR', lat: 49.2827, lng: -123.1207, source: 'curated' },
+  // Major Asia-Pacific & Global Cities
+  { id: 'c-singapore', name: 'Singapore', jpName: 'シンガポール', admin: 'Singapore', country: 'Singapore', lat: 1.3521, lng: 103.8198, population: 5680000, source: 'curated' },
+  { id: 'c-hongkong', name: 'Hong Kong', jpName: '香港', admin: 'Hong Kong', country: 'China', lat: 22.3193, lng: 114.1694, population: 7400000, source: 'curated' },
+  { id: 'c-taipei', name: 'Taipei', jpName: '台北', admin: 'Taipei', country: 'Taiwan', lat: 25.033, lng: 121.5654, population: 2600000, source: 'curated' },
+  { id: 'c-seoul', name: 'Seoul', jpName: 'ソウル', admin: 'Seoul', country: 'South Korea', lat: 37.5665, lng: 126.978, population: 9700000, source: 'curated' },
+  { id: 'c-bangkok', name: 'Bangkok', jpName: 'バンコク', admin: 'Bangkok', country: 'Thailand', lat: 13.7563, lng: 100.5018, population: 10500000, source: 'curated' },
+  { id: 'c-kl', name: 'Kuala Lumpur', jpName: 'クアラルンプール', admin: 'Kuala Lumpur', country: 'Malaysia', lat: 3.139, lng: 101.6869, population: 1800000, source: 'curated' },
+  { id: 'c-shanghai', name: 'Shanghai', jpName: '上海', admin: 'Shanghai', country: 'China', lat: 31.2304, lng: 121.4737, population: 24800000, source: 'curated' },
+  { id: 'c-beijing', name: 'Beijing', jpName: '北京', admin: 'Beijing', country: 'China', lat: 39.9042, lng: 116.4074, population: 21500000, source: 'curated' },
+  { id: 'c-sydney', name: 'Sydney', admin: 'New South Wales', country: 'Australia', lat: -33.8688, lng: 151.2093, population: 5300000, source: 'curated' },
+  { id: 'c-melbourne', name: 'Melbourne', admin: 'Victoria', country: 'Australia', lat: -37.8136, lng: 144.9631, population: 5000000, source: 'curated' },
+  { id: 'c-london', name: 'London', admin: 'England', country: 'United Kingdom', lat: 51.5072, lng: -0.1276, population: 8980000, source: 'curated' },
+  { id: 'c-sanfrancisco', name: 'San Francisco', admin: 'California', country: 'United States', lat: 37.7749, lng: -122.4194, population: 874000, source: 'curated' },
+  { id: 'c-losangeles', name: 'Los Angeles', admin: 'California', country: 'United States', lat: 34.0522, lng: -118.2437, population: 3900000, source: 'curated' },
+  { id: 'c-newyork', name: 'New York', admin: 'New York', country: 'United States', lat: 40.7128, lng: -74.006, population: 8400000, source: 'curated' },
+  { id: 'c-vancouver', name: 'Vancouver', admin: 'British Columbia', country: 'Canada', lat: 49.2827, lng: -123.1207, population: 675000, source: 'curated' },
 ]
 
 const geocodingCache = new Map<string, CitySuggestion[]>()
 const weatherCache = new Map<string, HistoricalWeatherSuggestion>()
 
+const HAS_CJK_RE = /[\u3040-\u30ff\u3400-\u9fff]/
+
+function normalizeLatin(str: string): string {
+  return str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+}
+
+function stripJpAdminSuffix(str: string): string {
+  return str.trim().replace(/[市区町村都府県]$/u, '')
+}
+
+function cityMatchesQuery(city: CitySuggestion, rawQuery: string): boolean {
+  const q = normalizeLatin(rawQuery)
+  const qJp = stripJpAdminSuffix(rawQuery)
+  if (!q) return true
+
+  const nameNorm = normalizeLatin(city.name)
+  const adminNorm = normalizeLatin(city.admin)
+  const countryNorm = normalizeLatin(city.country)
+  const jpNorm = city.jpName ? stripJpAdminSuffix(city.jpName) : ''
+
+  if (HAS_CJK_RE.test(rawQuery)) {
+    return (
+      (city.jpName ? city.jpName.includes(rawQuery.trim()) : false) ||
+      (jpNorm && qJp ? jpNorm.includes(qJp) || qJp.includes(jpNorm) : false)
+    )
+  }
+
+  return (
+    nameNorm.includes(q) ||
+    `${nameNorm} ${adminNorm} ${countryNorm}`.includes(q)
+  )
+}
+
+function scoreCityMatch(city: CitySuggestion, rawQuery: string): number {
+  const q = normalizeLatin(rawQuery)
+  const qJp = stripJpAdminSuffix(rawQuery)
+  const nameNorm = normalizeLatin(city.name)
+  const jpNorm = city.jpName ? stripJpAdminSuffix(city.jpName) : ''
+
+  let score = 0
+  if (city.source === 'curated') score += 30
+
+  if (HAS_CJK_RE.test(rawQuery)) {
+    if (city.jpName === rawQuery.trim() || (jpNorm && jpNorm === qJp)) {
+      score += 120
+    } else if (jpNorm && qJp && jpNorm.startsWith(qJp)) {
+      score += 90
+    } else if (city.jpName?.includes(rawQuery.trim())) {
+      score += 60
+    }
+  } else if (q) {
+    if (nameNorm === q) {
+      score += 120
+    } else if (nameNorm.startsWith(q)) {
+      score += 95
+    } else if (nameNorm.includes(q)) {
+      score += 50
+    } else if (normalizeLatin(city.admin).startsWith(q)) {
+      score += 25
+    } else {
+      // Fuzzy non-substring match from remote geocoder
+      score -= 40
+    }
+  }
+
+  if (city.country.toLowerCase() === 'japan') score += 18
+  if (city.admin.toLowerCase().includes('hokkaido')) score += 10
+  if (city.population) {
+    score += Math.min(25, Math.log10(Math.max(10, city.population)) * 3.5)
+  }
+  return score
+}
+
 export function filterCuratedCities(query: string): CitySuggestion[] {
-  const q = query.trim().toLowerCase()
-  if (!q) {
+  const trimmed = query.trim()
+  if (!trimmed) {
     return CURATED_CITIES.slice(0, 10)
   }
-  return CURATED_CITIES.filter((c) => {
-    const haystack = `${c.name} ${c.admin} ${c.country} ${c.iata ?? ''}`.toLowerCase()
-    return haystack.includes(q)
-  }).sort((a, b) => {
-    const aStarts = a.name.toLowerCase().startsWith(q) || (a.iata?.toLowerCase().includes(q) ?? false)
-    const bStarts = b.name.toLowerCase().startsWith(q) || (b.iata?.toLowerCase().includes(q) ?? false)
-    if (aStarts && !bStarts) return -1
-    if (!aStarts && bStarts) return 1
-    return 0
-  })
+  return CURATED_CITIES.filter((c) => cityMatchesQuery(c, trimmed)).sort(
+    (a, b) => scoreCityMatch(b, trimmed) - scoreCityMatch(a, trimmed),
+  )
 }
 
 export function findCuratedCityByName(name: string): CitySuggestion | null {
-  const clean = name.trim().toLowerCase()
+  const clean = normalizeLatin(name)
   if (!clean) return null
-  // Handle compound strings like "Asahikawa → Furano" by checking the first city token too
   const firstSegment = clean.split(/[→,/–-]/)[0]?.trim() || clean
+  const strippedJp = stripJpAdminSuffix(name)
+
   return (
-    CURATED_CITIES.find((c) => c.name.toLowerCase() === clean) ??
-    CURATED_CITIES.find((c) => c.name.toLowerCase() === firstSegment) ??
-    CURATED_CITIES.find((c) => clean.includes(c.name.toLowerCase())) ??
+    CURATED_CITIES.find(
+      (c) =>
+        normalizeLatin(c.name) === clean ||
+        (c.jpName &&
+          (c.jpName === name.trim() ||
+            stripJpAdminSuffix(c.jpName) === strippedJp)),
+    ) ??
+    CURATED_CITIES.find((c) => normalizeLatin(c.name) === firstSegment) ??
+    CURATED_CITIES.find((c) => clean.includes(normalizeLatin(c.name))) ??
     null
   )
 }
 
-/**
- * Live real-city lookup using Open-Meteo Geocoding API (free, HTTPS, no key).
- */
-export async function searchRealCities(
+async function fetchPhotonCities(
   query: string,
   signal?: AbortSignal,
 ): Promise<CitySuggestion[]> {
-  const trimmed = query.trim()
-  const curated = filterCuratedCities(trimmed)
-  if (trimmed.length < 2) return curated
+  try {
+    const params = new URLSearchParams({
+      q: query,
+      limit: '8',
+      lang: 'en',
+    })
+    for (const tag of [
+      'place:city',
+      'place:town',
+      'place:village',
+      'place:suburb',
+      'place:county',
+      'place:state',
+    ]) {
+      params.append('osm_tag', tag)
+    }
+    const res = await fetch(`https://photon.komoot.io/api/?${params.toString()}`, {
+      signal,
+    })
+    if (!res.ok) return []
+    const data = (await res.json()) as {
+      features?: {
+        geometry?: { coordinates?: [number, number] }
+        properties?: {
+          osm_id?: number
+          name?: string
+          state?: string
+          county?: string
+          country?: string
+          osm_value?: string
+        }
+      }[]
+    }
 
-  const cacheKey = trimmed.toLowerCase()
-  const cachedRemote = geocodingCache.get(cacheKey)
-  if (cachedRemote) {
-    return mergeCityResults(curated, cachedRemote)
+    const out: CitySuggestion[] = []
+    for (const f of data.features ?? []) {
+      const p = f.properties
+      const coords = f.geometry?.coordinates
+      const name = p?.name?.trim()
+      if (!name || !coords || coords.length < 2) continue
+      const [lng, lat] = coords
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue
+
+      const admin = (p?.state || p?.county || '').replace(/\s+Prefecture$/i, '')
+      const country = p?.country ?? ''
+      const estPop =
+        p?.osm_value === 'city'
+          ? 250000
+          : p?.osm_value === 'town'
+            ? 30000
+            : p?.osm_value === 'suburb'
+              ? 20000
+              : 2000
+
+      out.push({
+        id: `ph-${p?.osm_id ?? out.length}-${lat.toFixed(2)}`,
+        name,
+        admin,
+        country,
+        lat: Math.round(lat * 10000) / 10000,
+        lng: Math.round(lng * 10000) / 10000,
+        population: estPop,
+        source: 'geocoding',
+      })
+    }
+    return out
+  } catch {
+    return []
   }
+}
 
+async function fetchOpenMeteoCities(
+  query: string,
+  signal?: AbortSignal,
+): Promise<CitySuggestion[]> {
+  // Open-Meteo doesn't index CJK city names well
+  if (HAS_CJK_RE.test(query)) return []
   try {
     const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
-      trimmed,
-    )}&count=6&language=en&format=json`
+      query,
+    )}&count=8&language=en&format=json`
     const res = await fetch(url, { signal })
-    if (!res.ok) return curated
+    if (!res.ok) return []
     const data = (await res.json()) as {
       results?: {
         id: number
@@ -143,40 +298,110 @@ export async function searchRealCities(
         country?: string
         latitude: number
         longitude: number
+        population?: number
+        feature_code?: string
       }[]
     }
 
-    const remote: CitySuggestion[] = (data.results ?? []).map((r) => ({
-      id: `geo-${r.id}`,
-      name: r.name,
-      admin: r.admin1 ?? '',
-      country: r.country ?? '',
-      lat: r.latitude,
-      lng: r.longitude,
-      source: 'geocoding',
-    }))
-
-    geocodingCache.set(cacheKey, remote)
-    return mergeCityResults(curated, remote)
+    return (data.results ?? [])
+      .filter((r) => {
+        const fc = r.feature_code ?? ''
+        // Keep only populated places and administrative regions (exclude mountains, lakes, etc.)
+        return !fc || fc.startsWith('PPL') || fc.startsWith('ADM')
+      })
+      .map((r) => ({
+        id: `om-${r.id}`,
+        name: r.name,
+        admin: (r.admin1 ?? '').replace(/\s+Prefecture$/i, ''),
+        country: r.country ?? '',
+        lat: Math.round(r.latitude * 10000) / 10000,
+        lng: Math.round(r.longitude * 10000) / 10000,
+        population: r.population,
+        source: 'geocoding' as const,
+      }))
   } catch {
-    return curated
+    return []
   }
 }
 
-function mergeCityResults(
+/**
+ * Live city lookup combining curated English/Japanese cities, Photon (OSM places),
+ * and Open-Meteo Geocoding (population-ranked populated places).
+ */
+export async function searchRealCities(
+  query: string,
+  signal?: AbortSignal,
+): Promise<CitySuggestion[]> {
+  const trimmed = query.trim()
+  const curated = filterCuratedCities(trimmed)
+  if (!trimmed) return curated
+  if (!HAS_CJK_RE.test(trimmed) && trimmed.length < 2) return curated
+
+  const cacheKey = trimmed.toLowerCase()
+  const cachedRemote = geocodingCache.get(cacheKey)
+  if (cachedRemote) {
+    return mergeAndRankCities(curated, cachedRemote, trimmed)
+  }
+
+  const [photonRes, openMeteoRes] = await Promise.all([
+    fetchPhotonCities(trimmed, signal),
+    fetchOpenMeteoCities(trimmed, signal),
+  ])
+
+  const remote = [...photonRes, ...openMeteoRes]
+  if (remote.length > 0) {
+    geocodingCache.set(cacheKey, remote)
+  }
+  return mergeAndRankCities(curated, remote, trimmed)
+}
+
+function mergeAndRankCities(
   curated: CitySuggestion[],
   remote: CitySuggestion[],
+  query: string,
 ): CitySuggestion[] {
-  const seen = new Set<string>()
-  const merged: CitySuggestion[] = []
+  const byKey = new Map<string, CitySuggestion>()
 
   for (const item of [...curated, ...remote]) {
-    const key = `${item.name.toLowerCase()}|${item.country.toLowerCase()}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    merged.push(item)
+    const key = `${normalizeLatin(item.name)}|${normalizeLatin(item.country)}`
+    const existing = byKey.get(key)
+    if (!existing) {
+      byKey.set(key, item)
+    } else if (existing.source !== 'curated' && item.source === 'curated') {
+      byKey.set(key, item)
+    } else if (
+      (item.population ?? 0) > (existing.population ?? 0) &&
+      existing.source !== 'curated'
+    ) {
+      byKey.set(key, item)
+    }
   }
-  return merged.slice(0, 8)
+
+  const all = Array.from(byKey.values())
+  const qNorm = normalizeLatin(query)
+  const isCjk = HAS_CJK_RE.test(query)
+
+  // If we have strong prefix/exact matches, drop unrelated fuzzy-only villages from faraway regions
+  const hasDirectMatch = all.some(
+    (c) =>
+      c.source === 'curated' ||
+      (!isCjk && normalizeLatin(c.name).startsWith(qNorm)) ||
+      (isCjk && cityMatchesQuery(c, query)),
+  )
+
+  const filtered = hasDirectMatch
+    ? all.filter((c) => {
+        if (c.source === 'curated') return true
+        if (isCjk) return true
+        const n = normalizeLatin(c.name)
+        if (n.startsWith(qNorm) || n.includes(qNorm)) return true
+        return false
+      })
+    : all
+
+  return filtered
+    .sort((a, b) => scoreCityMatch(b, query) - scoreCityMatch(a, query))
+    .slice(0, 7)
 }
 
 function describeWmoCode(code: number, avgMaxC: number): string {
@@ -254,7 +479,6 @@ export async function fetchHistoricalWeatherHint(
 
   if (lat === undefined || lng === undefined) return null
 
-  // Pick the most recent completed historical year for this month/day (safe margin behind today)
   const now = new Date()
   const todayUtc = Date.UTC(
     now.getUTCFullYear(),
@@ -267,7 +491,6 @@ export async function fetchHistoricalWeatherHint(
     histYear -= 1
   }
 
-  // Clamp Feb 29 on non-leap historical years
   const safeDay =
     parts.month === 2 && parts.day === 29 && histYear % 4 !== 0 ? 28 : parts.day
 
@@ -311,7 +534,6 @@ export async function fetchHistoricalWeatherHint(
     const avgMax = Math.round(maxes.reduce((a, b) => a + b, 0) / maxes.length)
     const avgMin = Math.round(mins.reduce((a, b) => a + b, 0) / mins.length)
 
-    // Pick median/representative WMO weather code
     const sortedCodes = [...codes].sort((a, b) => a - b)
     const repCode = sortedCodes[Math.floor(sortedCodes.length / 2)] ?? 1
     const condition = describeWmoCode(repCode, avgMax)
