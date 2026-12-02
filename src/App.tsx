@@ -12,7 +12,7 @@ import {
   deriveShortDateRange,
   useItineraryBundle,
 } from './data/store'
-import type { ItineraryStop, StopCategory } from './types/itinerary'
+import type { DayFlight, ItineraryStop, StopCategory } from './types/itinerary'
 
 const COMPLETED_STORAGE_KEY = 'hokkaido2027_completed_stops_v1'
 
@@ -46,6 +46,7 @@ export function App() {
     () => itineraryDays[0]?.id ?? 'all',
   )
   const [selectedStopId, setSelectedStopId] = useState<string | null>(null)
+  const [selectedFlightId, setSelectedFlightId] = useState<string | null>(null)
   const [hoveredStopId, setHoveredStopId] = useState<string | null>(null)
   const [selectionSource, setSelectionSource] = useState<
     'timeline' | 'map' | 'hub'
@@ -239,23 +240,32 @@ export function App() {
   const handleSelectDay = useCallback((dayId: string) => {
     setSelectedDayId(dayId)
     setSelectedStopId(null)
+    setSelectedFlightId(null)
     setFitTrigger((n) => n + 1)
   }, [])
 
   const handleSelectStopFromTimeline = useCallback((stop: ItineraryStop) => {
     setSelectionSource('timeline')
     setSelectedStopId(stop.id)
+    setSelectedFlightId(null)
+  }, [])
+
+  const handleSelectFlightFromTimeline = useCallback((flight: DayFlight) => {
+    setSelectedStopId(null)
+    setSelectedFlightId(flight.id)
   }, [])
 
   const handleLocateStopOnMap = useCallback((stop: ItineraryStop) => {
     setSelectionSource('timeline')
     setSelectedStopId(stop.id)
+    setSelectedFlightId(null)
     setMobileView('map')
   }, [])
 
   const handleSelectStopFromMap = useCallback((stop: ItineraryStop) => {
     setSelectionSource('map')
     setSelectedStopId(stop.id)
+    setSelectedFlightId(null)
   }, [])
 
   const handleToggleComplete = useCallback((stopId: string) => {
@@ -353,6 +363,7 @@ export function App() {
                 visibleDays={visibleDays}
                 selectedDayId={effectiveSelectedDayId}
                 selectedStopId={selectedStopId}
+                selectedFlightId={selectedFlightId}
                 hoveredStopId={hoveredStopId}
                 pinNumberMap={pinNumberMap}
                 pinColorMap={pinColorMap}
@@ -391,12 +402,14 @@ export function App() {
                 visibleDays={visibleDays}
                 selectedDayId={effectiveSelectedDayId}
                 selectedStopId={selectedStopId}
+                selectedFlightId={selectedFlightId}
                 hoveredStopId={hoveredStopId}
                 selectionSource={selectionSource}
                 pinNumberMap={pinNumberMap}
                 pinColorMap={pinColorMap}
                 completedStopIds={completedStopIds}
                 onSelectStop={handleSelectStopFromTimeline}
+                onSelectFlight={handleSelectFlightFromTimeline}
                 onLocateStopOnMap={handleLocateStopOnMap}
                 onHoverStop={setHoveredStopId}
                 onToggleComplete={handleToggleComplete}

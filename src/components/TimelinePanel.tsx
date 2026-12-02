@@ -24,7 +24,9 @@ import {
   CATEGORY_META,
   TRANSIT_MODE_LABEL,
 } from '../data/categories'
+import { formatConnectedFlightRoute } from '../data/airports'
 import type {
+  DayFlight,
   ItineraryDay,
   ItineraryStop,
   TransitMode,
@@ -35,12 +37,14 @@ interface TimelinePanelProps {
   visibleDays: { day: ItineraryDay; stops: ItineraryStop[] }[]
   selectedDayId: string
   selectedStopId: string | null
+  selectedFlightId?: string | null
   hoveredStopId: string | null
   selectionSource: 'timeline' | 'map' | 'hub'
   pinNumberMap: Record<string, number>
   pinColorMap: Record<string, string>
   completedStopIds: Set<string>
   onSelectStop: (stop: ItineraryStop) => void
+  onSelectFlight?: (flight: DayFlight) => void
   onLocateStopOnMap?: (stop: ItineraryStop) => void
   onHoverStop: (stopId: string | null) => void
   onToggleComplete: (stopId: string) => void
@@ -68,12 +72,14 @@ export function TimelinePanel({
   visibleDays,
   selectedDayId,
   selectedStopId,
+  selectedFlightId = null,
   hoveredStopId,
   selectionSource,
   pinNumberMap,
   pinColorMap,
   completedStopIds,
   onSelectStop,
+  onSelectFlight,
   onLocateStopOnMap,
   onHoverStop,
   onToggleComplete,
@@ -105,8 +111,12 @@ export function TimelinePanel({
     (sum, item) => sum + item.stops.length,
     0,
   )
+  const totalVisibleFlights = visibleDays.reduce(
+    (sum, item) => sum + (item.day.flights?.length ?? 0),
+    0,
+  )
 
-  if (totalVisibleStops === 0) {
+  if (totalVisibleStops === 0 && totalVisibleFlights === 0) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
@@ -135,7 +145,10 @@ export function TimelinePanel({
     <div className="thin-scrollbar flex-1 overflow-y-auto px-3 py-3 sm:px-5 sm:py-5">
       <div className="space-y-6 pb-6 sm:space-y-8 sm:pb-8">
         {visibleDays.map(({ day, stops }) => {
-          if (stops.length === 0) return null
+          const dayFlights = day.flights ?? []
+          if (stops.length === 0 && dayFlights.length === 0) return null
+          const flightRouteSummary = formatConnectedFlightRoute(dayFlights)
+
           return (
             <section
               key={day.id}
@@ -200,35 +213,56 @@ export function TimelinePanel({
                   )}
                 </div>
 
-                {/* Day Flights (added from Admin Studio) */}
-                {day.flights && day.flights.length > 0 && (
-                  <div className="mt-2.5 flex flex-wrap gap-2 border-t border-[#F1F5F9] pt-2.5">
-                    {day.flights.map((fl) => (
-                      <div
-                        key={fl.id}
-                        className="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-[#1B365D]/15 bg-[#F8FAFC] px-2.5 py-1 text-[11px]"
-                      >
-                        <Plane className="h-3 w-3 shrink-0 text-[#1B365D]" />
-                        <span className="font-mono-code font-bold text-[#1B365D]">
-                          {fl.flightNumber || 'FLIGHT'}
+                {/* General Flight Route & Individual Flight Legs (when flights are detected) */}
+                {dayFlights.length > 0 && (
+                  <div className="mt-2.5 space-y-2 border-t border-[#F1F5F9] pt-2.5">
+                    {flightRouteSummary && (
+                      <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#0369A1]">
+                        <Plane className="h-3.5 w-3.5 shrink-0 text-[#0284C7]" />
+                        <span>Flight Route:</span>
+                        <span className="font-mono-code tracking-tight text-[#1B365D]">
+                          {flightRouteSummary}
                         </span>
-                        {(fl.origin || fl.destination) && (
-                          <span className="font-mono-code font-semibold text-[#111827]">
-                            {fl.origin} → {fl.destination}
-                          </span>
-                        )}
-                        {(fl.departureTime || fl.arrivalTime) && (
-                          <span className="font-mono-code text-[#475569]">
-                            {fl.departureTime}–{fl.arrivalTime}
-                          </span>
-                        )}
-                        {fl.duration && (
-                          <span className="rounded bg-white px-1 py-0.2 font-mono-code text-[10px] text-[#64748B] ring-1 ring-[#E5E9F0]">
-                            {fl.duration}
-                          </span>
-                        )}
                       </div>
-                    ))}
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {dayFlights.map((fl) => {
+                        const isSelected = selectedFlightId === fl.id
+                        return (
+                          <button
+                            key={fl.id}
+                            type="button"
+                            onClick={() => onSelectFlight?.(fl)}
+                            className={`inline-flex flex-wrap items-center gap-1.5 rounded-lg border px-2.5 py-1 text-left text-[11px] transition-colors ${
+                              isSelected
+                                ? 'border-[#0284C7] bg-sky-50 ring-1 ring-[#0284C7]/30'
+                                : 'border-[#1B365D]/15 bg-[#F8FAFC] hover:border-[#0284C7]/40 hover:bg-sky-50/60'
+                            }`}
+                            title="Show this flight route on map"
+                          >
+                            <Plane className="h-3 w-3 shrink-0 text-[#0284C7]" />
+                            <span className="font-mono-code font-bold text-[#1B365D]">
+                              {fl.flightNumber || 'FLIGHT'}
+                            </span>
+                            {(fl.origin || fl.destination) && (
+                              <span className="font-mono-code font-semibold text-[#111827]">
+                                {fl.origin} → {fl.destination}
+                              </span>
+                            )}
+                            {(fl.departureTime || fl.arrivalTime) && (
+                              <span className="font-mono-code text-[#475569]">
+                                {fl.departureTime}–{fl.arrivalTime}
+                              </span>
+                            )}
+                            {fl.duration && (
+                              <span className="rounded bg-white px-1 py-0.2 font-mono-code text-[10px] text-[#64748B] ring-1 ring-[#E5E9F0]">
+                                {fl.duration}
+                              </span>
+                            )}
+                          </button>
+                        )
+                      })}
+                    </div>
                   </div>
                 )}
               </div>

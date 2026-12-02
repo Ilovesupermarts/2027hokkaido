@@ -5,11 +5,23 @@ import {
   ExternalLink,
   Layers,
   Maximize2,
+  Plane,
   Route,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  computeFlightArc,
+  computeFlightDistanceKm,
+  formatConnectedFlightRoute,
+  getAirport,
+  type AirportInfo,
+} from '../data/airports'
 import { CATEGORY_LIST, CATEGORY_META } from '../data/categories'
-import type { ItineraryDay, ItineraryStop } from '../types/itinerary'
+import type {
+  DayFlight,
+  ItineraryDay,
+  ItineraryStop,
+} from '../types/itinerary'
 import { fetchRoadRoute, getCachedRoadRoute } from '../utils/routing'
 
 type TileStyleId = 'esri-street' | 'esri-topo' | 'esri-imagery'
@@ -42,6 +54,7 @@ interface ItineraryMapProps {
   visibleDays: { day: ItineraryDay; stops: ItineraryStop[] }[]
   selectedDayId: string
   selectedStopId: string | null
+  selectedFlightId?: string | null
   hoveredStopId: string | null
   pinNumberMap: Record<string, number>
   pinColorMap: Record<string, string>
@@ -51,6 +64,15 @@ interface ItineraryMapProps {
   onHoverStop: (stopId: string | null) => void
   isVisible: boolean
   compactMobile?: boolean
+}
+
+interface ResolvedFlightLeg {
+  day: ItineraryDay
+  flight: DayFlight
+  origin: AirportInfo
+  destination: AirportInfo
+  arc: [number, number][]
+  distanceKm: number
 }
 
 function escapeHtml(text: string): string {
@@ -106,6 +128,7 @@ export function ItineraryMap({
   visibleDays,
   selectedDayId,
   selectedStopId,
+  selectedFlightId = null,
   hoveredStopId,
   pinNumberMap,
   pinColorMap,
@@ -120,8 +143,10 @@ export function ItineraryMap({
   const mapRef = useRef<L.Map | null>(null)
   const tileLayerRef = useRef<L.TileLayer | null>(null)
   const routeLayerRef = useRef<L.LayerGroup | null>(null)
+  const flightLayerRef = useRef<L.LayerGroup | null>(null)
   const markerLayerRef = useRef<L.LayerGroup | null>(null)
   const markersByIdRef = useRef<Record<string, L.Marker>>({})
+  const flightBadgesByIdRef = useRef<Record<string, L.Marker>>({})
 
   const [tileStyle, setTileStyle] = useState<TileStyleId>('esri-street')
   const [showRoutes, setShowRoutes] = useState(true)
@@ -132,6 +157,35 @@ export function ItineraryMap({
         stops.map((stop) => ({ day, stop })),
       ),
     [visibleDays],
+  )
+
+  // Detect any flights with known origin & destination airports on visible days
+  const resolvedFlights = useMemo<ResolvedFlightLeg[]>(() => {
+    const out: ResolvedFlightLeg[] = []
+    for (const { day } of visibleDays) {
+      for (const flight of day.flights ?? []) {
+        const origin = getAirport(flight.origin)
+        const destination = getAirport(flight.destination)
+        if (!origin || !destination) continue
+        if (origin.iata === destination.iata) continue
+        const fromPt: [number, number] = [origin.lat, origin.lng]
+        const toPt: [number, number] = [destination.lat, destination.lng]
+        out.push({
+          day,
+          flight,
+          origin,
+          destination,
+          arc: computeFlightArc(fromPt, toPt, 48),
+          distanceKm: computeFlightDistanceKm(fromPt, toPt),
+        })
+      }
+    }
+    return out
+  }, [visibleDays])
+
+  const connectedFlightRouteLabel = useMemo(
+    () => formatConnectedFlightRoute(resolvedFlights.map((rf) => rf.flight)),
+    [resolvedFlights],
   )
 
   const selectedIndex = useMemo(
@@ -168,6 +222,7 @@ export function ItineraryMap({
 
     tileLayerRef.current = initialTile
     routeLayerRef.current = L.layerGroup().addTo(map)
+    flightLayerRef.current = L.layerGroup().addTo(map)
     markerLayerRef.current = L.layerGroup().addTo(map)
     mapRef.current = map
 
@@ -182,8 +237,10 @@ export function ItineraryMap({
       mapRef.current = null
       tileLayerRef.current = null
       routeLayerRef.current = null
+      flightLayerRef.current = null
       markerLayerRef.current = null
       markersByIdRef.current = {}
+      flightBadgesByIdRef.current = {}
     }
   }, [])
 
@@ -212,29 +269,59 @@ export function ItineraryMap({
     tileLayerRef.current.bringToBack()
   }, [tileStyle])
 
-  // Fit bounds helper
-  const fitToVisibleStops = useCallback(
+  // Fit bounds specifically to visible flight arcs
+  const fitToFlightRoutes = useCallback(
     (animate = true) => {
       const map = mapRef.current
-      if (!map || flatVisibleStops.length === 0) return
-
-      if (flatVisibleStops.length === 1) {
-        const { stop } = flatVisibleStops[0]
-        map.setView([stop.lat, stop.lng], 14, { animate })
-        return
+      if (!map || resolvedFlights.length === 0) return
+      const pts: [number, number][] = []
+      for (const rf of resolvedFlights) {
+        for (const pt of rf.arc) pts.push(pt)
       }
-
-      const bounds = L.latLngBounds(
-        flatVisibleStops.map(({ stop }) => [stop.lat, stop.lng] as [number, number]),
-      )
+      if (pts.length === 0) return
+      const bounds = L.latLngBounds(pts)
       map.fitBounds(bounds, {
-        paddingTopLeft: [48, 64],
+        paddingTopLeft: [48, 72],
         paddingBottomRight: [48, 86],
-        maxZoom: 14,
+        maxZoom: 10,
         animate,
       })
     },
-    [flatVisibleStops],
+    [resolvedFlights],
+  )
+
+  // Fit bounds helper (includes detected flight routes when routes are visible)
+  const fitToVisibleStops = useCallback(
+    (animate = true) => {
+      const map = mapRef.current
+      if (!map) return
+
+      const pts: [number, number][] = flatVisibleStops.map(
+        ({ stop }) => [stop.lat, stop.lng] as [number, number],
+      )
+
+      if (showRoutes && resolvedFlights.length > 0) {
+        for (const rf of resolvedFlights) {
+          for (const pt of rf.arc) pts.push(pt)
+        }
+      }
+
+      if (pts.length === 0) return
+
+      if (pts.length === 1) {
+        map.setView(pts[0], 14, { animate })
+        return
+      }
+
+      const bounds = L.latLngBounds(pts)
+      map.fitBounds(bounds, {
+        paddingTopLeft: [48, 68],
+        paddingBottomRight: [48, 86],
+        maxZoom: resolvedFlights.length > 0 ? 11 : 14,
+        animate,
+      })
+    },
+    [flatVisibleStops, resolvedFlights, showRoutes],
   )
 
   // Draw actual road route polylines (instant precomputed OSRM geometries + live fallback for filtered subsets)
@@ -575,10 +662,168 @@ export function ItineraryMap({
     }
   }, [selectedStopId, hoveredStopId, visibleDays, pinNumberMap])
 
+  // Draw general aviation flight routes when flights are detected on visible days
+  useEffect(() => {
+    const map = mapRef.current
+    const flightLayer = flightLayerRef.current
+    if (!map || !flightLayer) return
+
+    flightLayer.clearLayers()
+    flightBadgesByIdRef.current = {}
+
+    if (!showRoutes || resolvedFlights.length === 0) return
+
+    const uniqueAirports = new Map<string, AirportInfo>()
+
+    resolvedFlights.forEach(({ day, flight, origin, destination, arc, distanceKm }) => {
+      uniqueAirports.set(origin.iata, origin)
+      uniqueAirports.set(destination.iata, destination)
+
+      const timeStr =
+        flight.departureTime || flight.arrivalTime
+          ? `${flight.departureTime || '--:--'} – ${flight.arrivalTime || '--:--'}`
+          : ''
+      const metaLine = [timeStr, flight.duration, `~${distanceKm.toLocaleString('en-US')} km`]
+        .filter(Boolean)
+        .join(' · ')
+
+      // Soft sky outer glow
+      const glow = L.polyline(arc, {
+        color: '#38BDF8',
+        weight: 8.5,
+        opacity: 0.24,
+        lineCap: 'round',
+        lineJoin: 'round',
+        interactive: false,
+      }).addTo(flightLayer)
+
+      // Crisp dashed aviation path
+      const line = L.polyline(arc, {
+        color: '#0284C7',
+        weight: 3.2,
+        opacity: 0.94,
+        dashArray: '8 7',
+        lineCap: 'round',
+        lineJoin: 'round',
+      }).addTo(flightLayer)
+
+      line.bindTooltip(
+        `<strong>✈ ${escapeHtml(flight.flightNumber || 'Flight')}</strong> · ${escapeHtml(origin.iata)} → ${escapeHtml(destination.iata)}${timeStr ? ` (${escapeHtml(timeStr)})` : ''}`,
+        { sticky: true, opacity: 0.97 },
+      )
+
+      line.on('mouseover', () => {
+        line.setStyle({ weight: 4.5, opacity: 1 })
+        glow.setStyle({ weight: 11, opacity: 0.38 })
+      })
+      line.on('mouseout', () => {
+        line.setStyle({ weight: 3.2, opacity: 0.94 })
+        glow.setStyle({ weight: 8.5, opacity: 0.24 })
+      })
+
+      // Mid-arc clickable flight callout pill
+      const midPt = arc[Math.floor(arc.length / 2)]
+      if (midPt) {
+        const label = flight.flightNumber
+          ? `✈ ${escapeHtml(flight.flightNumber)} · ${escapeHtml(origin.iata)}→${escapeHtml(destination.iata)}`
+          : `✈ ${escapeHtml(origin.iata)}→${escapeHtml(destination.iata)}`
+
+        const badgeIcon = L.divIcon({
+          className: 'flight-map-marker',
+          html: `<div class="flight-arc-pill">${label}</div>`,
+          iconSize: [0, 0],
+          iconAnchor: [54, 12],
+        })
+
+        const badge = L.marker(midPt, {
+          icon: badgeIcon,
+          zIndexOffset: 520,
+        })
+
+        badge.bindPopup(
+          `
+          <div style="padding: 12px 14px; font-family: Inter, sans-serif;">
+            <div style="font-size:11px; font-weight:700; color:#0284C7; text-transform:uppercase; letter-spacing:0.04em;">
+              Day ${day.dayNumber} Flight${flight.airline ? ` · ${escapeHtml(flight.airline)}` : ''}
+            </div>
+            <div style="font-weight:800; font-size:15px; color:#111827; margin-top:2px;">
+              ${escapeHtml(flight.flightNumber || 'Flight')} &nbsp;${escapeHtml(origin.iata)} → ${escapeHtml(destination.iata)}
+            </div>
+            <div style="font-size:11.5px; color:#475569; margin-top:3px;">
+              ${escapeHtml(origin.city)} (${escapeHtml(origin.name)}) → ${escapeHtml(destination.city)} (${escapeHtml(destination.name)})
+            </div>
+            ${
+              metaLine
+                ? `<div style="margin-top:8px; padding-top:8px; border-top:1px solid #F1F5F9; font-family:'JetBrains Mono',monospace; font-size:11px; font-weight:600; color:#1B365D;">${escapeHtml(metaLine)}</div>`
+                : ''
+            }
+          </div>
+          `,
+          { closeButton: true },
+        )
+
+        badge.addTo(flightLayer)
+        flightBadgesByIdRef.current[flight.id] = badge
+      }
+    })
+
+    // Airport hub pills at each origin / destination
+    uniqueAirports.forEach((airport) => {
+      const airportIcon = L.divIcon({
+        className: 'flight-map-marker',
+        html: `<div class="flight-airport-pill">${escapeHtml(airport.iata)}</div>`,
+        iconSize: [0, 0],
+        iconAnchor: [22, 12],
+      })
+      const marker = L.marker([airport.lat, airport.lng], {
+        icon: airportIcon,
+        zIndexOffset: 480,
+      })
+      marker.bindPopup(
+        `
+        <div style="padding: 10px 13px; font-family: Inter, sans-serif;">
+          <div style="font-size:10.5px; font-weight:700; color:#1B365D; text-transform:uppercase; letter-spacing:0.04em;">
+            Airport · ${escapeHtml(airport.iata)}
+          </div>
+          <div style="font-weight:700; font-size:13.5px; color:#111827; margin-top:2px;">
+            ${escapeHtml(airport.name)}
+          </div>
+          <div style="font-size:11.5px; color:#64748B; margin-top:2px;">
+            ${escapeHtml(airport.city)}, ${escapeHtml(airport.country)}
+          </div>
+        </div>
+        `,
+        { closeButton: true },
+      )
+      marker.addTo(flightLayer)
+    })
+  }, [resolvedFlights, showRoutes])
+
   // Fit bounds when day changes or user clicks Fit Route
   useEffect(() => {
     fitToVisibleStops(true)
   }, [selectedDayId, fitTrigger, fitToVisibleStops])
+
+  // Fly to a specific flight arc when clicked in TimelinePanel
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !selectedFlightId) return
+    const match = resolvedFlights.find((rf) => rf.flight.id === selectedFlightId)
+    if (!match) return
+
+    const bounds = L.latLngBounds(match.arc)
+    map.fitBounds(bounds, {
+      paddingTopLeft: [56, 76],
+      paddingBottomRight: [56, 86],
+      maxZoom: 9,
+      animate: true,
+    })
+
+    const badge = flightBadgesByIdRef.current[selectedFlightId]
+    if (badge && !badge.isPopupOpen()) {
+      badge.openPopup()
+    }
+  }, [selectedFlightId, resolvedFlights])
 
   // Fly to selected stop & open its popup
   useEffect(() => {
@@ -618,6 +863,7 @@ export function ItineraryMap({
   }
 
   const hasStops = flatVisibleStops.length > 0
+  const hasFlights = resolvedFlights.length > 0
 
   return (
     <div
@@ -648,7 +894,35 @@ export function ItineraryMap({
             {flatVisibleStops.length}{' '}
             {flatVisibleStops.length === 1 ? 'pin' : 'pins'}
           </span>
+          {hasFlights && (
+            <>
+              <span className="text-slate-300">|</span>
+              <span className="shrink-0 font-mono-code text-[10px] font-semibold text-[#0284C7] sm:text-[11px]">
+                {resolvedFlights.length}{' '}
+                {resolvedFlights.length === 1 ? 'flight' : 'flights'}
+              </span>
+            </>
+          )}
         </div>
+
+        {/* General Flight Route Pill (shown whenever flights are detected) */}
+        {hasFlights && connectedFlightRouteLabel && (
+          <button
+            id="map-flight-route-pill"
+            type="button"
+            onClick={() => {
+              setShowRoutes(true)
+              fitToFlightRoutes(true)
+            }}
+            className="pointer-events-auto inline-flex w-fit max-w-full items-center gap-1.5 rounded-xl border border-[#0284C7]/25 bg-sky-50/95 px-2.5 py-1 text-left shadow-sm backdrop-blur-md transition-colors hover:bg-sky-100 sm:px-3 sm:py-1.5"
+            title="Zoom to full flight route"
+          >
+            <Plane className="h-3.5 w-3.5 shrink-0 text-[#0284C7]" />
+            <span className="truncate font-mono-code text-[10.5px] font-bold text-[#0369A1] sm:text-[11px]">
+              {connectedFlightRouteLabel}
+            </span>
+          </button>
+        )}
 
         {/* Category Color Legend (single-day view, sm+) */}
         {selectedDayId !== 'all' && (
@@ -665,33 +939,46 @@ export function ItineraryMap({
                 {cat.shortLabel}
               </span>
             ))}
+            {hasFlights && showRoutes && (
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#0284C7]">
+                <span className="inline-block h-0.5 w-3.5 border-t-2 border-dashed border-[#0284C7]" />
+                Flight Route
+              </span>
+            )}
           </div>
         )}
 
-        {/* Shinkansen & Undersea Tunnel Legend */}
-        {showRoutes && (selectedDayId === 'all' || selectedDayId === 'day-8') && (
-          <div className="pointer-events-auto hidden flex-wrap items-center gap-3 rounded-xl border border-[#E5E9F0] bg-white/92 px-3 py-1.5 shadow-xs backdrop-blur-md sm:inline-flex">
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#475569]">
-              <span className="inline-block h-1 w-4 rounded-full bg-[#1B365D]" />
-              Road Route
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#007A5E]">
-              <span
-                className="inline-block h-1.5 w-5 rounded-full"
-                style={{
-                  backgroundImage:
-                    'repeating-linear-gradient(90deg, #007A5E 0 4px, #FFFFFF 4px 6px)',
-                  border: '1px solid #007A5E',
-                }}
-              />
-              Shinkansen Track
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#0369A1]">
-              <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#0369A1]" />
-              Seikan Undersea Tunnel
-            </span>
-          </div>
-        )}
+        {/* Shinkansen, Undersea Tunnel & Flight Route Legend */}
+        {showRoutes &&
+          (selectedDayId === 'all' || selectedDayId === 'day-8') && (
+            <div className="pointer-events-auto hidden flex-wrap items-center gap-3 rounded-xl border border-[#E5E9F0] bg-white/92 px-3 py-1.5 shadow-xs backdrop-blur-md sm:inline-flex">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#475569]">
+                <span className="inline-block h-1 w-4 rounded-full bg-[#1B365D]" />
+                Road Route
+              </span>
+              {hasFlights && (
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#0284C7]">
+                  <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#0284C7]" />
+                  Flight Route
+                </span>
+              )}
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#007A5E]">
+                <span
+                  className="inline-block h-1.5 w-5 rounded-full"
+                  style={{
+                    backgroundImage:
+                      'repeating-linear-gradient(90deg, #007A5E 0 4px, #FFFFFF 4px 6px)',
+                    border: '1px solid #007A5E',
+                  }}
+                />
+                Shinkansen Track
+              </span>
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#0369A1]">
+                <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#0369A1]" />
+                Seikan Undersea Tunnel
+              </span>
+            </div>
+          )}
       </div>
 
       {/* Top-Right Floating Map Controls */}

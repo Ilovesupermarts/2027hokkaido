@@ -45,6 +45,7 @@ import {
 import { CityAutocomplete } from '../components/CityAutocomplete'
 import { DayFlightsEditor } from '../components/DayFlightsEditor'
 import { FormattedDatePicker } from '../components/FormattedDatePicker'
+import { PlaceAutocomplete } from '../components/PlaceAutocomplete'
 import { MapCoordinatePickerModal } from '../MapCoordinatePickerModal'
 import {
   CARD_CLS,
@@ -104,6 +105,29 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
     () => (activeDay ? parseDisplayDateToIso(activeDay.date) : ''),
     [activeDay],
   )
+
+  const savedLodgingPlaces = useMemo(() => {
+    const list: { name: string; subtitle: string }[] = []
+    for (const acc of bundle.accommodations) {
+      if (acc.name.trim()) {
+        list.push({
+          name: acc.name.trim(),
+          subtitle: [acc.city, acc.address].filter(Boolean).join(' · '),
+        })
+      }
+    }
+    for (const d of bundle.days) {
+      for (const s of d.stops) {
+        if (s.category === 'stay' && s.title.trim()) {
+          list.push({
+            name: s.title.trim(),
+            subtitle: [s.neighborhood, d.region].filter(Boolean).join(', '),
+          })
+        }
+      }
+    }
+    return list
+  }, [bundle.accommodations, bundle.days])
   const weatherLookupKey =
     activeDayRegion && activeDayIso
       ? `${activeDayRegion.toLowerCase()}|${activeDayIso}`
@@ -685,22 +709,28 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                 />
               </div>
 
-              <div>
-                <label className={LABEL_CLS}>Overnight Base</label>
-                <input
-                  type="text"
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor={`day-overnight-${activeDay.id}`}
+                  className={LABEL_CLS}
+                >
+                  Overnight Base
+                </label>
+                <PlaceAutocomplete
+                  id={`day-overnight-${activeDay.id}`}
                   value={activeDay.overnightBase}
-                  onChange={(e) =>
+                  biasCity={activeDay.region}
+                  savedPlaces={savedLodgingPlaces}
+                  onChange={(next) =>
                     updateDay(activeDay.id, (d) => ({
                       ...d,
-                      overnightBase: e.target.value,
+                      overnightBase: next,
                     }))
                   }
-                  className={INPUT_CLS}
                 />
               </div>
 
-              <div>
+              <div className="sm:col-span-2">
                 <label className={LABEL_CLS}>Day Accent Color</label>
                 <div className="flex flex-wrap items-center gap-1.5 pt-1">
                   {DAY_ACCENT_SWATCHES.map((hex) => (
