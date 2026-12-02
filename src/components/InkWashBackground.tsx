@@ -18,7 +18,7 @@ function hexToVec3(hex: string): [number, number, number] {
           .join('')
       : clean
   const num = Number.parseInt(full, 16)
-  if (Number.isNaN(num)) return [0.98, 0.96, 0.94]
+  if (Number.isNaN(num)) return [0.07, 0.21, 0.31]
   return [
     ((num >> 16) & 255) / 255,
     ((num >> 8) & 255) / 255,
@@ -35,6 +35,11 @@ void main() {
 }
 `
 
+/**
+ * Pure 5-Color Sanzo Wada Suminagashi / Liquid Ink-Mixing Shader
+ * Uses ONLY the 5 exact swatch pigments of the active seasonal Haishoku Jiten palette
+ * (uC0..uC4) — zero white/beige paper dilution — folding and swirling together on scroll.
+ */
 const FRAGMENT_SHADER = `
 precision mediump float;
 
@@ -47,11 +52,11 @@ uniform float uProgress;
 uniform float uSwirl;
 uniform float uDayPhase;
 
-uniform vec3 uPaper;
-uniform vec3 uC1;
-uniform vec3 uC2;
-uniform vec3 uC3;
-uniform vec3 uC4;
+uniform vec3 uC0; // Swatch 1: Deep Ink Anchor
+uniform vec3 uC1; // Swatch 2: Signature Accent
+uniform vec3 uC2; // Swatch 3: Mineral / Sky Secondary
+uniform vec3 uC3; // Swatch 4: Warm Highlight
+uniform vec3 uC4; // Swatch 5: Botanical Pigment
 
 float hash(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -88,79 +93,64 @@ float fbm(vec2 p) {
   return v;
 }
 
-// Watercolor / wet-on-wet ink pigment glaze onto paper (subtractive multiply feel with luminous vibrancy)
-vec3 mixPigment(vec3 base, vec3 pigment, float amount) {
-  vec3 mult = base * mix(vec3(1.0), pigment, 0.88);
-  vec3 tint = mix(base, pigment, 0.65);
-  vec3 wet = mix(tint, mult, 0.55);
-  return mix(base, wet, clamp(amount, 0.0, 1.0));
-}
-
 void main() {
   vec2 aspect = vec2(uRes.x / max(uRes.y, 1.0), 1.0);
-  vec2 uv = vUv;
-  vec2 p = (uv - 0.5) * aspect * 2.15;
+  vec2 p = (vUv - 0.5) * aspect * 1.95;
 
-  // Gentle fluid rotation coupled to scroll travel & velocity eddy
-  float angle = uSwirl * 0.24 + uDayPhase * 0.35 + sin(uTime * 0.14) * 0.06;
-  vec2 sp = rot(angle) * p;
-  sp.y += uScroll * 0.42;
-  sp.x += sin(uScroll * 0.65 + uDayPhase) * 0.22;
+  // Fluid vortex rotation driven directly by scroll travel, velocity impulse & day shift
+  float swirlAngle = uSwirl * 0.28 + uDayPhase * 0.42 + sin(uTime * 0.16) * 0.08;
+  vec2 sp = rot(swirlAngle) * p;
+  sp.y += uScroll * 0.55;
+  sp.x += sin(uScroll * 0.72 + uDayPhase) * 0.28;
 
-  // First-order flow field (suminagashi ink drift)
+  // First-order flow field (liquid drift)
   vec2 q = vec2(
-    fbm(sp + vec2(0.0, uTime * 0.045)),
-    fbm(sp + vec2(5.2, 1.3) - vec2(uTime * 0.035, uScroll * 0.28))
+    fbm(sp + vec2(0.0, uTime * 0.06)),
+    fbm(sp + vec2(5.2, 1.3) - vec2(uTime * 0.045, uScroll * 0.35))
   );
 
-  // Second-order domain warp creates authentic curled watercolor/ink filaments
+  // Second-order domain warp creates folded, swirling suminagashi ink ribbons
   vec2 r = vec2(
-    fbm(sp + 2.65 * q + vec2(1.7, 9.2) + vec2(uSwirl * 0.45, -uScroll * 0.35)),
-    fbm(sp + 2.65 * q + vec2(8.3, 2.8) + vec2(-uTime * 0.03, uSwirl * 0.32))
+    fbm(sp + 2.85 * q + vec2(1.7, 9.2) + vec2(uSwirl * 0.55, -uScroll * 0.42)),
+    fbm(sp + 2.85 * q + vec2(8.3, 2.8) + vec2(-uTime * 0.04, uSwirl * 0.40))
   );
 
-  float flow = fbm(sp + 2.4 * r);
+  float flowA = fbm(sp + 2.55 * r);
+  float flowB = fbm(rot(0.95) * sp + 2.25 * q - vec2(uScroll * 0.25, uSwirl * 0.32));
 
-  // Four distinct, organically migrating ink plumes that twist & blend together as you scroll
-  float t = uTime * 0.10;
-  vec2 c1Center = vec2(-0.75 + sin(uScroll * 0.7 + t) * 0.42, 0.48 + cos(uScroll * 0.55 + uDayPhase) * 0.38);
-  vec2 c2Center = vec2(0.72 + cos(uScroll * 0.65 - t * 0.8) * 0.44, -0.35 + sin(uScroll * 0.75 + uDayPhase) * 0.42);
-  vec2 c3Center = vec2(-0.22 + cos(uScroll * 0.9 + uDayPhase * 1.4) * 0.52, -0.58 + sin(uScroll * 0.5 + t) * 0.35);
-  vec2 c4Center = vec2(0.32 + sin(uScroll * 0.6 - uDayPhase) * 0.48, 0.55 + cos(uScroll * 0.8 - t) * 0.36);
+  // Migrating ink plume centers so all 5 palette colors sweep & intertwine as you scroll
+  float t = uTime * 0.12;
+  vec2 wp = p + (r - 0.5) * (1.35 + abs(uSwirl) * 0.22);
 
-  vec2 warpedP = p + (r - 0.5) * (1.28 + abs(uSwirl) * 0.22);
+  vec2 p1 = vec2( 0.62 * cos(uScroll * 0.65 + t + uDayPhase),       0.55 * sin(uScroll * 0.52 - t));
+  vec2 p2 = vec2(-0.68 * sin(uScroll * 0.58 - uDayPhase),           0.52 * cos(uScroll * 0.70 + t));
+  vec2 p3 = vec2( 0.58 * sin(uScroll * 0.78 + 1.4 + uDayPhase),    -0.58 * cos(uScroll * 0.60 - t));
+  vec2 p4 = vec2(-0.55 * cos(uScroll * 0.62 - 0.8),                -0.54 * sin(uScroll * 0.74 + uDayPhase));
 
-  float w1 = smoothstep(1.38, 0.14, length(warpedP - c1Center)) * smoothstep(0.24, 0.82, flow);
-  float w2 = smoothstep(1.32, 0.12, length(warpedP - c2Center)) * smoothstep(0.20, 0.78, q.x);
-  float w3 = smoothstep(1.42, 0.18, length(warpedP - c3Center)) * smoothstep(0.22, 0.80, r.y);
-  float w4 = smoothstep(1.30, 0.16, length(warpedP - c4Center)) * smoothstep(0.25, 0.82, q.y);
+  // Bold, coherent ink currents (sharp enough to stay vivid & unmuddy, soft enough to look liquid)
+  float m2 = smoothstep(0.28, 0.70, flowA * 0.72 + (1.0 - smoothstep(0.0, 1.35, length(wp - p2))) * 0.55);
+  float m4 = smoothstep(0.32, 0.72, flowB * 0.70 + (1.0 - smoothstep(0.0, 1.28, length(wp - p4))) * 0.55);
+  float m1 = smoothstep(0.34, 0.74, (q.x * 0.55 + r.y * 0.45) * 0.75 + (1.0 - smoothstep(0.0, 1.32, length(wp - p1))) * 0.58);
+  float m3 = smoothstep(0.38, 0.78, (r.x * 0.62 + flowA * 0.38) * 0.72 + (1.0 - smoothstep(0.0, 1.22, length(wp - p3))) * 0.60);
 
-  // Subtle watercolor tide-line / curled pigment vein edges
-  float vein1 = smoothstep(0.46, 0.52, flow) * (1.0 - smoothstep(0.52, 0.62, flow));
-  float vein2 = smoothstep(0.44, 0.50, r.x) * (1.0 - smoothstep(0.50, 0.60, r.x));
+  // Marbled contour ribbon where two currents shear past each other
+  float ribbon1 = smoothstep(0.45, 0.51, flowA) * (1.0 - smoothstep(0.51, 0.61, flowA));
+  float ribbon3 = smoothstep(0.47, 0.53, flowB) * (1.0 - smoothstep(0.53, 0.63, flowB));
 
-  // Scroll progress subtly shifts seasonal ink balance from cool top to warm mid/bottom and back
-  float warmShift = 0.86 + 0.40 * sin(uProgress * 3.14159 + uDayPhase * 0.7);
-  float coolShift = 0.88 + 0.36 * cos(uProgress * 3.14159 - uDayPhase * 0.5);
+  // Layer ONLY the 5 exact Sanzo Wada palette pigments — bold, saturated liquid marbling
+  vec3 col = uC0;
+  col = mix(col, uC2, clamp(m2 * 0.92, 0.0, 1.0));
+  col = mix(col, uC4, clamp(m4 * 0.85, 0.0, 1.0));
+  col = mix(col, uC1, clamp(m1 * 0.92 + ribbon1 * 0.38, 0.0, 1.0));
+  col = mix(col, uC3, clamp(m3 * 0.88 + ribbon3 * 0.42, 0.0, 1.0));
 
-  vec3 col = uPaper;
-  col = mixPigment(col, uC3, w3 * 0.36 * coolShift);
-  col = mixPigment(col, uC1, w1 * 0.42 * coolShift + vein1 * 0.14);
-  col = mixPigment(col, uC2, w2 * 0.40 * warmShift + vein2 * 0.14);
-  col = mixPigment(col, uC4, w4 * 0.34 * warmShift);
+  // Subtle deep ink eddy curls back into uC0 so the composition retains dramatic Taisho depth
+  float deepVein = smoothstep(0.68, 0.86, length(r - vec2(0.45, 0.55)) + (1.0 - flowA) * 0.45);
+  col = mix(col, uC0, deepVein * 0.42);
 
-  // Where pigment 1 and pigment 2 collide, create an authentic marbled mixing ribbon
-  float collide = w1 * w2;
-  vec3 mixedInk = normalize(uC1 * uC2 + 0.06) * 0.68;
-  col = mixPigment(col, mixedInk, collide * 0.50);
-
-  // Delicate washi paper fiber texture so surfaces feel printed and tactile
-  float grain = (hash(gl_FragCoord.xy * 0.65) - 0.5) * 0.018;
+  // Whisper-fine tactile print grain
+  float grain = (hash(gl_FragCoord.xy * 0.7) - 0.5) * 0.022;
   col += grain;
-
-  // Keep center softly luminous while preserving clear swirling ink trails behind cards
-  float edgeBoost = smoothstep(0.18, 1.05, length((uv - 0.5) * vec2(1.15, 1.0)));
-  col = mix(mix(col, uPaper, 0.07), col, edgeBoost);
 
   gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
@@ -182,37 +172,50 @@ function compileShader(
   return shader
 }
 
+function getFiveSwatchHexes(palette: SeasonalPalette): [string, string, string, string, string] {
+  const s = palette.swatches
+  return [
+    s[0]?.hex ?? palette.tokens.ink,
+    s[1]?.hex ?? palette.tokens.primary,
+    s[2]?.hex ?? palette.tokens.secondary,
+    s[3]?.hex ?? palette.tokens.tertiary,
+    s[4]?.hex ?? palette.tokens.botanical,
+  ]
+}
+
 export function InkWashBackground({
   palette,
   scrollBridge,
   dayBiasIndex,
 }: InkWashBackgroundProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const initialHexes = getFiveSwatchHexes(palette)
   const targetColorsRef = useRef({
-    paper: hexToVec3(palette.tokens.paper),
-    c1: hexToVec3(palette.inkPigments[0]),
-    c2: hexToVec3(palette.inkPigments[1]),
-    c3: hexToVec3(palette.inkPigments[2]),
-    c4: hexToVec3(palette.inkPigments[3]),
-    hexes: [palette.tokens.paper, ...palette.inkPigments],
+    c0: hexToVec3(initialHexes[0]),
+    c1: hexToVec3(initialHexes[1]),
+    c2: hexToVec3(initialHexes[2]),
+    c3: hexToVec3(initialHexes[3]),
+    c4: hexToVec3(initialHexes[4]),
+    hexes: initialHexes,
   })
-  const targetDayPhaseRef = useRef(dayBiasIndex * 0.65)
+  const targetDayPhaseRef = useRef(dayBiasIndex * 0.75)
 
   useEffect(() => {
+    const hexes = getFiveSwatchHexes(palette)
     targetColorsRef.current = {
-      paper: hexToVec3(palette.tokens.paper),
-      c1: hexToVec3(palette.inkPigments[0]),
-      c2: hexToVec3(palette.inkPigments[1]),
-      c3: hexToVec3(palette.inkPigments[2]),
-      c4: hexToVec3(palette.inkPigments[3]),
-      hexes: [palette.tokens.paper, ...palette.inkPigments],
+      c0: hexToVec3(hexes[0]),
+      c1: hexToVec3(hexes[1]),
+      c2: hexToVec3(hexes[2]),
+      c3: hexToVec3(hexes[3]),
+      c4: hexToVec3(hexes[4]),
+      hexes,
     }
-    scrollBridge.nudgeSwirl(0.7)
+    scrollBridge.nudgeSwirl(1.0)
   }, [palette, scrollBridge])
 
   useEffect(() => {
-    targetDayPhaseRef.current = dayBiasIndex * 0.65
-    scrollBridge.nudgeSwirl(0.55)
+    targetDayPhaseRef.current = dayBiasIndex * 0.75
+    scrollBridge.nudgeSwirl(0.85)
   }, [dayBiasIndex, scrollBridge])
 
   useEffect(() => {
@@ -234,14 +237,13 @@ export function InkWashBackground({
     let rafId = 0
     let disposed = false
 
-    // Smoothly damped state
     let smoothScroll = scrollBridge.targetDistance
     let smoothProgress = scrollBridge.targetProgress
     let smoothSwirl = 0
     let smoothDayPhase = targetDayPhaseRef.current
 
     const currentColors = {
-      paper: [...targetColorsRef.current.paper] as [number, number, number],
+      c0: [...targetColorsRef.current.c0] as [number, number, number],
       c1: [...targetColorsRef.current.c1] as [number, number, number],
       c2: [...targetColorsRef.current.c2] as [number, number, number],
       c3: [...targetColorsRef.current.c3] as [number, number, number],
@@ -260,7 +262,6 @@ export function InkWashBackground({
 
     const handleResize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.25)
-      // Render fluid watercolor at 0.45x resolution for ultra-silky organic edges & ultra-low GPU cost
       const scale = dpr * 0.45
       const w = Math.max(1, Math.floor(window.innerWidth * scale))
       const h = Math.max(1, Math.floor(window.innerHeight * scale))
@@ -306,7 +307,7 @@ export function InkWashBackground({
           const uProgress = gl.getUniformLocation(program, 'uProgress')
           const uSwirl = gl.getUniformLocation(program, 'uSwirl')
           const uDayPhase = gl.getUniformLocation(program, 'uDayPhase')
-          const uPaper = gl.getUniformLocation(program, 'uPaper')
+          const uC0 = gl.getUniformLocation(program, 'uC0')
           const uC1 = gl.getUniformLocation(program, 'uC1')
           const uC2 = gl.getUniformLocation(program, 'uC2')
           const uC3 = gl.getUniformLocation(program, 'uC3')
@@ -319,20 +320,19 @@ export function InkWashBackground({
 
             const elapsed = prefersReducedMotion ? 0 : (now - startTime) * 0.001
 
-            // Viscous ink inertia damping
-            smoothScroll += (scrollBridge.targetDistance - smoothScroll) * 0.065
+            smoothScroll += (scrollBridge.targetDistance - smoothScroll) * 0.075
             smoothProgress +=
-              (scrollBridge.targetProgress - smoothProgress) * 0.08
-            smoothSwirl += (scrollBridge.velocityImpulse - smoothSwirl) * 0.08
-            scrollBridge.velocityImpulse *= 0.93
-            smoothDayPhase += (targetDayPhaseRef.current - smoothDayPhase) * 0.045
+              (scrollBridge.targetProgress - smoothProgress) * 0.085
+            smoothSwirl += (scrollBridge.velocityImpulse - smoothSwirl) * 0.09
+            scrollBridge.velocityImpulse *= 0.92
+            smoothDayPhase += (targetDayPhaseRef.current - smoothDayPhase) * 0.055
 
             const tc = targetColorsRef.current
-            lerpVec3(currentColors.paper, tc.paper, 0.07)
-            lerpVec3(currentColors.c1, tc.c1, 0.07)
-            lerpVec3(currentColors.c2, tc.c2, 0.07)
-            lerpVec3(currentColors.c3, tc.c3, 0.07)
-            lerpVec3(currentColors.c4, tc.c4, 0.07)
+            lerpVec3(currentColors.c0, tc.c0, 0.075)
+            lerpVec3(currentColors.c1, tc.c1, 0.075)
+            lerpVec3(currentColors.c2, tc.c2, 0.075)
+            lerpVec3(currentColors.c3, tc.c3, 0.075)
+            lerpVec3(currentColors.c4, tc.c4, 0.075)
 
             gl.uniform2f(uRes, canvas.width, canvas.height)
             gl.uniform1f(uTime, elapsed)
@@ -340,7 +340,7 @@ export function InkWashBackground({
             gl.uniform1f(uProgress, smoothProgress)
             gl.uniform1f(uSwirl, smoothSwirl)
             gl.uniform1f(uDayPhase, smoothDayPhase)
-            gl.uniform3fv(uPaper, currentColors.paper)
+            gl.uniform3fv(uC0, currentColors.c0)
             gl.uniform3fv(uC1, currentColors.c1)
             gl.uniform3fv(uC2, currentColors.c2)
             gl.uniform3fv(uC3, currentColors.c3)
@@ -365,7 +365,7 @@ export function InkWashBackground({
       }
     }
 
-    // Graceful Canvas 2D fallback (multiply-blended drifting ink blooms) if WebGL is unavailable
+    // Pure 5-color Canvas 2D fallback (zero white/beige filler — only the 5 palette swatches)
     const ctx = canvas.getContext('2d')
     if (!ctx) {
       return () => {
@@ -376,64 +376,58 @@ export function InkWashBackground({
     const startTime = performance.now()
     const render2D = (now: number) => {
       if (disposed) return
-      const t = prefersReducedMotion ? 0 : (now - startTime) * 0.00025
+      const t = prefersReducedMotion ? 0 : (now - startTime) * 0.0003
 
-      smoothScroll += (scrollBridge.targetDistance - smoothScroll) * 0.065
-      smoothSwirl += (scrollBridge.velocityImpulse - smoothSwirl) * 0.08
-      scrollBridge.velocityImpulse *= 0.93
-      smoothDayPhase += (targetDayPhaseRef.current - smoothDayPhase) * 0.045
+      smoothScroll += (scrollBridge.targetDistance - smoothScroll) * 0.075
+      smoothSwirl += (scrollBridge.velocityImpulse - smoothSwirl) * 0.09
+      scrollBridge.velocityImpulse *= 0.92
+      smoothDayPhase += (targetDayPhaseRef.current - smoothDayPhase) * 0.055
 
       const w = canvas.width
       const h = canvas.height
-      const [paperHex, c1, c2, c3, c4] = targetColorsRef.current.hexes
+      const [c0, c1, c2, c3, c4] = targetColorsRef.current.hexes
 
       ctx.globalCompositeOperation = 'source-over'
-      ctx.fillStyle = paperHex
+      ctx.fillStyle = c0
       ctx.fillRect(0, 0, w, h)
 
       const blobs = [
         {
-          color: c1,
-          x: w * (0.24 + Math.sin(smoothScroll * 0.9 + t) * 0.18),
-          y: h * (0.28 + Math.cos(smoothScroll * 0.7 + smoothDayPhase) * 0.2),
-          r: Math.max(w, h) * 0.44,
-          alpha: 0.28,
-        },
-        {
           color: c2,
-          x: w * (0.78 + Math.cos(smoothScroll * 0.8 - t) * 0.18),
-          y: h * (0.68 + Math.sin(smoothScroll * 0.85 + smoothDayPhase) * 0.2),
-          r: Math.max(w, h) * 0.46,
-          alpha: 0.26,
-        },
-        {
-          color: c3,
-          x: w * (0.45 + Math.cos(smoothScroll * 1.1 + smoothSwirl * 0.3) * 0.22),
-          y: h * (0.78 + Math.sin(smoothScroll * 0.6 + t) * 0.18),
-          r: Math.max(w, h) * 0.42,
-          alpha: 0.24,
+          x: w * (0.22 + Math.sin(smoothScroll * 0.9 + t) * 0.24),
+          y: h * (0.26 + Math.cos(smoothScroll * 0.7 + smoothDayPhase) * 0.25),
+          r: Math.max(w, h) * 0.62,
         },
         {
           color: c4,
-          x: w * (0.62 + Math.sin(smoothScroll * 0.75 - smoothDayPhase) * 0.2),
-          y: h * (0.22 + Math.cos(smoothScroll * 0.9 - t) * 0.16),
-          r: Math.max(w, h) * 0.38,
-          alpha: 0.22,
+          x: w * (0.76 + Math.cos(smoothScroll * 0.8 - t) * 0.24),
+          y: h * (0.72 + Math.sin(smoothScroll * 0.85 + smoothDayPhase) * 0.24),
+          r: Math.max(w, h) * 0.6,
+        },
+        {
+          color: c1,
+          x: w * (0.68 + Math.sin(smoothScroll * 1.05 + smoothSwirl * 0.3) * 0.26),
+          y: h * (0.24 + Math.cos(smoothScroll * 0.75 + t) * 0.24),
+          r: Math.max(w, h) * 0.56,
+        },
+        {
+          color: c3,
+          x: w * (0.30 + Math.cos(smoothScroll * 0.92 - smoothDayPhase) * 0.26),
+          y: h * (0.76 + Math.sin(smoothScroll * 0.82 - t) * 0.24),
+          r: Math.max(w, h) * 0.52,
         },
       ]
 
-      ctx.globalCompositeOperation = 'multiply'
       for (const b of blobs) {
         const grad = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r)
         grad.addColorStop(0, b.color)
-        grad.addColorStop(1, 'rgba(255,255,255,0)')
-        ctx.globalAlpha = b.alpha
+        grad.addColorStop(0.55, `${b.color}CC`)
+        grad.addColorStop(1, `${b.color}00`)
         ctx.fillStyle = grad
         ctx.beginPath()
         ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2)
         ctx.fill()
       }
-      ctx.globalAlpha = 1
 
       rafId = window.requestAnimationFrame(render2D)
     }
@@ -453,7 +447,7 @@ export function InkWashBackground({
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-0 h-full w-full"
       style={{
-        backgroundColor: palette.tokens.paper,
+        backgroundColor: initialHexes[0],
       }}
     />
   )

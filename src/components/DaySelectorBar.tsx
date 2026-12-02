@@ -67,7 +67,7 @@ export function DaySelectorBar({
   }
 
   return (
-    <div className="washi-bar shrink-0 border-b">
+    <div className="washi-bar relative z-20 shrink-0 border-b">
       {/* Mobile Portrait Day Controls (< lg): Full-width Prev/Dropdown/Next + One-tap All & D1..D8 */}
       <div className="space-y-1.5 px-3 py-2 lg:hidden">
         <div className="flex items-center gap-1.5">
