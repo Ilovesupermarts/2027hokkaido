@@ -30,6 +30,7 @@ export interface ItineraryStop {
   category: StopCategory;
   neighborhood: string;
   address: string;
+  googlePlaceId?: string;
   lat: number;
   lng: number;
   summary: string;
