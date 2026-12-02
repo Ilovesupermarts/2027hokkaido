@@ -14,9 +14,6 @@ interface DaySelectorBarProps {
   days: ItineraryDay[]
   selectedDayId: string // 'all' or day.id
   onSelectDay: (dayId: string) => void
-  stopCountByDay: Record<string, number>
-  totalMatchingStops: number
-  isFiltering: boolean
   activePalette: SeasonalPalette
   dayColorMap: Record<string, string>
 }
@@ -25,9 +22,6 @@ export function DaySelectorBar({
   days,
   selectedDayId,
   onSelectDay,
-  stopCountByDay,
-  totalMatchingStops,
-  isFiltering,
   activePalette,
   dayColorMap,
 }: DaySelectorBarProps) {
@@ -35,6 +29,7 @@ export function DaySelectorBar({
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
 
+  const totalStops = days.reduce((sum, d) => sum + d.stops.length, 0)
   const orderedIds = ['all', ...days.map((d) => d.id)]
   const currentIdx = Math.max(0, orderedIds.indexOf(selectedDayId))
   const activeColor =
@@ -68,8 +63,8 @@ export function DaySelectorBar({
 
   return (
     <div className="washi-bar relative z-20 shrink-0 border-b">
-      {/* Mobile Portrait Day Controls (< lg): Full-width Prev/Dropdown/Next + One-tap All & D1..D8 */}
-      <div className="space-y-1.5 px-3 py-2 lg:hidden">
+      {/* Mobile Portrait Day Controls (< lg): Full-width Prev/Dropdown/Next */}
+      <div className="px-3 py-2 lg:hidden">
         <div className="flex items-center gap-1.5">
           <button
             id="mobile-prev-day-btn"
@@ -92,22 +87,17 @@ export function DaySelectorBar({
             >
               <option value="all" className="bg-white text-[#12354E]">
                 All {days.length} {days.length === 1 ? 'Day' : 'Days'} (
-                {totalMatchingStops} stops)
+                {totalStops} stops)
               </option>
-              {days.map((day) => {
-                const count = stopCountByDay[day.id] ?? 0
-                const suffix = isFiltering ? ` (${count})` : ''
-                return (
-                  <option
-                    key={day.id}
-                    value={day.id}
-                    className="bg-white text-[#12354E]"
-                  >
-                    Day {day.dayNumber} · {day.shortDate} — {day.region}
-                    {suffix}
-                  </option>
-                )
-              })}
+              {days.map((day) => (
+                <option
+                  key={day.id}
+                  value={day.id}
+                  className="bg-white text-[#12354E]"
+                >
+                  Day {day.dayNumber} · {day.shortDate} — {day.region}
+                </option>
+              ))}
             </select>
             <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-white/90" />
           </div>
@@ -121,77 +111,6 @@ export function DaySelectorBar({
           >
             <ChevronRight className="h-4 w-4" />
           </button>
-        </div>
-
-        {/* One-tap All + D1..DN quick day switcher */}
-        <div
-          role="tablist"
-          aria-label="Quick day switcher"
-          className={
-            days.length <= 9
-              ? 'grid gap-1'
-              : 'no-scrollbar flex gap-1 overflow-x-auto'
-          }
-          style={
-            days.length <= 9
-              ? {
-                  gridTemplateColumns: `repeat(${days.length + 1}, minmax(0, 1fr))`,
-                }
-              : undefined
-          }
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={selectedDayId === 'all'}
-            onClick={() => onSelectDay('all')}
-            className={`rounded-lg px-2 py-1.5 text-center text-[11px] font-bold transition-all ${
-              days.length > 9 ? 'shrink-0' : ''
-            } ${
-              selectedDayId === 'all'
-                ? 'text-white shadow-xs'
-                : 'border border-[var(--wada-border)] bg-[var(--wada-surface)] text-[var(--wada-ink-soft)]'
-            }`}
-            style={
-              selectedDayId === 'all'
-                ? { backgroundColor: activePalette.tokens.ink }
-                : undefined
-            }
-          >
-            All
-          </button>
-          {days.map((day) => {
-            const isSelected = selectedDayId === day.id
-            const count = stopCountByDay[day.id] ?? 0
-            const dimmed = isFiltering && count === 0 && !isSelected
-            const dayColor = dayColorMap[day.id] ?? day.accentColor
-            return (
-              <button
-                key={day.id}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => onSelectDay(day.id)}
-                className={`relative overflow-hidden rounded-lg py-1.5 text-center text-[11px] font-bold transition-all ${
-                  isSelected
-                    ? 'text-white shadow-xs'
-                    : dimmed
-                      ? 'bg-black/4 text-[var(--wada-ink-muted)] opacity-55'
-                      : 'border border-[var(--wada-border)] bg-[var(--wada-surface)] text-[var(--wada-ink)]'
-                }`}
-                style={isSelected ? { backgroundColor: dayColor } : undefined}
-              >
-                {!isSelected && !dimmed && (
-                  <span
-                    className="absolute inset-x-0 bottom-0 h-[2.5px]"
-                    style={{ backgroundColor: dayColor }}
-                    aria-hidden="true"
-                  />
-                )}
-                D{day.dayNumber}
-              </button>
-            )
-          })}
         </div>
       </div>
 
@@ -245,7 +164,7 @@ export function DaySelectorBar({
                       : 'bg-black/6 text-[var(--wada-ink-soft)]'
                   }`}
                 >
-                  {totalMatchingStops}
+                  {totalStops}
                 </span>
               </div>
             </button>
@@ -257,8 +176,6 @@ export function DaySelectorBar({
 
             {days.map((day) => {
               const isSelected = selectedDayId === day.id
-              const count = stopCountByDay[day.id] ?? 0
-              const hasMatches = count > 0
               const dayColor = dayColorMap[day.id] ?? day.accentColor
 
               return (
@@ -272,9 +189,7 @@ export function DaySelectorBar({
                   className={`group relative flex shrink-0 items-center gap-2 overflow-hidden rounded-xl border px-3 py-1.5 text-left transition-all ${
                     isSelected
                       ? 'border-transparent text-white shadow-sm'
-                      : hasMatches || !isFiltering
-                        ? 'border-[var(--wada-border)] bg-[var(--wada-surface)] text-[var(--wada-ink)] hover:-translate-y-0.5 hover:border-[var(--wada-border-strong)] hover:bg-white/95'
-                        : 'border-dashed border-[var(--wada-border)] bg-black/3 text-[var(--wada-ink-muted)] opacity-65'
+                      : 'border-[var(--wada-border)] bg-[var(--wada-surface)] text-[var(--wada-ink)] hover:-translate-y-0.5 hover:border-[var(--wada-border-strong)] hover:bg-white/95'
                   }`}
                   style={
                     isSelected
@@ -290,8 +205,6 @@ export function DaySelectorBar({
                     className="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white/40 transition-transform group-hover:scale-110"
                     style={{
                       backgroundColor: isSelected ? '#FFFDF9' : dayColor,
-                      opacity:
-                        !hasMatches && isFiltering && !isSelected ? 0.35 : 1,
                     }}
                   />
                   <div className="leading-tight">
@@ -319,19 +232,6 @@ export function DaySelectorBar({
                       {day.region}
                     </div>
                   </div>
-                  {isFiltering && (
-                    <span
-                      className={`ml-0.5 rounded-full px-1.5 py-0.5 font-mono-code text-[10px] font-semibold ${
-                        isSelected
-                          ? 'bg-white/22 text-white'
-                          : hasMatches
-                            ? 'bg-black/6 text-[var(--wada-ink)]'
-                            : 'bg-black/5 text-[var(--wada-ink-muted)]'
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  )}
                 </button>
               )
             })}
