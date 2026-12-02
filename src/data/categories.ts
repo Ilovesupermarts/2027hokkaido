@@ -90,8 +90,8 @@ export const BOOKING_META: Record<
 
 export const TRANSIT_MODE_LABEL: Record<TransitMode, string> = {
   walk: 'Walk',
-  train: 'JR Rail',
-  bus: 'Local Bus',
-  drive: 'Scenic Drive',
+  train: 'Train',
+  bus: 'Bus',
+  drive: 'Car',
   ropeway: 'Ropeway',
 }

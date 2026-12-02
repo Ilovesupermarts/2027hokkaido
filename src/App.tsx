@@ -1,16 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DaySelectorBar, type MobileViewMode } from './components/DaySelectorBar'
-import { Header, type ActiveTab } from './components/Header'
+import { Header } from './components/Header'
 import { InkWashBackground } from './components/InkWashBackground'
 import { ItineraryMap } from './components/ItineraryMap'
 import { MobileBottomNav } from './components/MobileBottomNav'
 import { TimelinePanel } from './components/TimelinePanel'
-import { TripInfoHub } from './components/TripInfoHub'
-import {
-  deriveCircuitRoute,
-  deriveShortDateRange,
-  useItineraryBundle,
-} from './data/store'
+import { deriveShortDateRange, useItineraryBundle } from './data/store'
 import {
   applySeasonalThemeToDocument,
   detectSeasonFromBundle,
@@ -19,36 +14,14 @@ import {
   type SeasonMode,
 } from './theme/haishokuTheme'
 import { createInkScrollBridge } from './theme/inkScrollBridge'
-import type { DayFlight, ItineraryStop } from './types/itinerary'
-
-const COMPLETED_STORAGE_KEY = 'hokkaido2027_completed_stops_v1'
-
-function loadCompletedStops(): Set<string> {
-  try {
-    const raw = window.localStorage.getItem(COMPLETED_STORAGE_KEY)
-    if (raw) {
-      const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed)) {
-        return new Set(parsed.filter((v): v is string => typeof v === 'string'))
-      }
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return new Set()
-}
+import type { ItineraryStop } from './types/itinerary'
 
 export function App() {
   const { bundle } = useItineraryBundle()
   const itineraryDays = bundle.days
-  const allStops = useMemo(
-    () => itineraryDays.flatMap((day) => day.stops),
-    [itineraryDays],
-  )
   const shortDateRange = useMemo(() => deriveShortDateRange(bundle), [bundle])
-  const circuitRoute = useMemo(() => deriveCircuitRoute(bundle), [bundle])
 
-  // Sanzo Wada (A Dictionary of Color Combinations) seasonal color theme auto-matched to travel dates
+  // Sanzo Wada seasonal color theme auto-matched to travel dates
   const detectedSeason = useMemo(() => detectSeasonFromBundle(bundle), [bundle])
   const [seasonMode, setSeasonMode] = useState<SeasonMode>('auto')
   const activeSeasonId =
@@ -59,41 +32,29 @@ export function App() {
     applySeasonalThemeToDocument(activePalette)
   }, [activePalette])
 
-  // Imperative 60fps scroll bridge for the suminagashi ink-mixing background (zero React re-renders on scroll)
   const [scrollBridge] = useState(() => createInkScrollBridge())
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('itinerary')
   const [selectedDayId, setSelectedDayId] = useState<string>(
     () => itineraryDays[0]?.id ?? 'all',
   )
   const [selectedStopId, setSelectedStopId] = useState<string | null>(null)
-  const [selectedFlightId, setSelectedFlightId] = useState<string | null>(null)
   const [hoveredStopId, setHoveredStopId] = useState<string | null>(null)
-  const [selectionSource, setSelectionSource] = useState<
-    'timeline' | 'map' | 'hub'
-  >('timeline')
-  // Default mobile portrait to 'split' (map on top + synced timeline below)
+  const [selectionSource, setSelectionSource] = useState<'timeline' | 'map'>(
+    'timeline',
+  )
   const [mobileView, setMobileView] = useState<MobileViewMode>('split')
   const [fitTrigger, setFitTrigger] = useState(0)
 
-  // Persistent visited stops checklist
-  const [completedStopIds, setCompletedStopIds] = useState<Set<string>>(() =>
-    loadCompletedStops(),
-  )
-
-  // Keep document title aligned with editable trip metadata
   useEffect(() => {
-    document.title = `${bundle.tripMetadata.title} — Family Travel Itinerary & Interactive Map`
+    document.title = `${bundle.tripMetadata.title} — Travel Itinerary & Map`
   }, [bundle.tripMetadata.title])
 
-  // Ensure selectedDayId stays valid if days were edited/deleted in Admin
   const effectiveSelectedDayId = useMemo(() => {
     if (selectedDayId === 'all') return 'all'
     if (itineraryDays.some((d) => d.id === selectedDayId)) return selectedDayId
     return itineraryDays[0]?.id ?? 'all'
   }, [selectedDayId, itineraryDays])
 
-  // Map each day to a harmonious Sanzo Wada pigment from the active seasonal combination
   const dayColorMap = useMemo(() => {
     const map: Record<string, string> = {}
     itineraryDays.forEach((day, idx) => {
@@ -103,37 +64,11 @@ export function App() {
   }, [itineraryDays, activePalette])
 
   const activeDayBiasIndex = useMemo(() => {
-    if (activeTab === 'info') return 3
     if (effectiveSelectedDayId === 'all') return 0
     const idx = itineraryDays.findIndex((d) => d.id === effectiveSelectedDayId)
     return idx >= 0 ? idx + 1 : 0
-  }, [activeTab, effectiveSelectedDayId, itineraryDays])
+  }, [effectiveSelectedDayId, itineraryDays])
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(
-        COMPLETED_STORAGE_KEY,
-        JSON.stringify(Array.from(completedStopIds)),
-      )
-    } catch {
-      // ignore storage errors
-    }
-  }, [completedStopIds])
-
-  const existingStopIdSet = useMemo(
-    () => new Set(allStops.map((s) => s.id)),
-    [allStops],
-  )
-
-  const validCompletedCount = useMemo(() => {
-    let count = 0
-    for (const id of completedStopIds) {
-      if (existingStopIdSet.has(id)) count += 1
-    }
-    return count
-  }, [completedStopIds, existingStopIdSet])
-
-  // Visible days & stops rendered in Timeline and Map
   const visibleDays = useMemo(() => {
     const scopedDays =
       effectiveSelectedDayId === 'all'
@@ -146,7 +81,6 @@ export function App() {
     }))
   }, [itineraryDays, effectiveSelectedDayId])
 
-  // Unified pin numbers and Sanzo Wada colors so Timeline cards & Map pins match 1:1
   const { pinNumberMap, pinColorMap } = useMemo(() => {
     const numbers: Record<string, number> = {}
     const colors: Record<string, string> = {}
@@ -162,30 +96,22 @@ export function App() {
       }
     } else {
       for (const day of itineraryDays) {
+        const dayColor = dayColorMap[day.id] ?? day.accentColor
         day.stops.forEach((stop, idx) => {
           numbers[stop.id] = idx + 1
-          colors[stop.id] = activePalette.categoryColors[stop.category].color
+          colors[stop.id] = dayColor
         })
       }
     }
     return { pinNumberMap: numbers, pinColorMap: colors }
-  }, [itineraryDays, effectiveSelectedDayId, dayColorMap, activePalette])
+  }, [itineraryDays, effectiveSelectedDayId, dayColorMap])
 
   const handleSelectDay = useCallback(
     (dayId: string) => {
       setSelectedDayId(dayId)
       setSelectedStopId(null)
-      setSelectedFlightId(null)
       setFitTrigger((n) => n + 1)
       scrollBridge.nudgeSwirl(0.75)
-    },
-    [scrollBridge],
-  )
-
-  const handleTabChange = useCallback(
-    (tab: ActiveTab) => {
-      setActiveTab(tab)
-      scrollBridge.nudgeSwirl(0.9)
     },
     [scrollBridge],
   )
@@ -193,59 +119,22 @@ export function App() {
   const handleSelectStopFromTimeline = useCallback((stop: ItineraryStop) => {
     setSelectionSource('timeline')
     setSelectedStopId(stop.id)
-    setSelectedFlightId(null)
-  }, [])
-
-  const handleSelectFlightFromTimeline = useCallback((flight: DayFlight) => {
-    setSelectedStopId(null)
-    setSelectedFlightId(flight.id)
   }, [])
 
   const handleLocateStopOnMap = useCallback((stop: ItineraryStop) => {
     setSelectionSource('timeline')
     setSelectedStopId(stop.id)
-    setSelectedFlightId(null)
     setMobileView('map')
   }, [])
 
   const handleSelectStopFromMap = useCallback((stop: ItineraryStop) => {
     setSelectionSource('map')
     setSelectedStopId(stop.id)
-    setSelectedFlightId(null)
   }, [])
 
-  const handleToggleComplete = useCallback((stopId: string) => {
-    setCompletedStopIds((prev) => {
-      const next = new Set(prev)
-      if (next.has(stopId)) {
-        next.delete(stopId)
-      } else {
-        next.add(stopId)
-      }
-      return next
-    })
-  }, [])
-
-  const handleJumpToStopFromHub = useCallback(
-    (stopId: string) => {
-      const target = allStops.find((s) => s.id === stopId)
-      if (!target) return
-      setSelectedDayId(target.dayId)
-      setSelectionSource('hub')
-      setSelectedStopId(target.id)
-      setActiveTab('itinerary')
-      setMobileView('split')
-      scrollBridge.nudgeSwirl(0.9)
-    },
-    [allStops, scrollBridge],
-  )
-
-  const handleMobileNavSelect = useCallback(
-    (tab: ActiveTab, view?: MobileViewMode) => {
-      setActiveTab(tab)
-      if (view) {
-        setMobileView(view)
-      }
+  const handleMobileViewSelect = useCallback(
+    (view: MobileViewMode) => {
+      setMobileView(view)
       scrollBridge.nudgeSwirl(0.65)
     },
     [scrollBridge],
@@ -256,7 +145,6 @@ export function App() {
 
   return (
     <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-transparent">
-      {/* Scroll-driven suminagashi / ink-mixing dynamic background */}
       <InkWashBackground
         palette={activePalette}
         scrollBridge={scrollBridge}
@@ -266,101 +154,74 @@ export function App() {
       <Header
         tripMetadata={bundle.tripMetadata}
         shortDateRange={shortDateRange}
-        activeTab={activeTab}
-        onTabChange={handleTabChange}
-        completedCount={validCompletedCount}
-        totalStops={allStops.length}
         activePalette={activePalette}
         detectedSeason={detectedSeason}
         seasonMode={seasonMode}
         onSeasonModeChange={setSeasonMode}
       />
 
-      {activeTab === 'info' ? (
-        <TripInfoHub
-          bundle={bundle}
-          circuitRoute={circuitRoute}
-          onJumpToStop={handleJumpToStopFromHub}
-          activePalette={activePalette}
-          scrollBridge={scrollBridge}
-        />
-      ) : (
-        <>
-          <DaySelectorBar
-            days={itineraryDays}
+      <DaySelectorBar
+        days={itineraryDays}
+        selectedDayId={effectiveSelectedDayId}
+        onSelectDay={handleSelectDay}
+        activePalette={activePalette}
+        dayColorMap={dayColorMap}
+      />
+
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+        <section
+          className={`order-1 lg:order-2 lg:block lg:h-auto lg:min-h-0 lg:flex-1 lg:border-b-0 ${
+            mobileView === 'split'
+              ? 'block h-[37%] min-h-[200px] shrink-0 border-b border-[var(--wada-border-strong)]'
+              : mobileView === 'map'
+                ? 'block min-h-0 flex-1'
+                : 'hidden'
+          }`}
+        >
+          <ItineraryMap
+            visibleDays={visibleDays}
             selectedDayId={effectiveSelectedDayId}
-            onSelectDay={handleSelectDay}
-            activePalette={activePalette}
+            selectedStopId={selectedStopId}
+            hoveredStopId={hoveredStopId}
+            pinNumberMap={pinNumberMap}
+            pinColorMap={pinColorMap}
             dayColorMap={dayColorMap}
+            activePalette={activePalette}
+            fitTrigger={fitTrigger}
+            onSelectStopFromMap={handleSelectStopFromMap}
+            onHoverStop={setHoveredStopId}
+            isVisible={showMobileMap}
+            compactMobile={mobileView === 'split'}
           />
+        </section>
 
-          {/* Main Workspace: Portrait Vertical Split (Map top + Timeline bottom) on Mobile, Side-by-Side (Timeline left + Map right) on Desktop */}
-          <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
-            {/* Map Pane: Top 37% in mobile Split, Full height in mobile Map, Right 52-55% on Desktop */}
-            <section
-              className={`order-1 lg:order-2 lg:block lg:h-auto lg:min-h-0 lg:flex-1 lg:border-b-0 ${
-                mobileView === 'split'
-                  ? 'block h-[37%] min-h-[200px] shrink-0 border-b border-[var(--wada-border-strong)]'
-                  : mobileView === 'map'
-                    ? 'block min-h-0 flex-1'
-                    : 'hidden'
-              }`}
-            >
-              <ItineraryMap
-                visibleDays={visibleDays}
-                selectedDayId={effectiveSelectedDayId}
-                selectedStopId={selectedStopId}
-                selectedFlightId={selectedFlightId}
-                hoveredStopId={hoveredStopId}
-                pinNumberMap={pinNumberMap}
-                pinColorMap={pinColorMap}
-                dayColorMap={dayColorMap}
-                activePalette={activePalette}
-                completedStopIds={completedStopIds}
-                fitTrigger={fitTrigger}
-                onSelectStopFromMap={handleSelectStopFromMap}
-                onHoverStop={setHoveredStopId}
-                isVisible={activeTab === 'itinerary' && showMobileMap}
-                compactMobile={mobileView === 'split'}
-              />
-            </section>
+        <aside
+          className={`order-2 flex min-h-0 flex-col bg-transparent lg:order-1 lg:flex lg:w-[48%] lg:flex-none lg:border-r lg:border-[var(--wada-border-strong)] xl:w-[45%] ${
+            showMobileTimeline ? 'flex flex-1' : 'hidden'
+          }`}
+        >
+          <TimelinePanel
+            visibleDays={visibleDays}
+            selectedDayId={effectiveSelectedDayId}
+            selectedStopId={selectedStopId}
+            hoveredStopId={hoveredStopId}
+            selectionSource={selectionSource}
+            pinNumberMap={pinNumberMap}
+            pinColorMap={pinColorMap}
+            dayColorMap={dayColorMap}
+            activePalette={activePalette}
+            scrollBridge={scrollBridge}
+            onSelectStop={handleSelectStopFromTimeline}
+            onLocateStopOnMap={handleLocateStopOnMap}
+            onHoverStop={setHoveredStopId}
+            onFocusDayOnMap={handleSelectDay}
+          />
+        </aside>
+      </div>
 
-            {/* Timeline Pane: Translucent over ink-mixing canvas so swirling pigments glow around washi cards */}
-            <aside
-              className={`order-2 flex min-h-0 flex-col bg-transparent lg:order-1 lg:flex lg:w-[48%] lg:flex-none lg:border-r lg:border-[var(--wada-border-strong)] xl:w-[45%] ${
-                showMobileTimeline ? 'flex flex-1' : 'hidden'
-              }`}
-            >
-              <TimelinePanel
-                visibleDays={visibleDays}
-                selectedDayId={effectiveSelectedDayId}
-                selectedStopId={selectedStopId}
-                selectedFlightId={selectedFlightId}
-                hoveredStopId={hoveredStopId}
-                selectionSource={selectionSource}
-                pinNumberMap={pinNumberMap}
-                pinColorMap={pinColorMap}
-                dayColorMap={dayColorMap}
-                completedStopIds={completedStopIds}
-                activePalette={activePalette}
-                scrollBridge={scrollBridge}
-                onSelectStop={handleSelectStopFromTimeline}
-                onSelectFlight={handleSelectFlightFromTimeline}
-                onLocateStopOnMap={handleLocateStopOnMap}
-                onHoverStop={setHoveredStopId}
-                onToggleComplete={handleToggleComplete}
-                onFocusDayOnMap={handleSelectDay}
-              />
-            </aside>
-          </div>
-        </>
-      )}
-
-      {/* Thumb-friendly Bottom Navigation Bar for Mobile Portrait (< lg) */}
       <MobileBottomNav
-        activeTab={activeTab}
         mobileView={mobileView}
-        onSelectMode={handleMobileNavSelect}
+        onSelectView={handleMobileViewSelect}
         activePalette={activePalette}
       />
     </div>

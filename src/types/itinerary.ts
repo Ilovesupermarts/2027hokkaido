@@ -13,6 +13,7 @@ export interface TransitLeg {
   mode: TransitMode;
   duration: string;
   label: string;
+  distanceKm?: number;
   notes?: string;
 }
 
@@ -23,6 +24,7 @@ export interface ItineraryStop {
   duration: string;
   showTime?: boolean;
   title: string;
+  location?: string;
   japaneseName: string;
   category: StopCategory;
   neighborhood: string;
