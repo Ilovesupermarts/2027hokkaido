@@ -1,5 +1,12 @@
-import { CheckCircle2, Loader2, MapPin, Search, X } from 'lucide-react'
+import { CheckCircle2, Link2, Loader2, MapPin, Search, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  googlePlaceDetails,
+  googlePlacesAutocomplete,
+  hasGoogleMapsApiKey,
+  parseGoogleMapsUrlOrCoords,
+  subscribeGoogleMapsKeyChange,
+} from '../../utils/googleMaps'
 import {
   CURATED_CITIES,
   findCuratedCityByName,
@@ -15,10 +22,12 @@ export interface LocationSuggestion {
   lat: number
   lng: number
   category: string
+  /** Optional Google Maps placeId for Place Details coordinate resolution on click */
+  googlePlaceId?: string
   /** Optional ArcGIS magicKey for deferred coordinate resolution on click */
   magicKey?: string
   rawArcGisText?: string
-  source?: 'curated' | 'arcgis' | 'photon'
+  source?: 'curated' | 'google' | 'arcgis' | 'photon' | 'pasted'
 }
 
 interface LocationAutocompleteProps {
@@ -204,6 +213,7 @@ const CURATED_LOCATIONS: LocationSuggestion[] = [
   { id: 'loc-hakodate-mkt', name: 'Hakodate Morning Market', jpName: '函館朝市', subtitle: 'Wakamatsucho, Hakodate, Hokkaido', fullLabel: 'Hakodate Morning Market, Hakodate, Hokkaido', lat: 41.7717, lng: 140.7254, category: 'Market', source: 'curated' },
   { id: 'loc-kanemori', name: 'Kanemori Red Brick Warehouse', jpName: '金森赤レンガ倉庫', subtitle: 'Suehirocho, Hakodate, Hokkaido', fullLabel: 'Kanemori Red Brick Warehouse, Hakodate, Hokkaido', lat: 41.7662, lng: 140.7171, category: 'Landmark', source: 'curated' },
   { id: 'loc-lavista-hkd', name: 'La Vista Hakodate Bay', jpName: 'ラビスタ函館ベイ', subtitle: 'Toyokawacho, Hakodate, Hokkaido', fullLabel: 'La Vista Hakodate Bay, Hakodate, Hokkaido', lat: 41.7676, lng: 140.7198, category: 'Hotel', source: 'curated' },
+  { id: 'loc-lucky-pierrot-nanae', name: 'Lucky Pierrot Nanae Tōgeshita General Head Shop', jpName: 'ラッキーピエロ 峠下総本店', subtitle: 'Togeshita, Nanae, Hokkaido, Japan', fullLabel: 'Lucky Pierrot Nanae Tōgeshita General Head Shop, Nanae, Hokkaido', lat: 41.9195, lng: 140.6632, category: 'Dining', source: 'curated' },
   { id: 'loc-lucky-pierrot', name: 'Lucky Pierrot Marina Suehiro', jpName: 'ラッキーピエロ マリーナ末広店', subtitle: 'Suehirocho, Hakodate, Hokkaido', fullLabel: 'Lucky Pierrot Marina Suehiro, Hakodate, Hokkaido', lat: 41.7655, lng: 140.7166, category: 'Dining', source: 'curated' },
   { id: 'loc-hasegawa', name: 'Hasegawa Store Bay Area', jpName: 'ハセガワストア ベイエリア店', subtitle: 'Suehirocho, Hakodate, Hokkaido', fullLabel: 'Hasegawa Store Bay Area, Hakodate, Hokkaido', lat: 41.7656, lng: 140.7149, category: 'Dining', source: 'curated' },
   { id: 'loc-shin-aomori', name: 'Shin-Aomori Station', jpName: '新青森駅', subtitle: 'Ishie, Aomori, Japan', fullLabel: 'Shin-Aomori Station, Aomori', lat: 40.8275, lng: 140.6934, category: 'Station', source: 'curated' },
@@ -444,11 +454,35 @@ async function searchPlacesLive(
   query: string,
   biasCoords: { lat: number; lng: number } | null,
   countryCode: string | null,
+  useGoogle: boolean,
   signal: AbortSignal,
 ): Promise<LocationSuggestion[]> {
-  const cacheKey = `${query.toLowerCase()}|${countryCode ?? 'any'}|${biasCoords ? `${biasCoords.lat.toFixed(1)},${biasCoords.lng.toFixed(1)}` : 'global'}`
+  const cacheKey = `${useGoogle ? 'g|' : ''}${query.toLowerCase()}|${countryCode ?? 'any'}|${biasCoords ? `${biasCoords.lat.toFixed(1)},${biasCoords.lng.toFixed(1)}` : 'global'}`
   const cached = searchCache.get(cacheKey)
   if (cached) return cached
+
+  if (useGoogle) {
+    const preds = await googlePlacesAutocomplete(query, {
+      biasCoords,
+      signal,
+    })
+    if (preds && preds.length > 0) {
+      const mapped: LocationSuggestion[] = preds.map((p) => ({
+        id: `gplace-${p.placeId}`,
+        name: p.mainText,
+        subtitle: p.secondaryText,
+        fullLabel: p.fullText,
+        lat: 0,
+        lng: 0,
+        category: 'Google Maps',
+        googlePlaceId: p.placeId,
+        source: 'google',
+      }))
+      searchCache.set(cacheKey, mapped)
+      return mapped
+    }
+    if (signal.aborted) return []
+  }
 
   const stripped = stripPlacePrefix(query)
 
@@ -555,11 +589,12 @@ export function LocationAutocomplete({
   biasCity,
   onChangeText,
   onSelectLocation,
-  placeholder = 'Search a place, station, road station, or address...',
+  placeholder = 'Search place, paste Google Maps link, or lat, lng...',
 }: LocationAutocompleteProps) {
   const [open, setOpen] = useState(false)
   const [resolving, setResolving] = useState(false)
   const [highlightedIdx, setHighlightedIdx] = useState(0)
+  const [googleActive, setGoogleActive] = useState(() => hasGoogleMapsApiKey())
   const [remoteState, setRemoteState] = useState<{
     query: string
     items: LocationSuggestion[]
@@ -567,9 +602,21 @@ export function LocationAutocomplete({
   }>({ query: '', items: [], loading: false })
   const containerRef = useRef<HTMLDivElement>(null)
 
+  useEffect(() => {
+    return subscribeGoogleMapsKeyChange(() => {
+      setGoogleActive(hasGoogleMapsApiKey())
+    })
+  }, [])
+
   const trimmed = value.trim()
+  const parsedPaste = useMemo(
+    () => parseGoogleMapsUrlOrCoords(trimmed),
+    [trimmed],
+  )
+  const isPastedInput = parsedPaste !== null
   const shouldFetchRemote =
-    trimmed.length >= 2 || (trimmed.length >= 1 && HAS_CJK_RE.test(trimmed))
+    !isPastedInput &&
+    (trimmed.length >= 2 || (trimmed.length >= 1 && HAS_CJK_RE.test(trimmed)))
 
   const biasCityObj = useMemo(
     () => (biasCity ? findCuratedCityByName(biasCity) : null),
@@ -583,13 +630,13 @@ export function LocationAutocomplete({
     if (biasCityObj?.country) {
       return COUNTRY_TO_ISO3[biasCityObj.country.toLowerCase()] ?? null
     }
-    // Default to Japan bias for this Hokkaido/Japan trip when city is unknown or JP
     return 'JPN'
   }, [biasCityObj])
 
   const biasLower = (biasCity ?? '').trim().toLowerCase()
 
   const localMatches = useMemo(() => {
+    if (isPastedInput) return []
     const qNorm = normalizeText(trimmed)
     const stripped = stripPlacePrefix(trimmed)
     const coreNorm = stripped ? normalizeText(stripped) : qNorm
@@ -627,16 +674,48 @@ export function LocationAutocomplete({
           scorePlace(b, trimmed, biasLower) - scorePlace(a, trimmed, biasLower),
       )
       .slice(0, 6)
-  }, [trimmed, biasLower])
+  }, [trimmed, biasLower, isPastedInput])
 
   const suggestions = useMemo(() => {
+    if (
+      parsedPaste?.kind === 'resolved' &&
+      parsedPaste.lat !== undefined &&
+      parsedPaste.lng !== undefined
+    ) {
+      const label =
+        parsedPaste.name ||
+        `${parsedPaste.lat.toFixed(4)}, ${parsedPaste.lng.toFixed(4)}`
+      return [
+        {
+          id: `pasted-${parsedPaste.lat}-${parsedPaste.lng}`,
+          name: label,
+          subtitle: `Pinned from Google Maps (${parsedPaste.lat.toFixed(4)}, ${parsedPaste.lng.toFixed(4)})`,
+          fullLabel: label,
+          lat: parsedPaste.lat,
+          lng: parsedPaste.lng,
+          category: 'Map Pin',
+          source: 'pasted' as const,
+        },
+      ]
+    }
+    if (parsedPaste?.kind === 'short-link') return []
+
     const remoteItems = remoteState.query === trimmed ? remoteState.items : []
+
+    // When Google Maps API returned live suggestions, preserve Google's native relevance order directly!
+    if (
+      googleActive &&
+      remoteItems.length > 0 &&
+      remoteItems[0]?.source === 'google'
+    ) {
+      return remoteItems.slice(0, 8)
+    }
+
     const distinctive = extractDistinctiveTokens(trimmed)
     const isCjk = HAS_CJK_RE.test(trimmed)
     const seen = new Set<string>()
     const merged: LocationSuggestion[] = []
     for (const item of [...localMatches, ...remoteItems]) {
-      // Skip remote results that miss all distinctive query tokens (e.g. "Airport Hotel" for "Changi Airport")
       if (!isCjk && distinctive.length > 0 && item.source !== 'curated') {
         const hay = normalizeText(`${item.name} ${item.subtitle}`)
         if (!distinctive.some((tok) => hay.includes(tok))) continue
@@ -658,7 +737,7 @@ export function LocationAutocomplete({
           scorePlace(b, trimmed, biasLower) - scorePlace(a, trimmed, biasLower),
       )
       .slice(0, 8)
-  }, [localMatches, remoteState, trimmed, biasLower])
+  }, [localMatches, remoteState, trimmed, biasLower, googleActive, parsedPaste])
 
   const loading =
     resolving ||
@@ -693,7 +772,13 @@ export function LocationAutocomplete({
         items: prev.query === trimmed ? prev.items : [],
         loading: true,
       }))
-      void searchPlacesLive(trimmed, biasCoords, countryCode, controller.signal)
+      void searchPlacesLive(
+        trimmed,
+        biasCoords,
+        countryCode,
+        googleActive,
+        controller.signal,
+      )
         .then((items) => {
           if (!controller.signal.aborted) {
             setRemoteState({ query: trimmed, items, loading: false })
@@ -711,12 +796,36 @@ export function LocationAutocomplete({
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [open, trimmed, biasCoords, countryCode, shouldFetchRemote])
+  }, [open, trimmed, biasCoords, countryCode, googleActive, shouldFetchRemote])
 
   const commitPlace = (place: LocationSuggestion) => {
     setOpen(false)
+    if (place.googlePlaceId) {
+      onChangeText(place.fullLabel)
+      setResolving(true)
+      void googlePlaceDetails(place.googlePlaceId)
+        .then((details) => {
+          if (details) {
+            onSelectLocation({
+              ...place,
+              name: details.name,
+              subtitle: details.formattedAddress || place.subtitle,
+              fullLabel: details.formattedAddress
+                ? `${details.name}, ${details.formattedAddress}`
+                : place.fullLabel,
+              lat: details.lat,
+              lng: details.lng,
+              category: details.category,
+              googlePlaceId: undefined,
+            })
+          }
+        })
+        .finally(() => {
+          setResolving(false)
+        })
+      return
+    }
     if (place.magicKey) {
-      // Immediately show selected name, then resolve exact coordinates via ArcGIS magicKey
       onChangeText(place.fullLabel)
       setResolving(true)
       void resolveArcGisMagicKey(place)
@@ -798,62 +907,96 @@ export function LocationAutocomplete({
       </div>
 
       {open && (
-        <div className="absolute right-0 left-0 z-50 mt-1.5 max-h-60 overflow-y-auto rounded-xl border border-[#DCE2EC] bg-white p-1 shadow-2xl">
-          {suggestions.length === 0 ? (
+        <div className="absolute right-0 left-0 z-50 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-[#DCE2EC] bg-white p-1 shadow-2xl">
+          {parsedPaste?.kind === 'short-link' ? (
+            <div className="space-y-1 px-3 py-2.5 text-xs text-[#475569]">
+              <div className="font-semibold text-[#111827]">
+                Google Maps short link detected
+              </div>
+              <p className="leading-relaxed text-[#64748B]">
+                Open the link in Chrome and copy the full{' '}
+                <code className="rounded bg-slate-100 px-1 py-0.5 font-mono-code text-[10px]">
+                  google.com/maps/...
+                </code>{' '}
+                URL, or paste coordinates like{' '}
+                <code className="rounded bg-slate-100 px-1 py-0.5 font-mono-code text-[10px]">
+                  41.9195, 140.6632
+                </code>
+                .
+              </p>
+            </div>
+          ) : suggestions.length === 0 ? (
             <div className="px-3 py-2.5 text-xs text-[#64748B]">
               {loading
-                ? 'Searching locations...'
-                : 'Type a place name, city, road station, or Japanese name.'}
+                ? googleActive
+                  ? 'Searching Google Maps...'
+                  : 'Searching locations...'
+                : 'Type any place name, or paste a Google Maps URL / coordinates.'}
             </div>
           ) : (
-            <ul role="listbox" className="space-y-0.5">
-              {suggestions.map((place, idx) => {
-                const isActive = idx === highlightedIdx
-                return (
-                  <li key={place.id} role="option" aria-selected={isActive}>
-                    <button
-                      type="button"
-                      onMouseDown={(e) => {
-                        e.preventDefault()
-                        commitPlace(place)
-                      }}
-                      onClick={() => commitPlace(place)}
-                      className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors ${
-                        isActive
-                          ? 'bg-[#1B365D]/8 text-[#1B365D]'
-                          : 'text-[#111827] hover:bg-[#F8FAFC]'
-                      }`}
-                    >
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1B365D]/8 text-[#1B365D]">
-                          <MapPin className="h-3.5 w-3.5" />
-                        </div>
-                        <div className="min-w-0">
-                          <div className="truncate text-xs font-bold text-[#111827]">
-                            {place.name}
+            <>
+              {googleActive && suggestions[0]?.source === 'google' && (
+                <div className="flex items-center justify-between px-2.5 pt-1 pb-1.5 text-[10px] font-semibold text-[#64748B]">
+                  <span>Powered by Google Maps</span>
+                </div>
+              )}
+              <ul role="listbox" className="space-y-0.5">
+                {suggestions.map((place, idx) => {
+                  const isActive = idx === highlightedIdx
+                  const isPasted = place.source === 'pasted'
+                  return (
+                    <li key={place.id} role="option" aria-selected={isActive}>
+                      <button
+                        type="button"
+                        onMouseDown={(e) => e.preventDefault()}
+                        onClick={() => commitPlace(place)}
+                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors ${
+                          isActive
+                            ? 'bg-[#1B365D]/8 text-[#1B365D]'
+                            : 'text-[#111827] hover:bg-[#F8FAFC]'
+                        }`}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <div
+                            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${
+                              isPasted
+                                ? 'bg-[#1E7A6E]/12 text-[#1E7A6E]'
+                                : 'bg-[#1B365D]/8 text-[#1B365D]'
+                            }`}
+                          >
+                            {isPasted ? (
+                              <Link2 className="h-3.5 w-3.5" />
+                            ) : (
+                              <MapPin className="h-3.5 w-3.5" />
+                            )}
                           </div>
-                          {(place.subtitle || place.jpName) && (
-                            <div className="truncate text-[11px] text-[#64748B]">
-                              {place.subtitle}
-                              {place.jpName && (
-                                <span className="font-jp ml-1 text-[10.5px] text-[#94A3B8]">
-                                  {place.subtitle ? '· ' : ''}
-                                  {place.jpName}
-                                </span>
-                              )}
+                          <div className="min-w-0">
+                            <div className="truncate text-xs font-bold text-[#111827]">
+                              {place.name}
                             </div>
-                          )}
+                            {(place.subtitle || place.jpName) && (
+                              <div className="truncate text-[11px] text-[#64748B]">
+                                {place.subtitle}
+                                {place.jpName && (
+                                  <span className="font-jp ml-1 text-[10.5px] text-[#94A3B8]">
+                                    {place.subtitle ? '· ' : ''}
+                                    {place.jpName}
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                          </div>
                         </div>
-                      </div>
 
-                      <span className="shrink-0 rounded-md bg-[#F1F5F9] px-1.5 py-0.5 text-[10px] font-semibold text-[#475569]">
-                        {place.category}
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
+                        <span className="shrink-0 rounded-md bg-[#F1F5F9] px-1.5 py-0.5 text-[10px] font-semibold text-[#475569]">
+                          {place.category}
+                        </span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </>
           )}
         </div>
       )}
