@@ -1,5 +1,6 @@
 import {
   Calendar,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -26,8 +27,10 @@ export function DaySelectorBar({
   dayColorMap,
 }: DaySelectorBarProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
+  const dropdownRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
 
   const totalStops = days.reduce((sum, d) => sum + d.stops.length, 0)
   const orderedIds = ['all', ...days.map((d) => d.id)]
@@ -36,11 +39,46 @@ export function DaySelectorBar({
     selectedDayId === 'all'
       ? activePalette.tokens.ink
       : (dayColorMap[selectedDayId] ?? activePalette.tokens.ink)
+  const selectedDay =
+    selectedDayId === 'all'
+      ? null
+      : (days.find((d) => d.id === selectedDayId) ?? null)
+
+  const activeLabel = selectedDay
+    ? `Day ${selectedDay.dayNumber} · ${selectedDay.shortDate} — ${selectedDay.region}`
+    : `All ${days.length} ${days.length === 1 ? 'Day' : 'Days'} (${totalStops} stops)`
 
   const handleStepDay = (delta: number) => {
     const nextIdx = (currentIdx + delta + orderedIds.length) % orderedIds.length
+    setMenuOpen(false)
     onSelectDay(orderedIds[nextIdx])
   }
+
+  const handleChooseDay = (dayId: string) => {
+    onSelectDay(dayId)
+    setMenuOpen(false)
+  }
+
+  useEffect(() => {
+    if (!menuOpen) return
+    const onPointerDown = (e: PointerEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
+      ) {
+        setMenuOpen(false)
+      }
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('keydown', onKeyDown)
+    }
+  }, [menuOpen])
 
   const updateScrollArrows = useCallback(() => {
     const el = scrollRef.current
@@ -62,8 +100,8 @@ export function DaySelectorBar({
   }
 
   return (
-    <div className="washi-bar relative z-20 shrink-0 border-b">
-      {/* Mobile Portrait Day Controls (< lg): Full-width Prev/Dropdown/Next */}
+    <div className="washi-bar relative z-30 shrink-0 border-b">
+      {/* Mobile Portrait Day Controls (< lg): Full-width Prev / Custom Themed Dropdown / Next */}
       <div className="px-3 py-2 lg:hidden">
         <div className="flex items-center gap-1.5">
           <button
@@ -76,30 +114,170 @@ export function DaySelectorBar({
             <ChevronLeft className="h-4 w-4" />
           </button>
 
-          <div className="relative min-w-0 flex-1">
-            <select
+          <div ref={dropdownRef} className="relative min-w-0 flex-1">
+            <button
               id="mobile-day-select"
+              type="button"
               aria-label="Select itinerary day"
-              value={selectedDayId}
-              onChange={(e) => onSelectDay(e.target.value)}
-              className="h-9 w-full appearance-none truncate rounded-xl border border-transparent pr-8 pl-3 text-xs font-bold text-white shadow-sm transition-colors focus:outline-none"
+              aria-haspopup="listbox"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
+              className="flex h-9 w-full items-center justify-between gap-2 rounded-xl border border-transparent px-3 text-left text-xs font-bold text-white shadow-sm transition-colors focus:outline-none active:scale-[0.99]"
               style={{ backgroundColor: activeColor }}
             >
-              <option value="all" className="bg-white text-[#12354E]">
-                All {days.length} {days.length === 1 ? 'Day' : 'Days'} (
-                {totalStops} stops)
-              </option>
-              {days.map((day) => (
-                <option
-                  key={day.id}
-                  value={day.id}
-                  className="bg-white text-[#12354E]"
-                >
-                  Day {day.dayNumber} · {day.shortDate} — {day.region}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute top-1/2 right-2.5 h-4 w-4 -translate-y-1/2 text-white/90" />
+              <span className="min-w-0 truncate">{activeLabel}</span>
+              <ChevronDown
+                className={`h-4 w-4 shrink-0 text-white/90 transition-transform duration-150 ${
+                  menuOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {menuOpen && (
+              <div
+                role="listbox"
+                aria-label="Itinerary days"
+                className="absolute inset-x-0 top-[calc(100%+6px)] z-50 overflow-hidden rounded-2xl border border-[var(--wada-border-strong)] bg-[var(--wada-paper)]/98 shadow-2xl backdrop-blur-xl"
+              >
+                {/* Haishoku seasonal accent strip */}
+                <div className="flex h-[3px] w-full" aria-hidden="true">
+                  {activePalette.swatches.map((sw) => (
+                    <div
+                      key={sw.hex}
+                      style={{
+                        width: `${sw.proportion}%`,
+                        backgroundColor: sw.hex,
+                      }}
+                    />
+                  ))}
+                </div>
+
+                <div className="thin-scrollbar max-h-[min(68dvh,460px)] space-y-1 overflow-y-auto p-1.5">
+                  <button
+                    type="button"
+                    role="option"
+                    aria-selected={selectedDayId === 'all'}
+                    onClick={() => handleChooseDay('all')}
+                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors ${
+                      selectedDayId === 'all'
+                        ? 'text-white shadow-xs'
+                        : 'text-[var(--wada-ink)] hover:bg-black/5'
+                    }`}
+                    style={
+                      selectedDayId === 'all'
+                        ? { backgroundColor: activePalette.tokens.ink }
+                        : undefined
+                    }
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Calendar
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          selectedDayId === 'all'
+                            ? 'text-white/90'
+                            : 'text-[var(--wada-ink-muted)]'
+                        }`}
+                      />
+                      <span className="truncate text-xs font-bold">
+                        All {days.length} {days.length === 1 ? 'Day' : 'Days'}
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <span
+                        className={`rounded-full px-1.5 py-0.5 font-mono-code text-[10px] font-semibold ${
+                          selectedDayId === 'all'
+                            ? 'bg-white/20 text-white'
+                            : 'bg-black/6 text-[var(--wada-ink-muted)]'
+                        }`}
+                      >
+                        {totalStops} stops
+                      </span>
+                      {selectedDayId === 'all' && (
+                        <Check className="h-3.5 w-3.5 text-white" />
+                      )}
+                    </div>
+                  </button>
+
+                  <div
+                    className="my-1 border-t border-[var(--wada-border)]"
+                    aria-hidden="true"
+                  />
+
+                  {days.map((day) => {
+                    const isSelected = selectedDayId === day.id
+                    const dayColor = dayColorMap[day.id] ?? day.accentColor
+                    return (
+                      <button
+                        key={day.id}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onClick={() => handleChooseDay(day.id)}
+                        className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors ${
+                          isSelected
+                            ? 'text-white shadow-xs'
+                            : 'text-[var(--wada-ink)] hover:bg-black/5'
+                        }`}
+                        style={
+                          isSelected ? { backgroundColor: dayColor } : undefined
+                        }
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white/50"
+                            style={{
+                              backgroundColor: isSelected
+                                ? '#FFFDF9'
+                                : dayColor,
+                            }}
+                            aria-hidden="true"
+                          />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs font-bold">
+                                Day {day.dayNumber}
+                              </span>
+                              <span
+                                className={`font-mono-code text-[10px] ${
+                                  isSelected
+                                    ? 'text-white/85'
+                                    : 'text-[var(--wada-ink-muted)]'
+                                }`}
+                              >
+                                {day.shortDate}
+                              </span>
+                            </div>
+                            <div
+                              className={`truncate text-[11px] font-medium ${
+                                isSelected
+                                  ? 'text-white/90'
+                                  : 'text-[var(--wada-ink-soft)]'
+                              }`}
+                            >
+                              {day.region}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <span
+                            className={`rounded-full px-1.5 py-0.5 font-mono-code text-[10px] font-semibold ${
+                              isSelected
+                                ? 'bg-white/20 text-white'
+                                : 'bg-black/6 text-[var(--wada-ink-muted)]'
+                            }`}
+                          >
+                            {day.stops.length}
+                          </span>
+                          {isSelected && (
+                            <Check className="h-3.5 w-3.5 text-white" />
+                          )}
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           <button
