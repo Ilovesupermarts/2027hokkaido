@@ -44,6 +44,7 @@ export function App() {
   )
   const [mobileView, setMobileView] = useState<MobileViewMode>('split')
   const [fitTrigger, setFitTrigger] = useState(0)
+  const [locateTrigger, setLocateTrigger] = useState(0)
 
   useEffect(() => {
     document.title = `${bundle.tripMetadata.title} — Travel Itinerary & Map`
@@ -125,6 +126,7 @@ export function App() {
     setSelectionSource('timeline')
     setSelectedStopId(stop.id)
     setMobileView('map')
+    setLocateTrigger((n) => n + 1)
   }, [])
 
   const handleSelectStopFromMap = useCallback((stop: ItineraryStop) => {
@@ -188,6 +190,7 @@ export function App() {
             dayColorMap={dayColorMap}
             activePalette={activePalette}
             fitTrigger={fitTrigger}
+            locateTrigger={locateTrigger}
             onSelectStopFromMap={handleSelectStopFromMap}
             onHoverStop={setHoveredStopId}
             isVisible={showMobileMap}

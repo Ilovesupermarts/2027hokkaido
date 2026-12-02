@@ -61,6 +61,7 @@ interface ItineraryMapProps {
   dayColorMap: Record<string, string>
   activePalette: SeasonalPalette
   fitTrigger: number
+  locateTrigger?: number
   onSelectStopFromMap: (stop: ItineraryStop) => void
   onHoverStop: (stopId: string | null) => void
   isVisible: boolean
@@ -129,6 +130,7 @@ export function ItineraryMap({
   dayColorMap,
   activePalette,
   fitTrigger,
+  locateTrigger = 0,
   onSelectStopFromMap,
   onHoverStop,
   isVisible,
@@ -140,6 +142,9 @@ export function ItineraryMap({
   const routeLayerRef = useRef<L.LayerGroup | null>(null)
   const markerLayerRef = useRef<L.LayerGroup | null>(null)
   const markersByIdRef = useRef<Record<string, L.Marker>>({})
+  const wasVisibleRef = useRef<boolean>(isVisible)
+  const prevCompactMobileRef = useRef<boolean>(compactMobile)
+  const pendingFitRef = useRef<boolean>(false)
 
   const [tileStyle, setTileStyle] = useState<TileStyleId>('esri-street')
   const [showRoutes, setShowRoutes] = useState(true)
@@ -198,7 +203,9 @@ export function ItineraryMap({
     mapRef.current = map
 
     const resizeObserver = new ResizeObserver(() => {
-      map.invalidateSize()
+      const el = containerRef.current
+      if (!el || el.clientWidth <= 0 || el.clientHeight <= 0) return
+      map.invalidateSize({ animate: false })
     })
     resizeObserver.observe(containerRef.current)
 
@@ -215,11 +222,26 @@ export function ItineraryMap({
 
   // Invalidate size whenever mobile tab toggles map into view or changes split height
   useEffect(() => {
-    if (!isVisible || !mapRef.current) return
+    const map = mapRef.current
+    const el = containerRef.current
+    if (!isVisible || !map || !el) return
+    if (el.clientWidth > 0 && el.clientHeight > 0) {
+      map.invalidateSize({ animate: false })
+    }
+    const rafId = window.requestAnimationFrame(() => {
+      if (el.clientWidth > 0 && el.clientHeight > 0) {
+        map.invalidateSize({ animate: false })
+      }
+    })
     const timer = window.setTimeout(() => {
-      mapRef.current?.invalidateSize()
+      if (el.clientWidth > 0 && el.clientHeight > 0) {
+        map.invalidateSize({ animate: false })
+      }
     }, 80)
-    return () => window.clearTimeout(timer)
+    return () => {
+      window.cancelAnimationFrame(rafId)
+      window.clearTimeout(timer)
+    }
   }, [isVisible, compactMobile])
 
   // Switch tile style
@@ -242,16 +264,35 @@ export function ItineraryMap({
   const fitToVisibleStops = useCallback(
     (animate = true) => {
       const map = mapRef.current
-      if (!map) return
+      const el = containerRef.current
+      if (!map || !el) return
 
-      const pts: [number, number][] = flatVisibleStops.map(
-        ({ stop }) => [stop.lat, stop.lng] as [number, number],
-      )
+      const pts: [number, number][] = flatVisibleStops
+        .filter(
+          ({ stop }) =>
+            Number.isFinite(stop.lat) && Number.isFinite(stop.lng),
+        )
+        .map(({ stop }) => [stop.lat, stop.lng] as [number, number])
 
       if (pts.length === 0) return
 
+      if (el.clientWidth <= 0 || el.clientHeight <= 0) {
+        pendingFitRef.current = true
+        return
+      }
+
+      pendingFitRef.current = false
+      map.invalidateSize({ animate: false })
+
+      const center = map.getCenter()
+      const canAnimate =
+        animate &&
+        Number.isFinite(map.getZoom()) &&
+        Number.isFinite(center.lat) &&
+        Number.isFinite(center.lng)
+
       if (pts.length === 1) {
-        map.setView(pts[0], 14, { animate })
+        map.setView(pts[0], 14, { animate: canAnimate })
         return
       }
 
@@ -260,7 +301,7 @@ export function ItineraryMap({
         paddingTopLeft: [48, 68],
         paddingBottomRight: [48, 86],
         maxZoom: 14,
-        animate,
+        animate: canAnimate,
       })
     },
     [flatVisibleStops],
@@ -582,24 +623,98 @@ export function ItineraryMap({
     fitToVisibleStops(true)
   }, [selectedDayId, fitTrigger, fitToVisibleStops])
 
-  // Fly to selected stop & open its popup
+  // Focus selected stop & open its popup safely (guards against Leaflet flyTo() NaN on 0x0 hidden containers)
   useEffect(() => {
     const map = mapRef.current
-    if (!map || !selectedStopId) return
-    const entry = flatVisibleStops.find((e) => e.stop.id === selectedStopId)
-    if (!entry) return
+    const el = containerRef.current
+    const wasVisible = wasVisibleRef.current
+    const compactChanged = prevCompactMobileRef.current !== compactMobile
+    wasVisibleRef.current = isVisible
+    prevCompactMobileRef.current = compactMobile
 
-    const targetZoom = Math.max(map.getZoom(), selectedDayId === 'all' ? 12 : 14)
-    map.flyTo([entry.stop.lat, entry.stop.lng], targetZoom, {
-      duration: 0.65,
-      easeLinearity: 0.25,
-    })
+    if (!map || !el || !isVisible) return
 
-    const marker = markersByIdRef.current[selectedStopId]
-    if (marker && !marker.isPopupOpen()) {
-      marker.openPopup()
+    // If map just became visible with no selected stop and a fit was deferred, apply it now
+    if (!selectedStopId) {
+      if (!wasVisible && pendingFitRef.current) {
+        const rafId = window.requestAnimationFrame(() => {
+          fitToVisibleStops(false)
+        })
+        return () => window.cancelAnimationFrame(rafId)
+      }
+      return
     }
-  }, [selectedStopId, flatVisibleStops, selectedDayId])
+
+    const entry = flatVisibleStops.find((e) => e.stop.id === selectedStopId)
+    if (
+      !entry ||
+      !Number.isFinite(entry.stop.lat) ||
+      !Number.isFinite(entry.stop.lng)
+    ) {
+      return
+    }
+
+    pendingFitRef.current = false
+    const targetLatLng: [number, number] = [entry.stop.lat, entry.stop.lng]
+    const minZoom = selectedDayId === 'all' ? 12 : 14
+
+    const applyInstantFocus = () => {
+      if (el.clientWidth <= 0 || el.clientHeight <= 0) return
+      map.invalidateSize({ animate: false })
+      const curZoom = Number.isFinite(map.getZoom()) ? map.getZoom() : minZoom
+      const targetZoom = Math.min(18, Math.max(curZoom, minZoom))
+      map.setView(targetLatLng, targetZoom, { animate: false })
+      const marker = markersByIdRef.current[selectedStopId]
+      if (marker && !marker.isPopupOpen()) {
+        marker.openPopup()
+      }
+    }
+
+    if (el.clientWidth > 0 && el.clientHeight > 0) {
+      map.invalidateSize({ animate: false })
+    }
+
+    const size = map.getSize()
+    const curCenter = map.getCenter()
+    const curZoom = map.getZoom()
+    const hasValidView =
+      size.x > 0 &&
+      size.y > 0 &&
+      Number.isFinite(curZoom) &&
+      Number.isFinite(curCenter.lat) &&
+      Number.isFinite(curCenter.lng)
+
+    if (wasVisible && !compactChanged && hasValidView) {
+      const targetZoom = Math.min(18, Math.max(curZoom, minZoom))
+      map.flyTo(targetLatLng, targetZoom, {
+        duration: 0.65,
+        easeLinearity: 0.25,
+      })
+      const marker = markersByIdRef.current[selectedStopId]
+      if (marker && !marker.isPopupOpen()) {
+        marker.openPopup()
+      }
+      return
+    }
+
+    // Coming from hidden Timeline view or Split -> Map height resize:
+    // use instant setView (never flyTo on a 0x0 or resizing container) and re-sync after layout settles
+    applyInstantFocus()
+    const rafId = window.requestAnimationFrame(applyInstantFocus)
+    const timer = window.setTimeout(applyInstantFocus, 90)
+    return () => {
+      window.cancelAnimationFrame(rafId)
+      window.clearTimeout(timer)
+    }
+  }, [
+    selectedStopId,
+    locateTrigger,
+    flatVisibleStops,
+    selectedDayId,
+    isVisible,
+    compactMobile,
+    fitToVisibleStops,
+  ])
 
   const handleStep = (delta: number) => {
     if (flatVisibleStops.length === 0) return
