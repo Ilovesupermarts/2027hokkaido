@@ -423,16 +423,22 @@ export function TimelinePanel({
                               </span>
 
                               <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
-                                <span className="inline-flex items-center gap-1 font-mono-code text-xs font-semibold text-[var(--wada-ink)]">
-                                  <Clock className="h-3 w-3 text-[var(--wada-ink-muted)]" />
-                                  {stop.time}
-                                </span>
-                                <span className="text-xs text-[var(--wada-border-strong)]">
-                                  ·
-                                </span>
-                                <span className="text-xs text-[var(--wada-ink-muted)]">
-                                  {stop.duration}
-                                </span>
+                                {stop.showTime && stop.time && (
+                                  <span className="inline-flex items-center gap-1 font-mono-code text-xs font-semibold text-[var(--wada-ink)]">
+                                    <Clock className="h-3 w-3 text-[var(--wada-ink-muted)]" />
+                                    {stop.time}
+                                  </span>
+                                )}
+                                {stop.showTime && stop.time && stop.duration && (
+                                  <span className="text-xs text-[var(--wada-border-strong)]">
+                                    ·
+                                  </span>
+                                )}
+                                {stop.showTime && stop.duration && (
+                                  <span className="text-xs text-[var(--wada-ink-muted)]">
+                                    {stop.duration}
+                                  </span>
+                                )}
                                 <span
                                   className="inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-bold"
                                   style={{
