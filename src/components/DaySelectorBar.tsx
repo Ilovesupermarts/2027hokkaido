@@ -5,6 +5,7 @@ import {
   ChevronRight,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import type { SeasonalPalette } from '../theme/haishokuTheme'
 import type { ItineraryDay } from '../types/itinerary'
 
 export type MobileViewMode = 'split' | 'timeline' | 'map'
@@ -16,6 +17,8 @@ interface DaySelectorBarProps {
   stopCountByDay: Record<string, number>
   totalMatchingStops: number
   isFiltering: boolean
+  activePalette: SeasonalPalette
+  dayColorMap: Record<string, string>
 }
 
 export function DaySelectorBar({
@@ -25,6 +28,8 @@ export function DaySelectorBar({
   stopCountByDay,
   totalMatchingStops,
   isFiltering,
+  activePalette,
+  dayColorMap,
 }: DaySelectorBarProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
@@ -32,6 +37,10 @@ export function DaySelectorBar({
 
   const orderedIds = ['all', ...days.map((d) => d.id)]
   const currentIdx = Math.max(0, orderedIds.indexOf(selectedDayId))
+  const activeColor =
+    selectedDayId === 'all'
+      ? activePalette.tokens.ink
+      : (dayColorMap[selectedDayId] ?? activePalette.tokens.ink)
 
   const handleStepDay = (delta: number) => {
     const nextIdx = (currentIdx + delta + orderedIds.length) % orderedIds.length
@@ -58,7 +67,7 @@ export function DaySelectorBar({
   }
 
   return (
-    <div className="shrink-0 border-b border-[#E5E9F0] bg-white">
+    <div className="washi-bar shrink-0 border-b">
       {/* Mobile Portrait Day Controls (< lg): Full-width Prev/Dropdown/Next + One-tap All & D1..D8 */}
       <div className="space-y-1.5 px-3 py-2 lg:hidden">
         <div className="flex items-center gap-1.5">
@@ -66,7 +75,7 @@ export function DaySelectorBar({
             id="mobile-prev-day-btn"
             type="button"
             onClick={() => handleStepDay(-1)}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E5E9F0] bg-[#F8FAFC] text-[#334155] active:bg-slate-100"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--wada-border)] bg-[var(--wada-surface)] text-[var(--wada-ink)] active:scale-95"
             aria-label="Previous day"
           >
             <ChevronLeft className="h-4 w-4" />
@@ -78,9 +87,10 @@ export function DaySelectorBar({
               aria-label="Select itinerary day"
               value={selectedDayId}
               onChange={(e) => onSelectDay(e.target.value)}
-              className="h-9 w-full appearance-none truncate rounded-xl border border-[#1B365D]/20 bg-[#1B365D] pr-8 pl-3 text-xs font-bold text-white shadow-2xs focus:border-[#1B365D] focus:outline-none"
+              className="h-9 w-full appearance-none truncate rounded-xl border border-transparent pr-8 pl-3 text-xs font-bold text-white shadow-sm transition-colors focus:outline-none"
+              style={{ backgroundColor: activeColor }}
             >
-              <option value="all" className="bg-white text-[#111827]">
+              <option value="all" className="bg-white text-[#12354E]">
                 All {days.length} {days.length === 1 ? 'Day' : 'Days'} (
                 {totalMatchingStops} stops)
               </option>
@@ -91,7 +101,7 @@ export function DaySelectorBar({
                   <option
                     key={day.id}
                     value={day.id}
-                    className="bg-white text-[#111827]"
+                    className="bg-white text-[#12354E]"
                   >
                     Day {day.dayNumber} · {day.shortDate} — {day.region}
                     {suffix}
@@ -106,7 +116,7 @@ export function DaySelectorBar({
             id="mobile-next-day-btn"
             type="button"
             onClick={() => handleStepDay(1)}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#E5E9F0] bg-[#F8FAFC] text-[#334155] active:bg-slate-100"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--wada-border)] bg-[var(--wada-surface)] text-[var(--wada-ink)] active:scale-95"
             aria-label="Next day"
           >
             <ChevronRight className="h-4 w-4" />
@@ -135,13 +145,18 @@ export function DaySelectorBar({
             role="tab"
             aria-selected={selectedDayId === 'all'}
             onClick={() => onSelectDay('all')}
-            className={`rounded-lg px-2 py-1.5 text-center text-[11px] font-bold transition-colors ${
+            className={`rounded-lg px-2 py-1.5 text-center text-[11px] font-bold transition-all ${
               days.length > 9 ? 'shrink-0' : ''
             } ${
               selectedDayId === 'all'
-                ? 'bg-[#1B365D] text-white shadow-2xs'
-                : 'bg-[#F1F5F9] text-[#475569] active:bg-slate-200'
+                ? 'text-white shadow-xs'
+                : 'border border-[var(--wada-border)] bg-[var(--wada-surface)] text-[var(--wada-ink-soft)]'
             }`}
+            style={
+              selectedDayId === 'all'
+                ? { backgroundColor: activePalette.tokens.ink }
+                : undefined
+            }
           >
             All
           </button>
@@ -149,6 +164,7 @@ export function DaySelectorBar({
             const isSelected = selectedDayId === day.id
             const count = stopCountByDay[day.id] ?? 0
             const dimmed = isFiltering && count === 0 && !isSelected
+            const dayColor = dayColorMap[day.id] ?? day.accentColor
             return (
               <button
                 key={day.id}
@@ -156,17 +172,22 @@ export function DaySelectorBar({
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => onSelectDay(day.id)}
-                className={`rounded-lg py-1.5 text-center text-[11px] font-bold transition-colors ${
+                className={`relative overflow-hidden rounded-lg py-1.5 text-center text-[11px] font-bold transition-all ${
                   isSelected
-                    ? 'text-white shadow-2xs'
+                    ? 'text-white shadow-xs'
                     : dimmed
-                      ? 'bg-slate-100/70 text-slate-400'
-                      : 'bg-[#F1F5F9] text-[#334155] active:bg-slate-200'
+                      ? 'bg-black/4 text-[var(--wada-ink-muted)] opacity-55'
+                      : 'border border-[var(--wada-border)] bg-[var(--wada-surface)] text-[var(--wada-ink)]'
                 }`}
-                style={
-                  isSelected ? { backgroundColor: day.accentColor } : undefined
-                }
+                style={isSelected ? { backgroundColor: dayColor } : undefined}
               >
+                {!isSelected && !dimmed && (
+                  <span
+                    className="absolute inset-x-0 bottom-0 h-[2.5px]"
+                    style={{ backgroundColor: dayColor }}
+                    aria-hidden="true"
+                  />
+                )}
                 D{day.dayNumber}
               </button>
             )
@@ -181,7 +202,7 @@ export function DaySelectorBar({
             <button
               type="button"
               onClick={() => scrollStrip(-1)}
-              className="absolute left-0 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE2EC] bg-white/95 text-[#1B365D] shadow-sm transition-colors hover:bg-slate-50"
+              className="absolute left-0 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--wada-border-strong)] bg-[var(--wada-paper)]/95 text-[var(--wada-ink)] shadow-sm transition-colors hover:bg-white"
               aria-label="Scroll days left"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -203,9 +224,14 @@ export function DaySelectorBar({
               onClick={() => onSelectDay('all')}
               className={`group flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-left transition-all ${
                 selectedDayId === 'all'
-                  ? 'border-[#1B365D] bg-[#1B365D] text-white shadow-xs'
-                  : 'border-[#E5E9F0] bg-[#F8FAFC] text-[#334155] hover:border-slate-300 hover:bg-white'
+                  ? 'border-transparent text-white shadow-sm'
+                  : 'border-[var(--wada-border)] bg-[var(--wada-surface)] text-[var(--wada-ink)] hover:border-[var(--wada-border-strong)] hover:bg-white/95'
               }`}
+              style={
+                selectedDayId === 'all'
+                  ? { backgroundColor: activePalette.tokens.ink }
+                  : undefined
+              }
             >
               <Calendar className="h-3.5 w-3.5 shrink-0 opacity-85" />
               <div className="flex items-baseline gap-1.5">
@@ -213,10 +239,10 @@ export function DaySelectorBar({
                   All {days.length} {days.length === 1 ? 'Day' : 'Days'}
                 </span>
                 <span
-                  className={`rounded-full px-1.5 py-0.2 font-mono-code text-[10px] font-medium ${
+                  className={`rounded-full px-1.5 py-0.2 font-mono-code text-[10px] font-semibold ${
                     selectedDayId === 'all'
                       ? 'bg-white/20 text-white'
-                      : 'bg-slate-200/80 text-slate-600'
+                      : 'bg-black/6 text-[var(--wada-ink-soft)]'
                   }`}
                 >
                   {totalMatchingStops}
@@ -225,7 +251,7 @@ export function DaySelectorBar({
             </button>
 
             <div
-              className="mx-0.5 h-5 w-px shrink-0 bg-[#E5E9F0]"
+              className="mx-0.5 h-5 w-px shrink-0 bg-[var(--wada-border-strong)]"
               aria-hidden="true"
             />
 
@@ -233,6 +259,7 @@ export function DaySelectorBar({
               const isSelected = selectedDayId === day.id
               const count = stopCountByDay[day.id] ?? 0
               const hasMatches = count > 0
+              const dayColor = dayColorMap[day.id] ?? day.accentColor
 
               return (
                 <button
@@ -242,18 +269,27 @@ export function DaySelectorBar({
                   aria-selected={isSelected}
                   type="button"
                   onClick={() => onSelectDay(day.id)}
-                  className={`flex shrink-0 items-center gap-2 rounded-xl border px-3 py-1.5 text-left transition-all ${
+                  className={`group relative flex shrink-0 items-center gap-2 overflow-hidden rounded-xl border px-3 py-1.5 text-left transition-all ${
                     isSelected
-                      ? 'border-[#1B365D] bg-[#1B365D] text-white shadow-xs'
+                      ? 'border-transparent text-white shadow-sm'
                       : hasMatches || !isFiltering
-                        ? 'border-[#E5E9F0] bg-white text-[#1E293B] hover:border-slate-300 hover:bg-[#F8FAFC]'
-                        : 'border-dashed border-slate-200 bg-slate-50/70 text-slate-400 hover:border-slate-300'
+                        ? 'border-[var(--wada-border)] bg-[var(--wada-surface)] text-[var(--wada-ink)] hover:-translate-y-0.5 hover:border-[var(--wada-border-strong)] hover:bg-white/95'
+                        : 'border-dashed border-[var(--wada-border)] bg-black/3 text-[var(--wada-ink-muted)] opacity-65'
                   }`}
+                  style={
+                    isSelected
+                      ? {
+                          backgroundColor: dayColor,
+                          boxShadow: `0 6px 16px -6px ${dayColor}80`,
+                        }
+                      : undefined
+                  }
                 >
+                  {/* Signature Haishoku micro pigment dot */}
                   <span
-                    className="h-2 w-2 shrink-0 rounded-full"
+                    className="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white/40 transition-transform group-hover:scale-110"
                     style={{
-                      backgroundColor: isSelected ? '#FFFFFF' : day.accentColor,
+                      backgroundColor: isSelected ? '#FFFDF9' : dayColor,
                       opacity:
                         !hasMatches && isFiltering && !isSelected ? 0.35 : 1,
                     }}
@@ -265,15 +301,19 @@ export function DaySelectorBar({
                       </span>
                       <span
                         className={`font-mono-code text-[10px] ${
-                          isSelected ? 'text-white/80' : 'text-[#64748B]'
+                          isSelected
+                            ? 'text-white/85'
+                            : 'text-[var(--wada-ink-muted)]'
                         }`}
                       >
                         {day.shortDate}
                       </span>
                     </div>
                     <div
-                      className={`max-w-[96px] truncate text-[10px] font-medium ${
-                        isSelected ? 'text-white/90' : 'text-[#64748B]'
+                      className={`max-w-[100px] truncate text-[10px] font-medium ${
+                        isSelected
+                          ? 'text-white/90'
+                          : 'text-[var(--wada-ink-muted)]'
                       }`}
                     >
                       {day.region}
@@ -283,10 +323,10 @@ export function DaySelectorBar({
                     <span
                       className={`ml-0.5 rounded-full px-1.5 py-0.5 font-mono-code text-[10px] font-semibold ${
                         isSelected
-                          ? 'bg-white/20 text-white'
+                          ? 'bg-white/22 text-white'
                           : hasMatches
-                            ? 'bg-[#1B365D]/10 text-[#1B365D]'
-                            : 'bg-slate-200/70 text-slate-400'
+                            ? 'bg-black/6 text-[var(--wada-ink)]'
+                            : 'bg-black/5 text-[var(--wada-ink-muted)]'
                       }`}
                     >
                       {count}
@@ -301,7 +341,7 @@ export function DaySelectorBar({
             <button
               type="button"
               onClick={() => scrollStrip(1)}
-              className="absolute right-0 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[#DCE2EC] bg-white/95 text-[#1B365D] shadow-sm transition-colors hover:bg-slate-50"
+              className="absolute right-0 z-10 flex h-8 w-8 items-center justify-center rounded-full border border-[var(--wada-border-strong)] bg-[var(--wada-paper)]/95 text-[var(--wada-ink)] shadow-sm transition-colors hover:bg-white"
               aria-label="Scroll days right"
             >
               <ChevronRight className="h-4 w-4" />

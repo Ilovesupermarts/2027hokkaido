@@ -17,6 +17,7 @@ import {
   type AirportInfo,
 } from '../data/airports'
 import { CATEGORY_LIST, CATEGORY_META } from '../data/categories'
+import type { SeasonalPalette } from '../theme/haishokuTheme'
 import type {
   DayFlight,
   ItineraryDay,
@@ -58,6 +59,8 @@ interface ItineraryMapProps {
   hoveredStopId: string | null
   pinNumberMap: Record<string, number>
   pinColorMap: Record<string, string>
+  dayColorMap: Record<string, string>
+  activePalette: SeasonalPalette
   completedStopIds: Set<string>
   fitTrigger: number
   onSelectStopFromMap: (stop: ItineraryStop) => void
@@ -89,34 +92,36 @@ function buildPopupHtml(
   dayNumber: number,
   pinNumber: number,
   pinColor: string,
+  palette: SeasonalPalette,
 ): string {
   const cat = CATEGORY_META[stop.category]
+  const t = palette.tokens
   const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     `${stop.title} ${stop.japaneseName} Hokkaido`,
   )}`
 
   return `
-    <div style="padding: 12px 14px; font-family: Inter, sans-serif;">
+    <div style="padding: 12px 14px; font-family: Inter, sans-serif; border-top: 3px solid ${pinColor};">
       <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
         <span style="display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:9999px; background:${pinColor}; color:#fff; font-weight:700; font-size:11px; flex-shrink:0;">
           ${pinNumber}
         </span>
-        <span style="font-size:11px; font-weight:600; color:#64748B;">
+        <span style="font-size:11px; font-weight:600; color:${t.inkMuted};">
           Day ${dayNumber} · ${escapeHtml(stop.time)} · ${escapeHtml(cat.shortLabel)}
         </span>
       </div>
-      <div style="font-weight:700; font-size:14px; color:#111827; line-height:1.3;">
+      <div style="font-weight:700; font-size:14px; color:${t.ink}; line-height:1.3;">
         ${escapeHtml(stop.title)}
       </div>
-      <div style="font-size:11px; color:#64748B; margin-top:2px;">
+      <div style="font-size:11px; color:${t.inkMuted}; margin-top:2px;">
         ${escapeHtml(stop.japaneseName)} · ${escapeHtml(stop.neighborhood)}
       </div>
-      <p style="font-size:12px; color:#374151; line-height:1.45; margin:8px 0 10px 0;">
+      <p style="font-size:12px; color:${t.inkSoft}; line-height:1.45; margin:8px 0 10px 0;">
         ${escapeHtml(stop.summary)}
       </p>
-      <div style="display:flex; align-items:center; justify-content:space-between; border-top:1px solid #F1F5F9; padding-top:8px;">
-        <span style="font-size:11px; color:#64748B;">${escapeHtml(stop.duration)}</span>
-        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="font-size:11px; font-weight:600; color:#1B365D; text-decoration:none;">
+      <div style="display:flex; align-items:center; justify-content:space-between; border-top:1px solid ${t.border}; padding-top:8px;">
+        <span style="font-size:11px; color:${t.inkMuted};">${escapeHtml(stop.duration)}</span>
+        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="font-size:11px; font-weight:700; color:${t.secondaryDeep}; text-decoration:none;">
           Open Google Maps ↗
         </a>
       </div>
@@ -132,6 +137,8 @@ export function ItineraryMap({
   hoveredStopId,
   pinNumberMap,
   pinColorMap,
+  dayColorMap,
+  activePalette,
   completedStopIds,
   fitTrigger,
   onSelectStopFromMap,
@@ -347,7 +354,7 @@ export function ItineraryMap({
     const nonEmptyDays = visibleDays.filter((entry) => entry.stops.length > 0)
 
     nonEmptyDays.forEach(({ day, stops }, dayIdx) => {
-      const dayColor = isOverview ? day.accentColor : '#1B365D'
+      const dayColor = dayColorMap[day.id] ?? day.accentColor
       for (let i = 0; i < stops.length - 1; i++) {
         legs.push({
           from: stops[i],
@@ -363,7 +370,7 @@ export function ItineraryMap({
         legs.push({
           from: stops[stops.length - 1],
           to: nextEntry.stops[0],
-          color: nextEntry.day.accentColor,
+          color: dayColorMap[nextEntry.day.id] ?? nextEntry.day.accentColor,
           dayLabel: `Day ${day.dayNumber} → Day ${nextEntry.day.dayNumber}`,
         })
       }
@@ -561,7 +568,7 @@ export function ItineraryMap({
     return () => {
       cancelled = true
     }
-  }, [visibleDays, selectedDayId, showRoutes])
+  }, [visibleDays, selectedDayId, showRoutes, dayColorMap])
 
   // Draw numbered markers
   useEffect(() => {
@@ -577,7 +584,7 @@ export function ItineraryMap({
       stops.forEach((stop, idx) => {
         const pinNum = pinNumberMap[stop.id] ?? idx + 1
         const pinColor =
-          pinColorMap[stop.id] ?? CATEGORY_META[stop.category].color
+          pinColorMap[stop.id] ?? activePalette.categoryColors[stop.category].color
         const isDone = completedStopIds.has(stop.id)
 
         const iconSize: [number, number] = isOverview ? [28, 34] : [32, 38]
@@ -614,7 +621,7 @@ export function ItineraryMap({
         )
 
         marker.bindPopup(
-          buildPopupHtml(stop, day.dayNumber, pinNum, pinColor),
+          buildPopupHtml(stop, day.dayNumber, pinNum, pinColor, activePalette),
           {
             closeButton: true,
             autoPanPaddingTopLeft: L.point(24, 68),
@@ -641,6 +648,7 @@ export function ItineraryMap({
     selectedDayId,
     pinNumberMap,
     pinColorMap,
+    activePalette,
     completedStopIds,
     onSelectStopFromMap,
     onHoverStop,
@@ -864,10 +872,15 @@ export function ItineraryMap({
 
   const hasStops = flatVisibleStops.length > 0
   const hasFlights = resolvedFlights.length > 0
+  const { tokens, categoryColors } = activePalette
+  const activeDayColor =
+    selectedDayId === 'all'
+      ? tokens.ink
+      : (dayColorMap[selectedDayId] ?? tokens.ink)
 
   return (
     <div
-      className={`relative h-full w-full overflow-hidden bg-[#E9EEF4] ${
+      className={`relative h-full w-full overflow-hidden bg-[#EAE5DC] ${
         compactMobile ? 'map-compact-mobile' : ''
       } ${hasStops && !compactMobile ? 'map-has-stepper' : ''}`}
     >
@@ -881,23 +894,34 @@ export function ItineraryMap({
 
       {/* Top-Left Compact Map Status / Legend */}
       <div className="pointer-events-none absolute top-2.5 left-2.5 z-[400] flex max-w-[calc(100%-132px)] flex-col gap-1.5 sm:top-3 sm:left-3 sm:gap-2">
-        <div className="pointer-events-auto inline-flex flex-wrap items-center gap-1.5 rounded-xl border border-[#E5E9F0] bg-white/95 px-2.5 py-1 shadow-sm backdrop-blur-md sm:gap-2 sm:px-3 sm:py-1.5">
-          <span className="truncate font-display text-[11px] font-bold text-[#1B365D] sm:text-xs">
+        <div className="washi-bar pointer-events-auto inline-flex flex-wrap items-center gap-1.5 rounded-xl border px-2.5 py-1 shadow-sm sm:gap-2 sm:px-3 sm:py-1.5">
+          <span
+            className="h-2.5 w-2.5 shrink-0 rounded-full"
+            style={{ backgroundColor: activeDayColor }}
+            aria-hidden="true"
+          />
+          <span
+            className="truncate font-display text-[11px] font-bold sm:text-xs"
+            style={{ color: tokens.ink }}
+          >
             {selectedDayId === 'all'
               ? 'Full Circuit'
               : visibleDays[0]?.day
                 ? `Day ${visibleDays[0].day.dayNumber} · ${visibleDays[0].day.region}`
                 : 'Hokkaido Map'}
           </span>
-          <span className="text-slate-300">|</span>
-          <span className="shrink-0 font-mono-code text-[10px] font-medium text-[#64748B] sm:text-[11px]">
+          <span className="text-[var(--wada-border-strong)]">|</span>
+          <span className="shrink-0 font-mono-code text-[10px] font-semibold text-[var(--wada-ink-muted)] sm:text-[11px]">
             {flatVisibleStops.length}{' '}
             {flatVisibleStops.length === 1 ? 'pin' : 'pins'}
           </span>
           {hasFlights && (
             <>
-              <span className="text-slate-300">|</span>
-              <span className="shrink-0 font-mono-code text-[10px] font-semibold text-[#0284C7] sm:text-[11px]">
+              <span className="text-[var(--wada-border-strong)]">|</span>
+              <span
+                className="shrink-0 font-mono-code text-[10px] font-bold sm:text-[11px]"
+                style={{ color: tokens.secondaryDeep }}
+              >
                 {resolvedFlights.length}{' '}
                 {resolvedFlights.length === 1 ? 'flight' : 'flights'}
               </span>
@@ -914,11 +938,19 @@ export function ItineraryMap({
               setShowRoutes(true)
               fitToFlightRoutes(true)
             }}
-            className="pointer-events-auto inline-flex w-fit max-w-full items-center gap-1.5 rounded-xl border border-[#0284C7]/25 bg-sky-50/95 px-2.5 py-1 text-left shadow-sm backdrop-blur-md transition-colors hover:bg-sky-100 sm:px-3 sm:py-1.5"
+            className="pointer-events-auto inline-flex w-fit max-w-full items-center gap-1.5 rounded-xl border px-2.5 py-1 text-left shadow-sm backdrop-blur-md transition-all hover:scale-[1.01] sm:px-3 sm:py-1.5"
+            style={{
+              borderColor: `${tokens.secondary}45`,
+              backgroundColor: 'rgba(255, 253, 249, 0.92)',
+              color: tokens.secondaryDeep,
+            }}
             title="Zoom to full flight route"
           >
-            <Plane className="h-3.5 w-3.5 shrink-0 text-[#0284C7]" />
-            <span className="truncate font-mono-code text-[10.5px] font-bold text-[#0369A1] sm:text-[11px]">
+            <Plane
+              className="h-3.5 w-3.5 shrink-0"
+              style={{ color: tokens.secondary }}
+            />
+            <span className="truncate font-mono-code text-[10.5px] font-bold sm:text-[11px]">
               {connectedFlightRouteLabel}
             </span>
           </button>
@@ -926,22 +958,28 @@ export function ItineraryMap({
 
         {/* Category Color Legend (single-day view, sm+) */}
         {selectedDayId !== 'all' && (
-          <div className="pointer-events-auto hidden flex-wrap items-center gap-2.5 rounded-xl border border-[#E5E9F0] bg-white/92 px-3 py-1.5 shadow-xs backdrop-blur-md sm:inline-flex">
+          <div className="washi-bar pointer-events-auto hidden flex-wrap items-center gap-2.5 rounded-xl border px-3 py-1.5 shadow-xs sm:inline-flex">
             {CATEGORY_LIST.map((cat) => (
               <span
                 key={cat.id}
-                className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#475569]"
+                className="inline-flex items-center gap-1 text-[10px] font-semibold text-[var(--wada-ink-soft)]"
               >
                 <span
                   className="h-2 w-2 rounded-full"
-                  style={{ backgroundColor: cat.color }}
+                  style={{ backgroundColor: categoryColors[cat.id].color }}
                 />
                 {cat.shortLabel}
               </span>
             ))}
             {hasFlights && showRoutes && (
-              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-[#0284C7]">
-                <span className="inline-block h-0.5 w-3.5 border-t-2 border-dashed border-[#0284C7]" />
+              <span
+                className="inline-flex items-center gap-1 text-[10px] font-semibold"
+                style={{ color: tokens.secondaryDeep }}
+              >
+                <span
+                  className="inline-block h-0.5 w-3.5 border-t-2 border-dashed"
+                  style={{ borderColor: tokens.secondary }}
+                />
                 Flight Route
               </span>
             )}
@@ -951,18 +989,30 @@ export function ItineraryMap({
         {/* Shinkansen, Undersea Tunnel & Flight Route Legend */}
         {showRoutes &&
           (selectedDayId === 'all' || selectedDayId === 'day-8') && (
-            <div className="pointer-events-auto hidden flex-wrap items-center gap-3 rounded-xl border border-[#E5E9F0] bg-white/92 px-3 py-1.5 shadow-xs backdrop-blur-md sm:inline-flex">
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#475569]">
-                <span className="inline-block h-1 w-4 rounded-full bg-[#1B365D]" />
+            <div className="washi-bar pointer-events-auto hidden flex-wrap items-center gap-3 rounded-xl border px-3 py-1.5 shadow-xs sm:inline-flex">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[var(--wada-ink-soft)]">
+                <span
+                  className="inline-block h-1 w-4 rounded-full"
+                  style={{ backgroundColor: tokens.ink }}
+                />
                 Road Route
               </span>
               {hasFlights && (
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#0284C7]">
-                  <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#0284C7]" />
+                <span
+                  className="inline-flex items-center gap-1.5 text-[10px] font-semibold"
+                  style={{ color: tokens.secondaryDeep }}
+                >
+                  <span
+                    className="inline-block h-0.5 w-4 border-t-2 border-dashed"
+                    style={{ borderColor: tokens.secondary }}
+                  />
                   Flight Route
                 </span>
               )}
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#007A5E]">
+              <span
+                className="inline-flex items-center gap-1.5 text-[10px] font-semibold"
+                style={{ color: tokens.botanicalDeep }}
+              >
                 <span
                   className="inline-block h-1.5 w-5 rounded-full"
                   style={{
@@ -973,8 +1023,14 @@ export function ItineraryMap({
                 />
                 Shinkansen Track
               </span>
-              <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold text-[#0369A1]">
-                <span className="inline-block h-0.5 w-4 border-t-2 border-dashed border-[#0369A1]" />
+              <span
+                className="inline-flex items-center gap-1.5 text-[10px] font-semibold"
+                style={{ color: tokens.secondaryDeep }}
+              >
+                <span
+                  className="inline-block h-0.5 w-4 border-t-2 border-dashed"
+                  style={{ borderColor: tokens.secondaryDeep }}
+                />
                 Seikan Undersea Tunnel
               </span>
             </div>
@@ -987,7 +1043,7 @@ export function ItineraryMap({
           id="map-fit-route-btn"
           type="button"
           onClick={() => fitToVisibleStops(true)}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E9F0] bg-white/95 p-2 text-xs font-semibold text-[#1E293B] shadow-sm backdrop-blur-md transition-colors hover:bg-white hover:text-[#1B365D] sm:px-3 sm:py-2"
+          className="washi-bar inline-flex items-center gap-1.5 rounded-xl border p-2 text-xs font-semibold text-[var(--wada-ink)] shadow-sm transition-all hover:bg-white sm:px-3 sm:py-2"
           title="Fit map to visible pins"
           aria-label="Fit map to route"
         >
@@ -999,11 +1055,12 @@ export function ItineraryMap({
           id="map-toggle-routes-btn"
           type="button"
           onClick={() => setShowRoutes((v) => !v)}
-          className={`inline-flex items-center gap-1.5 rounded-xl border p-2 text-xs font-semibold shadow-sm backdrop-blur-md transition-colors sm:px-3 sm:py-2 ${
+          className={`inline-flex items-center gap-1.5 rounded-xl border p-2 text-xs font-semibold shadow-sm backdrop-blur-md transition-all sm:px-3 sm:py-2 ${
             showRoutes
-              ? 'border-[#1B365D] bg-[#1B365D] text-white'
-              : 'border-[#E5E9F0] bg-white/95 text-[#475569] hover:bg-white'
+              ? 'border-transparent text-white'
+              : 'washi-bar text-[var(--wada-ink-soft)] hover:bg-white'
           }`}
+          style={showRoutes ? { backgroundColor: activeDayColor } : undefined}
           title="Toggle route lines"
           aria-label="Toggle route lines"
         >
@@ -1015,12 +1072,14 @@ export function ItineraryMap({
           id="map-tile-style-btn"
           type="button"
           onClick={cycleTileStyle}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E9F0] bg-white/95 p-2 text-xs font-semibold text-[#1E293B] shadow-sm backdrop-blur-md transition-colors hover:bg-white hover:text-[#1B365D] sm:px-3 sm:py-2"
+          className="washi-bar inline-flex items-center gap-1.5 rounded-xl border p-2 text-xs font-semibold text-[var(--wada-ink)] shadow-sm transition-all hover:bg-white sm:px-3 sm:py-2"
           title="Switch map tile theme"
           aria-label="Switch map style"
         >
           <Layers className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">{TILE_STYLES[tileStyle].label}</span>
+          <span className="hidden sm:inline">
+            {TILE_STYLES[tileStyle].label}
+          </span>
         </button>
       </div>
 
@@ -1031,12 +1090,12 @@ export function ItineraryMap({
             compactMobile ? 'hidden lg:flex' : 'flex'
           }`}
         >
-          <div className="pointer-events-auto flex w-full max-w-md items-center justify-between gap-1 rounded-2xl border border-[#E5E9F0] bg-white/96 p-1.5 shadow-lg backdrop-blur-md sm:w-auto sm:max-w-full">
+          <div className="washi-bar pointer-events-auto flex w-full max-w-md items-center justify-between gap-1 rounded-2xl border p-1.5 shadow-lg sm:w-auto sm:max-w-full">
             <button
               id="map-prev-stop-btn"
               type="button"
               onClick={() => handleStep(-1)}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#334155] transition-colors hover:bg-slate-100 hover:text-[#1B365D] sm:h-8 sm:w-8"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[var(--wada-ink)] transition-colors hover:bg-black/6 sm:h-8 sm:w-8"
               aria-label="Previous stop"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -1046,19 +1105,19 @@ export function ItineraryMap({
               {selectedEntry ? (
                 <>
                   <span
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-display text-[11px] font-bold text-white"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-display text-[11px] font-bold text-white shadow-2xs"
                     style={{
                       backgroundColor:
-                        pinColorMap[selectedEntry.stop.id] ?? '#1B365D',
+                        pinColorMap[selectedEntry.stop.id] ?? tokens.ink,
                     }}
                   >
                     {pinNumberMap[selectedEntry.stop.id]}
                   </span>
                   <div className="min-w-0 flex-1 sm:max-w-[240px]">
-                    <div className="truncate text-xs font-bold text-[#111827]">
+                    <div className="truncate text-xs font-bold text-[var(--wada-ink)]">
                       {selectedEntry.stop.title}
                     </div>
-                    <div className="truncate text-[10px] text-[#64748B]">
+                    <div className="truncate text-[10px] text-[var(--wada-ink-muted)]">
                       Day {selectedEntry.day.dayNumber} ·{' '}
                       {selectedEntry.stop.time} ·{' '}
                       {selectedEntry.stop.neighborhood}
@@ -1070,7 +1129,8 @@ export function ItineraryMap({
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#1B365D] hover:bg-slate-100 sm:h-7 sm:w-7"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-black/6 sm:h-7 sm:w-7"
+                    style={{ color: tokens.secondaryDeep }}
                     title="Open in Google Maps"
                     aria-label="Open in Google Maps"
                   >
@@ -1078,7 +1138,7 @@ export function ItineraryMap({
                   </a>
                 </>
               ) : (
-                <span className="truncate px-1 text-xs font-medium text-[#475569]">
+                <span className="truncate px-1 text-xs font-medium text-[var(--wada-ink-soft)]">
                   Tap a pin or step through {flatVisibleStops.length} stops
                 </span>
               )}
@@ -1088,7 +1148,7 @@ export function ItineraryMap({
               id="map-next-stop-btn"
               type="button"
               onClick={() => handleStep(1)}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[#334155] transition-colors hover:bg-slate-100 hover:text-[#1B365D] sm:h-8 sm:w-8"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[var(--wada-ink)] transition-colors hover:bg-black/6 sm:h-8 sm:w-8"
               aria-label="Next stop"
             >
               <ChevronRight className="h-4 w-4" />

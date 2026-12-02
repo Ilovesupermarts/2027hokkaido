@@ -4,18 +4,49 @@
 @layer base {
   :root {
     --font-display: 'Plus Jakarta Sans', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-editorial: 'Fraunces', 'Shippori Mincho', 'Noto Sans JP', Georgia, serif;
     --font-sans: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     --font-jp: 'Noto Sans JP', sans-serif;
 
-    --color-ink: #111827;
-    --color-ink-muted: #4b5563;
-    --color-canvas: #f6f7f9;
+    /* Sanzo Wada (Haishoku Jiten) Seasonal Tokens — Winter default (overridden dynamically at runtime) */
+    --wada-paper: #faf7f1;
+    --wada-surface: rgba(255, 253, 249, 0.8);
+    --wada-surface-strong: rgba(252, 249, 243, 0.88);
+    --wada-surface-subtle: rgba(247, 242, 234, 0.72);
+    --wada-ink: #12354e;
+    --wada-ink-rgb: 18, 53, 78;
+    --wada-ink-soft: #2e4354;
+    --wada-ink-muted: #5c6f7f;
+    --wada-primary: #d8315b;
+    --wada-primary-rgb: 216, 49, 91;
+    --wada-primary-deep: #a81e44;
+    --wada-primary-soft: rgba(216, 49, 91, 0.11);
+    --wada-secondary: #008aa1;
+    --wada-secondary-rgb: 0, 138, 161;
+    --wada-secondary-deep: #006678;
+    --wada-secondary-soft: rgba(0, 138, 161, 0.11);
+    --wada-tertiary: #e58a2b;
+    --wada-tertiary-rgb: 229, 138, 43;
+    --wada-tertiary-deep: #a85c0b;
+    --wada-tertiary-soft: rgba(229, 138, 43, 0.13);
+    --wada-botanical: #1e8e75;
+    --wada-botanical-rgb: 30, 142, 117;
+    --wada-botanical-deep: #146956;
+    --wada-botanical-soft: rgba(30, 142, 117, 0.11);
+    --wada-accent5: #5a4e9c;
+    --wada-border: rgba(18, 53, 78, 0.12);
+    --wada-border-strong: rgba(18, 53, 78, 0.22);
+
+    /* Legacy aliases preserved for admin.html compatibility */
+    --color-ink: var(--wada-ink);
+    --color-ink-muted: var(--wada-ink-muted);
+    --color-canvas: var(--wada-paper);
     --color-surface: #ffffff;
     --color-border: #e5e9f0;
-    --color-indigo: #1b365d;
-    --color-cedar: #c85a32;
-    --color-pine: #1e7a6e;
+    --color-indigo: var(--wada-ink);
+    --color-cedar: var(--wada-primary);
+    --color-pine: var(--wada-botanical);
   }
 
   html,
@@ -23,8 +54,13 @@
   #root {
     height: 100%;
     font-family: var(--font-sans);
-    background-color: var(--color-canvas);
-    color: var(--color-ink);
+    background-color: var(--wada-paper);
+    color: var(--wada-ink);
+  }
+
+  ::selection {
+    background-color: rgba(var(--wada-primary-rgb), 0.2);
+    color: var(--wada-ink);
   }
 
   h1,
@@ -40,6 +76,11 @@
   font-family: var(--font-display);
 }
 
+.font-editorial {
+  font-family: var(--font-editorial);
+  letter-spacing: -0.02em;
+}
+
 .font-mono-code {
   font-family: var(--font-mono);
 }
@@ -48,7 +89,35 @@
   font-family: var(--font-jp);
 }
 
-/* Subtle custom scrollbars */
+/* Translucent washi-glass editorial surfaces that allow the mixing ink canvas to glow softly through */
+.washi-bar {
+  background-color: var(--wada-surface-strong);
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  border-color: var(--wada-border);
+}
+
+.washi-card {
+  background-color: var(--wada-surface);
+  backdrop-filter: blur(14px) saturate(125%);
+  -webkit-backdrop-filter: blur(14px) saturate(125%);
+  border-color: var(--wada-border);
+  box-shadow:
+    0 1px 2px rgba(var(--wada-ink-rgb), 0.05),
+    0 8px 24px -12px rgba(var(--wada-ink-rgb), 0.12);
+}
+
+.washi-card:hover {
+  background-color: rgba(255, 254, 251, 0.9);
+  border-color: var(--wada-border-strong);
+}
+
+.washi-inset {
+  background-color: var(--wada-surface-subtle);
+  border-color: var(--wada-border);
+}
+
+/* Subtle custom scrollbars tinted with seasonal ink */
 .thin-scrollbar::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -59,12 +128,12 @@
 }
 
 .thin-scrollbar::-webkit-scrollbar-thumb {
-  background-color: rgba(100, 116, 139, 0.25);
+  background-color: rgba(var(--wada-ink-rgb), 0.22);
   border-radius: 9999px;
 }
 
 .thin-scrollbar::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(100, 116, 139, 0.45);
+  background-color: rgba(var(--wada-primary-rgb), 0.45);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -95,10 +164,10 @@
   font-weight: 700;
   font-size: 13px;
   line-height: 1;
-  border: 2.5px solid #ffffff;
+  border: 2.5px solid #fffdf9;
   box-shadow:
-    0 4px 10px rgba(15, 23, 42, 0.24),
-    0 1px 3px rgba(15, 23, 42, 0.16);
+    0 4px 12px rgba(var(--wada-ink-rgb), 0.28),
+    0 1px 3px rgba(var(--wada-ink-rgb), 0.18);
   transition:
     transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 180ms ease;
@@ -115,7 +184,7 @@
   height: 0;
   border-left: 5px solid transparent;
   border-right: 5px solid transparent;
-  border-top: 6px solid var(--pin-color, #1b365d);
+  border-top: 6px solid var(--pin-color, var(--wada-ink));
 }
 
 .hokkaido-pin--overview {
@@ -128,16 +197,16 @@
 .hokkaido-pin--hovered {
   transform: scale(1.16) translateY(-2px);
   box-shadow:
-    0 8px 18px rgba(15, 23, 42, 0.28),
-    0 2px 5px rgba(15, 23, 42, 0.18);
+    0 8px 20px rgba(var(--wada-ink-rgb), 0.32),
+    0 2px 5px rgba(var(--wada-ink-rgb), 0.2);
   z-index: 600 !important;
 }
 
 .hokkaido-pin--active {
   transform: scale(1.24) translateY(-3px);
   box-shadow:
-    0 0 0 4px rgba(27, 54, 93, 0.22),
-    0 10px 22px rgba(15, 23, 42, 0.32);
+    0 0 0 4px rgba(var(--wada-primary-rgb), 0.28),
+    0 10px 24px rgba(var(--wada-ink-rgb), 0.34);
   z-index: 700 !important;
 }
 
@@ -147,23 +216,25 @@
 
 /* Custom Leaflet popup styling */
 .leaflet-popup-content-wrapper {
-  border-radius: 14px !important;
+  border-radius: 16px !important;
   padding: 0 !important;
   overflow: hidden;
-  border: 1px solid #e5e9f0;
-  box-shadow: 0 12px 30px -6px rgba(15, 23, 42, 0.2) !important;
+  background: rgba(255, 253, 249, 0.96) !important;
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--wada-border-strong);
+  box-shadow: 0 14px 34px -8px rgba(var(--wada-ink-rgb), 0.24) !important;
   font-family: var(--font-sans) !important;
 }
 
 .leaflet-popup-content {
   margin: 0 !important;
   min-width: 210px;
-  max-width: min(270px, calc(100vw - 48px));
+  max-width: min(275px, calc(100vw - 48px));
 }
 
 .leaflet-popup-tip {
-  background: #ffffff !important;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12) !important;
+  background: #fffdf9 !important;
+  box-shadow: 0 4px 10px rgba(var(--wada-ink-rgb), 0.14) !important;
 }
 
 .leaflet-container a.leaflet-popup-close-button {
@@ -175,36 +246,38 @@
   align-items: center;
   justify-content: center;
   border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.92);
-  color: #4b5563 !important;
+  background: rgba(255, 253, 249, 0.92);
+  color: var(--wada-ink-muted) !important;
   font-size: 16px !important;
   line-height: 1 !important;
   transition: background 140ms ease, color 140ms ease;
 }
 
 .leaflet-container a.leaflet-popup-close-button:hover {
-  background: #f1f5f9;
-  color: #111827 !important;
+  background: var(--wada-primary-soft);
+  color: var(--wada-primary-deep) !important;
 }
 
 .leaflet-control-zoom {
-  border: 1px solid #e5e9f0 !important;
+  border: 1px solid var(--wada-border) !important;
   border-radius: 12px !important;
   overflow: hidden;
-  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 6px 16px rgba(var(--wada-ink-rgb), 0.1) !important;
 }
 
 .leaflet-control-zoom a {
   width: 34px !important;
   height: 34px !important;
   line-height: 34px !important;
-  color: #1b365d !important;
+  background-color: rgba(255, 253, 249, 0.92) !important;
+  color: var(--wada-ink) !important;
   font-weight: 600;
-  border-bottom-color: #e5e9f0 !important;
+  border-bottom-color: var(--wada-border) !important;
 }
 
 .leaflet-control-zoom a:hover {
-  background-color: #f8fafc !important;
+  background-color: #ffffff !important;
+  color: var(--wada-primary) !important;
 }
 
 /* On portrait mobile/tablet screens (< lg), lift zoom controls above bottom stepper and hide zoom in compact Split map */
@@ -220,9 +293,10 @@
 
 .leaflet-control-attribution {
   font-size: 10px !important;
-  background: rgba(255, 255, 255, 0.85) !important;
+  background: rgba(255, 253, 249, 0.85) !important;
   backdrop-filter: blur(4px);
   padding: 2px 6px !important;
+  color: var(--wada-ink-muted) !important;
 }
 
 .safe-bottom {
@@ -241,21 +315,21 @@
   white-space: nowrap;
   padding: 4px 9px;
   border-radius: 9999px;
-  background: rgba(3, 105, 161, 0.94);
+  background: var(--wada-secondary);
   color: #ffffff;
   font-family: var(--font-display);
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  border: 1.5px solid rgba(255, 255, 255, 0.92);
-  box-shadow: 0 4px 12px rgba(3, 105, 161, 0.35);
+  border: 1.5px solid rgba(255, 253, 249, 0.95);
+  box-shadow: 0 4px 12px rgba(var(--wada-secondary-rgb), 0.38);
   cursor: pointer;
-  transition: transform 160ms ease, background 160ms ease;
+  transition: transform 160ms ease, filter 160ms ease;
 }
 
 .seikan-tunnel-pill:hover {
   transform: scale(1.06);
-  background: rgba(2, 84, 130, 0.98);
+  filter: brightness(0.92);
 }
 
 /* Aviation flight route markers on Leaflet map */
@@ -271,21 +345,21 @@
   white-space: nowrap;
   padding: 3px 8px;
   border-radius: 9999px;
-  background: #1b365d;
+  background: var(--wada-ink);
   color: #ffffff;
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.03em;
-  border: 2px solid #ffffff;
-  box-shadow: 0 4px 12px rgba(27, 54, 93, 0.34);
+  border: 2px solid #fffdf9;
+  box-shadow: 0 4px 12px rgba(var(--wada-ink-rgb), 0.34);
   cursor: pointer;
-  transition: transform 160ms ease, background 160ms ease;
+  transition: transform 160ms ease, filter 160ms ease;
 }
 
 .flight-airport-pill:hover {
   transform: scale(1.08);
-  background: #0f2544;
+  filter: brightness(1.1);
 }
 
 .flight-arc-pill {
@@ -295,19 +369,19 @@
   white-space: nowrap;
   padding: 3px 9px;
   border-radius: 9999px;
-  background: rgba(2, 132, 199, 0.94);
+  background: var(--wada-secondary);
   color: #ffffff;
   font-family: var(--font-display);
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  border: 1.5px solid rgba(255, 255, 255, 0.95);
-  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.34);
+  border: 1.5px solid rgba(255, 253, 249, 0.95);
+  box-shadow: 0 4px 12px rgba(var(--wada-secondary-rgb), 0.34);
   cursor: pointer;
-  transition: transform 160ms ease, background 160ms ease;
+  transition: transform 160ms ease, filter 160ms ease;
 }
 
 .flight-arc-pill:hover {
   transform: scale(1.07);
-  background: rgba(3, 105, 161, 0.98);
+  filter: brightness(0.92);
 }
