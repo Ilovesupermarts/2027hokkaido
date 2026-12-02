@@ -25,6 +25,7 @@ export interface ItineraryStop {
   showTime?: boolean;
   title: string;
   location?: string;
+  purpose?: string;
   japaneseName: string;
   category: StopCategory;
   neighborhood: string;

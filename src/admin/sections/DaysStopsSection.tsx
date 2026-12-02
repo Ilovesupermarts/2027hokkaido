@@ -41,12 +41,14 @@ import {
   type CitySuggestion,
   type HistoricalWeatherSuggestion,
 } from '../../utils/weatherAndCities'
+import { getStopPurpose } from '../../data/purposes'
 import { CityAutocomplete } from '../components/CityAutocomplete'
 import { FormattedDatePicker } from '../components/FormattedDatePicker'
 import {
   LocationAutocomplete,
   type LocationSuggestion,
 } from '../components/LocationAutocomplete'
+import { PurposeDropdown } from '../components/PurposeDropdown'
 import {
   CARD_CLS,
   DAY_ACCENT_SWATCHES,
@@ -65,6 +67,7 @@ interface StopDialogState {
   stopId?: string
   title: string
   location: string
+  purpose: string
   lat: number | null
   lng: number | null
   neighborhood: string
@@ -360,6 +363,7 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
       mode: 'add',
       title: '',
       location: '',
+      purpose: '',
       lat: null,
       lng: null,
       neighborhood: activeDay?.region ?? '',
@@ -373,6 +377,7 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
       stopId: stop.id,
       title: stop.title,
       location: getStopLocationLabel(stop),
+      purpose: stop.purpose ?? '',
       lat: stop.lat,
       lng: stop.lng,
       neighborhood: stop.neighborhood,
@@ -429,9 +434,11 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
 
     const cleanTitle = stopDialog.title.trim()
     const cleanLocation = stopDialog.location.trim()
+    const cleanPurpose = stopDialog.purpose.trim()
     const cleanDesc = stopDialog.description.trim()
     if (!cleanTitle && !cleanLocation) return
 
+    const purposeMeta = getStopPurpose(cleanPurpose)
     const fallbackCity = findCuratedCityByName(activeDay.region)
     const lastStop = activeDay.stops[activeDay.stops.length - 1]
     const resolvedLat =
@@ -448,8 +455,9 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
         duration: '',
         title: finalTitle,
         location: cleanLocation,
+        purpose: cleanPurpose || undefined,
         japaneseName: '',
-        category: 'sightseeing',
+        category: purposeMeta?.category ?? 'sightseeing',
         neighborhood: stopDialog.neighborhood || cleanLocation || activeDay.region,
         address: cleanLocation,
         lat: resolvedLat,
@@ -471,6 +479,8 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
           ...existing,
           title: finalTitle,
           location: cleanLocation,
+          purpose: cleanPurpose || undefined,
+          category: purposeMeta?.category ?? existing.category,
           address: cleanLocation,
           neighborhood: stopDialog.neighborhood || cleanLocation || existing.neighborhood,
           lat: resolvedLat,
@@ -802,6 +812,8 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                 {activeDay.stops.map((stop, idx) => {
                   const nextStop = activeDay.stops[idx + 1]
                   const locLabel = getStopLocationLabel(stop)
+                  const purposeMeta = getStopPurpose(stop.purpose)
+                  const PurposeIcon = purposeMeta?.icon
                   const transit = stop.transitToNext
                   const isPickerOpen = openTransitPickerStopId === stop.id
                   const isCalculating = calculatingTransitStopId === stop.id
@@ -819,8 +831,23 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                               {idx + 1}
                             </span>
                             <div className="min-w-0 flex-1">
-                              <div className="text-sm font-bold text-[#111827]">
-                                {stop.title || 'Untitled Stop'}
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-sm font-bold text-[#111827]">
+                                  {stop.title || 'Untitled Stop'}
+                                </span>
+                                {purposeMeta && PurposeIcon && (
+                                  <span
+                                    className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10.5px] font-semibold"
+                                    style={{
+                                      backgroundColor: purposeMeta.bgColor,
+                                      color: purposeMeta.textColor,
+                                      borderColor: purposeMeta.borderColor,
+                                    }}
+                                  >
+                                    <PurposeIcon className="h-2.5 w-2.5 shrink-0" />
+                                    <span>{purposeMeta.label}</span>
+                                  </span>
+                                )}
                               </div>
                               {locLabel && (
                                 <div className="mt-0.5 flex items-center gap-1 text-xs text-[#475569]">
@@ -1045,10 +1072,10 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
         </>
       )}
 
-      {/* Add / Edit Stop Dialog Box (Title, Location with suggestions, Description) */}
+      {/* Add / Edit Stop Dialog Box (Title, Location, Purpose, Description) */}
       {stopDialog && activeDay && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/50 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#0F172A]/50 p-4 backdrop-blur-xs"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setStopDialog(null)
           }}
@@ -1057,7 +1084,7 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="stop-dialog-title"
-            className="w-full max-w-lg rounded-2xl border border-[#E5E9F0] bg-white p-5 shadow-2xl"
+            className="my-auto w-full max-w-lg rounded-2xl border border-[#E5E9F0] bg-white p-5 shadow-2xl"
           >
             <div className="flex items-center justify-between gap-2 border-b border-[#F1F5F9] pb-3">
               <div>
@@ -1070,7 +1097,7 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                     : 'Edit Stop'}
                 </h3>
                 <p className="text-xs text-[#64748B]">
-                  Enter a title, pick a location from suggestions, and add a
+                  Enter a title, pick a location &amp; purpose, and add a
                   description.
                 </p>
               </div>
@@ -1127,6 +1154,24 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                     )
                   }
                   onSelectLocation={handleSelectDialogLocation}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="stop-dialog-purpose-select"
+                  className={LABEL_CLS}
+                >
+                  Purpose
+                </label>
+                <PurposeDropdown
+                  id="stop-dialog-purpose-select"
+                  value={stopDialog.purpose}
+                  onChange={(nextPurpose) =>
+                    setStopDialog((prev) =>
+                      prev ? { ...prev, purpose: nextPurpose } : null,
+                    )
+                  }
                 />
               </div>
 
