@@ -72,7 +72,11 @@ export function CityAutocomplete({
 
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
-      setRemoteState((prev) => ({ ...prev, query: trimmed, loading: true }))
+      setRemoteState((prev) => ({
+        query: trimmed,
+        items: prev.query === trimmed ? prev.items : [],
+        loading: true,
+      }))
       void searchRealCities(trimmed, controller.signal)
         .then((merged) => {
           if (!controller.signal.aborted) {
