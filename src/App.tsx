@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DaySelectorBar, type MobileViewMode } from './components/DaySelectorBar'
-import { FilterBar } from './components/FilterBar'
 import { Header, type ActiveTab } from './components/Header'
 import { InkWashBackground } from './components/InkWashBackground'
 import { ItineraryMap } from './components/ItineraryMap'
@@ -20,7 +19,7 @@ import {
   type SeasonMode,
 } from './theme/haishokuTheme'
 import { createInkScrollBridge } from './theme/inkScrollBridge'
-import type { DayFlight, ItineraryStop, StopCategory } from './types/itinerary'
+import type { DayFlight, ItineraryStop } from './types/itinerary'
 
 const COMPLETED_STORAGE_KEY = 'hokkaido2027_completed_stops_v1'
 
@@ -76,15 +75,6 @@ export function App() {
   // Default mobile portrait to 'split' (map on top + synced timeline below)
   const [mobileView, setMobileView] = useState<MobileViewMode>('split')
   const [fitTrigger, setFitTrigger] = useState(0)
-
-  // Filters & search
-  const [searchQuery, setSearchQuery] = useState('')
-  const [activeCategory, setActiveCategory] = useState<StopCategory | 'all'>(
-    'all',
-  )
-  const [onlyMustSee, setOnlyMustSee] = useState(false)
-  const [onlyKidFavorite, setOnlyKidFavorite] = useState(false)
-  const [hideCompleted, setHideCompleted] = useState(false)
 
   // Persistent visited stops checklist
   const [completedStopIds, setCompletedStopIds] = useState<Set<string>>(() =>
@@ -143,90 +133,6 @@ export function App() {
     return count
   }, [completedStopIds, existingStopIdSet])
 
-  const normalizedQuery = searchQuery.trim().toLowerCase()
-
-  const hasActiveFilters =
-    normalizedQuery.length > 0 ||
-    activeCategory !== 'all' ||
-    onlyMustSee ||
-    onlyKidFavorite ||
-    hideCompleted
-
-  // Filter predicate (without category) so category pills show live counts for current search/toggles
-  const matchesNonCategoryFilters = useCallback(
-    (stop: ItineraryStop) => {
-      if (onlyMustSee && !stop.mustSee) return false
-      if (onlyKidFavorite && !stop.kidFavorite) return false
-      if (hideCompleted && completedStopIds.has(stop.id)) return false
-      if (normalizedQuery) {
-        const haystack = [
-          stop.title,
-          stop.japaneseName,
-          stop.neighborhood,
-          stop.address,
-          stop.summary,
-          stop.familyTip,
-          ...stop.tags,
-        ]
-          .join(' ')
-          .toLowerCase()
-        if (!haystack.includes(normalizedQuery)) return false
-      }
-      return true
-    },
-    [
-      onlyMustSee,
-      onlyKidFavorite,
-      hideCompleted,
-      completedStopIds,
-      normalizedQuery,
-    ],
-  )
-
-  // Per-day matching stop counts (across all filters) for DaySelectorBar badges
-  const { stopCountByDay, totalMatchingStops } = useMemo(() => {
-    const counts: Record<string, number> = {}
-    let total = 0
-    for (const day of itineraryDays) {
-      const matched = day.stops.filter((stop) => {
-        if (!matchesNonCategoryFilters(stop)) return false
-        if (activeCategory !== 'all' && stop.category !== activeCategory) {
-          return false
-        }
-        return true
-      }).length
-      counts[day.id] = matched
-      total += matched
-    }
-    return { stopCountByDay: counts, totalMatchingStops: total }
-  }, [itineraryDays, matchesNonCategoryFilters, activeCategory])
-
-  // Category pill counts within currently selected day scope
-  const categoryCounts = useMemo(() => {
-    const scopedDays =
-      effectiveSelectedDayId === 'all'
-        ? itineraryDays
-        : itineraryDays.filter((d) => d.id === effectiveSelectedDayId)
-
-    const counts: Record<StopCategory | 'all', number> = {
-      all: 0,
-      sightseeing: 0,
-      food: 0,
-      stay: 0,
-      transit: 0,
-      family: 0,
-    }
-
-    for (const day of scopedDays) {
-      for (const stop of day.stops) {
-        if (!matchesNonCategoryFilters(stop)) continue
-        counts.all += 1
-        counts[stop.category] += 1
-      }
-    }
-    return counts
-  }, [itineraryDays, effectiveSelectedDayId, matchesNonCategoryFilters])
-
   // Visible days & stops rendered in Timeline and Map
   const visibleDays = useMemo(() => {
     const scopedDays =
@@ -236,20 +142,9 @@ export function App() {
 
     return scopedDays.map((day) => ({
       day,
-      stops: day.stops.filter((stop) => {
-        if (!matchesNonCategoryFilters(stop)) return false
-        if (activeCategory !== 'all' && stop.category !== activeCategory) {
-          return false
-        }
-        return true
-      }),
+      stops: day.stops,
     }))
-  }, [
-    itineraryDays,
-    effectiveSelectedDayId,
-    matchesNonCategoryFilters,
-    activeCategory,
-  ])
+  }, [itineraryDays, effectiveSelectedDayId])
 
   // Unified pin numbers and Sanzo Wada colors so Timeline cards & Map pins match 1:1
   const { pinNumberMap, pinColorMap } = useMemo(() => {
@@ -331,23 +226,10 @@ export function App() {
     })
   }, [])
 
-  const handleResetFilters = useCallback(() => {
-    setSearchQuery('')
-    setActiveCategory('all')
-    setOnlyMustSee(false)
-    setOnlyKidFavorite(false)
-    setHideCompleted(false)
-  }, [])
-
   const handleJumpToStopFromHub = useCallback(
     (stopId: string) => {
       const target = allStops.find((s) => s.id === stopId)
       if (!target) return
-      setSearchQuery('')
-      setActiveCategory('all')
-      setOnlyMustSee(false)
-      setOnlyKidFavorite(false)
-      setHideCompleted(false)
       setSelectedDayId(target.dayId)
       setSelectionSource('hub')
       setSelectedStopId(target.id)
@@ -408,9 +290,6 @@ export function App() {
             days={itineraryDays}
             selectedDayId={effectiveSelectedDayId}
             onSelectDay={handleSelectDay}
-            stopCountByDay={stopCountByDay}
-            totalMatchingStops={totalMatchingStops}
-            isFiltering={hasActiveFilters}
             activePalette={activePalette}
             dayColorMap={dayColorMap}
           />
@@ -452,23 +331,6 @@ export function App() {
                 showMobileTimeline ? 'flex flex-1' : 'hidden'
               }`}
             >
-              <FilterBar
-                searchQuery={searchQuery}
-                onSearchChange={setSearchQuery}
-                activeCategory={activeCategory}
-                onCategoryChange={setActiveCategory}
-                categoryCounts={categoryCounts}
-                onlyMustSee={onlyMustSee}
-                onToggleMustSee={() => setOnlyMustSee((v) => !v)}
-                onlyKidFavorite={onlyKidFavorite}
-                onToggleKidFavorite={() => setOnlyKidFavorite((v) => !v)}
-                hideCompleted={hideCompleted}
-                onToggleHideCompleted={() => setHideCompleted((v) => !v)}
-                hasActiveFilters={hasActiveFilters}
-                onResetFilters={handleResetFilters}
-                activePalette={activePalette}
-              />
-
               <TimelinePanel
                 visibleDays={visibleDays}
                 selectedDayId={effectiveSelectedDayId}
@@ -488,7 +350,6 @@ export function App() {
                 onHoverStop={setHoveredStopId}
                 onToggleComplete={handleToggleComplete}
                 onFocusDayOnMap={handleSelectDay}
-                onResetFilters={handleResetFilters}
               />
             </aside>
           </div>

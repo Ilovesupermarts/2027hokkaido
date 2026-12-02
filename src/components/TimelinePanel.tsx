@@ -54,7 +54,6 @@ interface TimelinePanelProps {
   onHoverStop: (stopId: string | null) => void
   onToggleComplete: (stopId: string) => void
   onFocusDayOnMap: (dayId: string) => void
-  onResetFilters: () => void
 }
 
 function TransitIcon({ mode }: { mode: TransitMode }) {
@@ -92,7 +91,6 @@ export function TimelinePanel({
   onHoverStop,
   onToggleComplete,
   onFocusDayOnMap,
-  onResetFilters,
 }: TimelinePanelProps) {
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({})
   const [copiedId, setCopiedId] = useState<string | null>(null)
@@ -140,21 +138,12 @@ export function TimelinePanel({
             <SearchX className="h-6 w-6" />
           </div>
           <h3 className="font-editorial mt-4 text-base font-bold text-[var(--wada-ink)]">
-            No matching stops found
+            No stops scheduled
           </h3>
           <p className="mt-1 max-w-xs text-sm text-[var(--wada-ink-muted)]">
-            Try broadening your search keyword or switching to another day or
-            category filter.
+            Try switching to another day to view planned stops and transit
+            routes.
           </p>
-          <button
-            id="empty-reset-filters-btn"
-            type="button"
-            onClick={onResetFilters}
-            className="mt-4 rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-sm transition-transform hover:scale-[1.02]"
-            style={{ backgroundColor: tokens.primary }}
-          >
-            Reset all filters
-          </button>
         </div>
       </div>
     )
@@ -387,7 +376,7 @@ export function TimelinePanel({
                         }}
                         onMouseEnter={() => onHoverStop(stop.id)}
                         onMouseLeave={() => onHoverStop(null)}
-                        className={`washi-card group relative cursor-pointer overflow-hidden rounded-2xl border p-4 transition-all duration-200 focus:outline-none ${
+                        className={`washi-card group relative cursor-pointer overflow-hidden rounded-2xl border p-3.5 transition-all duration-200 focus:outline-none sm:p-4 ${
                           isSelected
                             ? 'bg-white/95 shadow-md'
                             : isHovered
@@ -413,30 +402,27 @@ export function TimelinePanel({
                           aria-hidden="true"
                         />
 
-                        <div className="flex items-start gap-3.5 pl-1">
-                          {/* Matching Numbered Pin Badge */}
-                          <div className="flex flex-col items-center pt-0.5">
-                            <span
-                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold text-white shadow-xs ring-2 ring-[#FFFDF9] transition-transform ${
-                                isSelected || isHovered ? 'scale-110' : ''
-                              }`}
-                              style={{
-                                backgroundColor: pinColor,
-                                boxShadow: isSelected
-                                  ? `0 0 0 3px ${pinColor}28`
-                                  : undefined,
-                              }}
-                              aria-label={`Stop ${pinNumber}`}
-                            >
-                              {pinNumber}
-                            </span>
-                          </div>
+                        <div className="min-w-0 pl-1.5">
+                          {/* Top Meta Row with Inline Pin Badge */}
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                              {/* Matching Numbered Pin Badge */}
+                              <span
+                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold text-white shadow-xs ring-2 ring-[#FFFDF9] transition-transform sm:h-8 sm:w-8 ${
+                                  isSelected || isHovered ? 'scale-110' : ''
+                                }`}
+                                style={{
+                                  backgroundColor: pinColor,
+                                  boxShadow: isSelected
+                                    ? `0 0 0 3px ${pinColor}28`
+                                    : undefined,
+                                }}
+                                aria-label={`Stop ${pinNumber}`}
+                              >
+                                {pinNumber}
+                              </span>
 
-                          {/* Card Body */}
-                          <div className="min-w-0 flex-1">
-                            {/* Top Meta Row */}
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex flex-wrap items-center gap-1.5">
+                              <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
                                 <span className="inline-flex items-center gap-1 font-mono-code text-xs font-semibold text-[var(--wada-ink)]">
                                   <Clock className="h-3 w-3 text-[var(--wada-ink-muted)]" />
                                   {stop.time}
@@ -463,194 +449,194 @@ export function TimelinePanel({
                                   {booking.label}
                                 </span>
                               </div>
-
-                              {/* Visited Check Toggle */}
-                              <button
-                                id={`check-stop-${stop.id}`}
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation()
-                                  onToggleComplete(stop.id)
-                                }}
-                                title={
-                                  isCompleted
-                                    ? 'Mark as not visited'
-                                    : 'Mark stop as visited'
-                                }
-                                className="inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-all"
-                                style={
-                                  isCompleted
-                                    ? {
-                                        borderColor: `${tokens.botanical}45`,
-                                        backgroundColor: tokens.botanicalSoft,
-                                        color: tokens.botanicalDeep,
-                                      }
-                                    : {
-                                        borderColor: tokens.border,
-                                        backgroundColor:
-                                          'rgba(255,255,255,0.65)',
-                                        color: tokens.inkMuted,
-                                      }
-                                }
-                              >
-                                <CheckCircle2 className="h-3.5 w-3.5" />
-                                <span>{isCompleted ? 'Done' : 'Check'}</span>
-                              </button>
                             </div>
 
-                            {/* Title + Japanese Name */}
-                            <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                              <h3
-                                className={`text-[15px] font-bold text-[var(--wada-ink)] ${
-                                  isCompleted
-                                    ? 'line-through decoration-[var(--wada-ink-muted)]'
-                                    : ''
-                                }`}
-                              >
-                                {stop.title}
-                              </h3>
-                              <span className="font-jp text-xs font-medium text-[var(--wada-ink-muted)]">
-                                {stop.japaneseName}
-                              </span>
-                            </div>
-
-                            {/* Highlights & Location */}
-                            <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--wada-ink-muted)]">
-                              <span className="inline-flex items-center gap-1">
-                                <MapPin className="h-3 w-3 shrink-0" />
-                                <span>{stop.neighborhood}</span>
-                              </span>
-                              {stop.estimatedCostJpy && (
-                                <>
-                                  <span className="text-[var(--wada-border-strong)]">
-                                    •
-                                  </span>
-                                  <span className="font-semibold text-[var(--wada-ink-soft)]">
-                                    {stop.estimatedCostJpy}
-                                  </span>
-                                </>
-                              )}
-                              {stop.mustSee && (
-                                <span
-                                  className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold"
-                                  style={{
-                                    backgroundColor: tokens.primarySoft,
-                                    color: tokens.primaryDeep,
-                                  }}
-                                >
-                                  <Star className="h-2.5 w-2.5 fill-current" />
-                                  Must-See
-                                </span>
-                              )}
-                              {stop.kidFavorite && (
-                                <span
-                                  className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold"
-                                  style={{
-                                    backgroundColor: tokens.tertiarySoft,
-                                    color: tokens.tertiaryDeep,
-                                  }}
-                                >
-                                  <Sparkles className="h-2.5 w-2.5" />
-                                  Kid Favorite
-                                </span>
-                              )}
-                            </div>
-
-                            {/* Summary */}
-                            <p className="mt-2 text-[13px] leading-relaxed text-[var(--wada-ink-soft)]">
-                              {stop.summary}
-                            </p>
-
-                            {/* Family Tip Callout — tinted with seasonal warm highlight pigment */}
-                            <div
-                              className="mt-2.5 rounded-xl border-l-[3px] px-3 py-2 text-xs leading-relaxed text-[var(--wada-ink-soft)]"
-                              style={{
-                                backgroundColor: tokens.tertiarySoft,
-                                borderLeftColor: tokens.tertiary,
+                            {/* Visited Check Toggle */}
+                            <button
+                              id={`check-stop-${stop.id}`}
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                onToggleComplete(stop.id)
                               }}
+                              title={
+                                isCompleted
+                                  ? 'Mark as not visited'
+                                  : 'Mark stop as visited'
+                              }
+                              className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition-all"
+                              style={
+                                isCompleted
+                                  ? {
+                                      borderColor: `${tokens.botanical}45`,
+                                      backgroundColor: tokens.botanicalSoft,
+                                      color: tokens.botanicalDeep,
+                                    }
+                                  : {
+                                      borderColor: tokens.border,
+                                      backgroundColor:
+                                        'rgba(255,255,255,0.65)',
+                                      color: tokens.inkMuted,
+                                    }
+                              }
                             >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              <span>{isCompleted ? 'Done' : 'Check'}</span>
+                            </button>
+                          </div>
+
+                          {/* Title + Japanese Name */}
+                          <div className="mt-2 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            <h3
+                              className={`text-[15px] font-bold text-[var(--wada-ink)] ${
+                                isCompleted
+                                  ? 'line-through decoration-[var(--wada-ink-muted)]'
+                                  : ''
+                              }`}
+                            >
+                              {stop.title}
+                            </h3>
+                            <span className="font-jp text-xs font-medium text-[var(--wada-ink-muted)]">
+                              {stop.japaneseName}
+                            </span>
+                          </div>
+
+                          {/* Highlights & Location */}
+                          <div className="mt-1 flex flex-wrap items-center gap-2 text-[11px] text-[var(--wada-ink-muted)]">
+                            <span className="inline-flex items-center gap-1">
+                              <MapPin className="h-3 w-3 shrink-0" />
+                              <span>{stop.neighborhood}</span>
+                            </span>
+                            {stop.estimatedCostJpy && (
+                              <>
+                                <span className="text-[var(--wada-border-strong)]">
+                                  •
+                                </span>
+                                <span className="font-semibold text-[var(--wada-ink-soft)]">
+                                  {stop.estimatedCostJpy}
+                                </span>
+                              </>
+                            )}
+                            {stop.mustSee && (
                               <span
-                                className="font-bold"
-                                style={{ color: tokens.tertiaryDeep }}
+                                className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold"
+                                style={{
+                                  backgroundColor: tokens.primarySoft,
+                                  color: tokens.primaryDeep,
+                                }}
                               >
-                                Family Tip:{' '}
+                                <Star className="h-2.5 w-2.5 fill-current" />
+                                Must-See
                               </span>
-                              {stop.familyTip}
+                            )}
+                            {stop.kidFavorite && (
+                              <span
+                                className="inline-flex items-center gap-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-bold"
+                                style={{
+                                  backgroundColor: tokens.tertiarySoft,
+                                  color: tokens.tertiaryDeep,
+                                }}
+                              >
+                                <Sparkles className="h-2.5 w-2.5" />
+                                Kid Favorite
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Summary */}
+                          <p className="mt-2 text-[13px] leading-relaxed text-[var(--wada-ink-soft)]">
+                            {stop.summary}
+                          </p>
+
+                          {/* Family Tip Callout — tinted with seasonal warm highlight pigment */}
+                          <div
+                            className="mt-2.5 rounded-xl border-l-[3px] px-3 py-2 text-xs leading-relaxed text-[var(--wada-ink-soft)]"
+                            style={{
+                              backgroundColor: tokens.tertiarySoft,
+                              borderLeftColor: tokens.tertiary,
+                            }}
+                          >
+                            <span
+                              className="font-bold"
+                              style={{ color: tokens.tertiaryDeep }}
+                            >
+                              Family Tip:{' '}
+                            </span>
+                            {stop.familyTip}
+                          </div>
+
+                          {/* Footer Actions */}
+                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--wada-border)] pt-2.5">
+                            <div className="flex flex-wrap items-center gap-1">
+                              {stop.tags.slice(0, 3).map((tag) => (
+                                <span
+                                  key={tag}
+                                  className="rounded-md border border-[var(--wada-border)] bg-white/70 px-2 py-0.5 text-[10px] font-medium text-[var(--wada-ink-soft)]"
+                                >
+                                  {tag}
+                                </span>
+                              ))}
                             </div>
 
-                            {/* Footer Actions */}
-                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--wada-border)] pt-2.5">
-                              <div className="flex flex-wrap items-center gap-1">
-                                {stop.tags.slice(0, 3).map((tag) => (
-                                  <span
-                                    key={tag}
-                                    className="rounded-md border border-[var(--wada-border)] bg-white/70 px-2 py-0.5 text-[10px] font-medium text-[var(--wada-ink-soft)]"
-                                  >
-                                    {tag}
-                                  </span>
-                                ))}
-                              </div>
-
-                              <div className="flex items-center gap-1 sm:gap-1.5">
-                                {onLocateStopOnMap && (
-                                  <button
-                                    type="button"
-                                    onClick={(e) => {
-                                      e.stopPropagation()
-                                      onLocateStopOnMap(stop)
-                                    }}
-                                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors lg:hidden"
-                                    style={{
-                                      backgroundColor: `${pinColor}16`,
-                                      color: pinColor,
-                                    }}
-                                    title="View pin on map"
-                                  >
-                                    <MapPin className="h-3 w-3" />
-                                    <span>Pin</span>
-                                  </button>
-                                )}
-
+                            <div className="flex items-center gap-1 sm:gap-1.5">
+                              {onLocateStopOnMap && (
                                 <button
                                   type="button"
-                                  onClick={(e) => handleCopyJapanese(stop, e)}
-                                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-[var(--wada-ink-soft)] transition-colors hover:bg-black/5 hover:text-[var(--wada-ink)]"
-                                  title="Copy Japanese name & address for taxi or navigation"
+                                  onClick={(e) => {
+                                    e.stopPropagation()
+                                    onLocateStopOnMap(stop)
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors lg:hidden"
+                                  style={{
+                                    backgroundColor: `${pinColor}16`,
+                                    color: pinColor,
+                                  }}
+                                  title="View pin on map"
                                 >
-                                  {copiedId === stop.id ? (
-                                    <>
-                                      <Check
-                                        className="h-3 w-3"
-                                        style={{ color: tokens.botanical }}
-                                      />
-                                      <span
-                                        style={{ color: tokens.botanicalDeep }}
-                                      >
-                                        Copied
-                                      </span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Copy className="h-3 w-3" />
-                                      <span>JP</span>
-                                    </>
-                                  )}
+                                  <MapPin className="h-3 w-3" />
+                                  <span>Pin</span>
                                 </button>
+                              )}
 
-                                <a
-                                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                                    `${stop.title} ${stop.japaneseName} Hokkaido`,
-                                  )}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  onClick={(e) => e.stopPropagation()}
-                                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors hover:bg-black/5"
-                                  style={{ color: tokens.secondaryDeep }}
-                                >
-                                  <span>Maps</span>
-                                  <ExternalLink className="h-3 w-3" />
-                                </a>
-                              </div>
+                              <button
+                                type="button"
+                                onClick={(e) => handleCopyJapanese(stop, e)}
+                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium text-[var(--wada-ink-soft)] transition-colors hover:bg-black/5 hover:text-[var(--wada-ink)]"
+                                title="Copy Japanese name & address for taxi or navigation"
+                              >
+                                {copiedId === stop.id ? (
+                                  <>
+                                    <Check
+                                      className="h-3 w-3"
+                                      style={{ color: tokens.botanical }}
+                                    />
+                                    <span
+                                      style={{ color: tokens.botanicalDeep }}
+                                    >
+                                      Copied
+                                    </span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Copy className="h-3 w-3" />
+                                    <span>JP</span>
+                                  </>
+                                )}
+                              </button>
+
+                              <a
+                                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                                  `${stop.title} ${stop.japaneseName} Hokkaido`,
+                                )}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(e) => e.stopPropagation()}
+                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors hover:bg-black/5"
+                                style={{ color: tokens.secondaryDeep }}
+                              >
+                                <span>Maps</span>
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
                             </div>
                           </div>
                         </div>
@@ -660,7 +646,7 @@ export function TimelinePanel({
                       {showTransitLeg && stop.transitToNext && (
                         <div className="relative flex items-center gap-3 py-2 pl-7">
                           <div
-                            className="absolute top-0 bottom-0 left-[34px] w-0.5 border-l-2 border-dashed"
+                            className="absolute top-0 bottom-0 left-[33px] w-0.5 border-l-2 border-dashed sm:left-[37px]"
                             style={{
                               borderColor: 'rgba(255, 253, 249, 0.88)',
                               filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.22))',
