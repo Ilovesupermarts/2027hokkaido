@@ -1,19 +1,35 @@
 import {
   PRECOMPUTED_ROAD_ROUTES,
   type PrecomputedRoadLeg,
+  type RouteSegment,
 } from '../data/routes'
-import type { ItineraryStop } from '../types/itinerary'
+import type { ItineraryStop, TransitMode } from '../types/itinerary'
 import { googleComputeRoute, hasGoogleMapsApiKey } from './googleMaps'
 
 const dynamicRouteCache = new Map<string, PrecomputedRoadLeg>()
 const inFlightRequests = new Map<string, Promise<PrecomputedRoadLeg | null>>()
 
+export function clearDynamicRouteCache(): void {
+  dynamicRouteCache.clear()
+}
+
 export function getRouteKey(from: ItineraryStop, to: ItineraryStop): string {
   return `${from.id}->${to.id}`
 }
 
-function getCoordRouteKey(from: ItineraryStop, to: ItineraryStop): string {
-  return `${from.lat.toFixed(4)},${from.lng.toFixed(4)}->${to.lat.toFixed(4)},${to.lng.toFixed(4)}`
+function resolveRouteMode(
+  from: ItineraryStop,
+  mode?: TransitMode,
+): TransitMode {
+  return mode ?? from.transitToNext?.mode ?? 'drive'
+}
+
+function getCoordRouteKey(
+  from: ItineraryStop,
+  to: ItineraryStop,
+  mode: TransitMode,
+): string {
+  return `${mode}:${from.lat.toFixed(4)},${from.lng.toFixed(4)}->${to.lat.toFixed(4)},${to.lng.toFixed(4)}`
 }
 
 function isNearPoint(
@@ -46,59 +62,416 @@ function precomputedMatchesStops(
   )
 }
 
+function computePathDistanceKm(coords: [number, number][]): number {
+  let total = 0
+  for (let i = 1; i < coords.length; i++) {
+    total += haversineKm(
+      coords[i - 1][0],
+      coords[i - 1][1],
+      coords[i][0],
+      coords[i][1],
+    )
+  }
+  return Math.round(total * 10) / 10
+}
+
+function downsamplePath(
+  coords: [number, number][],
+  maxPoints = 1200,
+): [number, number][] {
+  if (coords.length <= maxPoints) return coords
+  const result: [number, number][] = [coords[0]]
+  const step = (coords.length - 1) / (maxPoints - 1)
+  for (let i = 1; i < maxPoints - 1; i++) {
+    result.push(coords[Math.round(i * step)])
+  }
+  result.push(coords[coords.length - 1])
+  return result
+}
+
+function reverseSegmentLabel(label: string): string {
+  const parenMatch = label.match(/^(.+?\()([^()]+)(\).*)$/)
+  if (!parenMatch) return label
+  const [, prefix, inner, suffix] = parenMatch
+  if (!inner.includes('→')) return label
+  const [routePart, ...restParts] = inner.split(' · ')
+  const reversedStops = routePart
+    .split(' → ')
+    .map((s) => s.trim())
+    .reverse()
+    .join(' → ')
+  const rebuilt = [reversedStops, ...restParts].join(' · ')
+  return `${prefix}${rebuilt}${suffix}`
+}
+
 /**
- * Synchronously returns a precomputed or cached real road route for a pair of stops,
- * or null if coordinates changed or an asynchronous OSRM lookup is needed.
+ * Matches any intercity train leg along the bundled Tohoku & Hokkaido Shinkansen railway
+ * geometry (in either direction, including full or partial corridors) and preserves
+ * Seikan Undersea Tunnel segment metadata.
+ */
+function matchPrecomputedShinkansenRoute(
+  from: ItineraryStop,
+  to: ItineraryStop,
+): PrecomputedRoadLeg | null {
+  const straightKm = haversineKm(from.lat, from.lng, to.lat, to.lng)
+  if (straightKm < 15) return null
+
+  const baseLeg = PRECOMPUTED_ROAD_ROUTES['d8-s4->d8-s5']
+  if (!baseLeg?.segments || baseLeg.segments.length === 0) return null
+
+  interface FlatVertex {
+    segIdx: number
+    coord: [number, number]
+  }
+  const flat: FlatVertex[] = []
+  baseLeg.segments.forEach((seg, segIdx) => {
+    seg.coordinates.forEach((coord) => {
+      flat.push({ segIdx, coord })
+    })
+  })
+  if (flat.length < 2) return null
+
+  let fromIdx = -1
+  let fromMinKm = Infinity
+  let toIdx = -1
+  let toMinKm = Infinity
+
+  for (let i = 0; i < flat.length; i++) {
+    const [lat, lng] = flat[i].coord
+    const dFrom = haversineKm(from.lat, from.lng, lat, lng)
+    if (dFrom < fromMinKm) {
+      fromMinKm = dFrom
+      fromIdx = i
+    }
+    const dTo = haversineKm(to.lat, to.lng, lat, lng)
+    if (dTo < toMinKm) {
+      toMinKm = dTo
+      toIdx = i
+    }
+  }
+
+  if (fromMinKm > 18 || toMinKm > 18 || fromIdx === toIdx) {
+    return null
+  }
+
+  const reversed = fromIdx > toIdx
+  const sliced = reversed
+    ? flat.slice(toIdx, fromIdx + 1).reverse()
+    : flat.slice(fromIdx, toIdx + 1)
+
+  const segments: RouteSegment[] = []
+  const allCoords: [number, number][] = []
+
+  for (const vertex of sliced) {
+    const srcSeg = baseLeg.segments[vertex.segIdx]
+    const lastSeg = segments[segments.length - 1]
+    const label = reversed ? reverseSegmentLabel(srcSeg.label) : srcSeg.label
+    if (!lastSeg || lastSeg.label !== label || lastSeg.kind !== srcSeg.kind) {
+      const prevPt = allCoords[allCoords.length - 1]
+      const segCoords: [number, number][] = prevPt
+        ? [prevPt, vertex.coord]
+        : [vertex.coord]
+      segments.push({
+        kind: srcSeg.kind,
+        label,
+        coordinates: segCoords,
+      })
+    } else {
+      const lastPt = lastSeg.coordinates[lastSeg.coordinates.length - 1]
+      if (
+        !lastPt ||
+        lastPt[0] !== vertex.coord[0] ||
+        lastPt[1] !== vertex.coord[1]
+      ) {
+        lastSeg.coordinates.push(vertex.coord)
+      }
+    }
+
+    const lastAll = allCoords[allCoords.length - 1]
+    if (
+      !lastAll ||
+      lastAll[0] !== vertex.coord[0] ||
+      lastAll[1] !== vertex.coord[1]
+    ) {
+      allCoords.push(vertex.coord)
+    }
+  }
+
+  if (allCoords.length < 2) return null
+
+  if (fromMinKm > 0.25) {
+    const startPt: [number, number] = [from.lat, from.lng]
+    allCoords.unshift(startPt)
+    segments[0]?.coordinates.unshift(startPt)
+  }
+  if (toMinKm > 0.25) {
+    const endPt: [number, number] = [to.lat, to.lng]
+    allCoords.push(endPt)
+    segments[segments.length - 1]?.coordinates.push(endPt)
+  }
+
+  const validSegments = segments.filter((s) => s.coordinates.length >= 2)
+
+  return {
+    kind: 'shinkansen',
+    distanceKm: computePathDistanceKm(allCoords),
+    coordinates: allCoords,
+    segments: validSegments.length > 0 ? validSegments : undefined,
+  }
+}
+
+function matchPrecomputedRoadByCoords(
+  from: ItineraryStop,
+  to: ItineraryStop,
+): PrecomputedRoadLeg | null {
+  for (const leg of Object.values(PRECOMPUTED_ROAD_ROUTES)) {
+    if (leg.kind === 'shinkansen' || leg.coordinates.length < 2) continue
+    if (precomputedMatchesStops(leg, from, to)) {
+      return leg
+    }
+    if (
+      isNearPoint(leg.coordinates[0], to.lat, to.lng) &&
+      isNearPoint(leg.coordinates[leg.coordinates.length - 1], from.lat, from.lng)
+    ) {
+      return {
+        ...leg,
+        coordinates: [...leg.coordinates].reverse(),
+      }
+    }
+  }
+  return null
+}
+
+/**
+ * Synchronously returns a precomputed or cached transit-mode route for a pair of stops,
+ * or null if an asynchronous mode-specific lookup is needed.
  */
 export function getCachedRoadRoute(
   from: ItineraryStop,
   to: ItineraryStop,
+  mode?: TransitMode,
 ): PrecomputedRoadLeg | null {
-  const idKey = getRouteKey(from, to)
-  const precomputed = PRECOMPUTED_ROAD_ROUTES[idKey]
-  if (precomputed && precomputedMatchesStops(precomputed, from, to)) {
-    return precomputed
+  const effectiveMode = resolveRouteMode(from, mode)
+
+  if (effectiveMode === 'ropeway') {
+    const coords: [number, number][] = [
+      [from.lat, from.lng],
+      [to.lat, to.lng],
+    ]
+    return {
+      kind: 'road',
+      distanceKm: computePathDistanceKm(coords),
+      coordinates: coords,
+    }
   }
-  return dynamicRouteCache.get(getCoordRouteKey(from, to)) ?? null
+
+  const cached = dynamicRouteCache.get(
+    getCoordRouteKey(from, to, effectiveMode),
+  )
+  if (cached) return cached
+
+  if (effectiveMode === 'train') {
+    const shinkansen = matchPrecomputedShinkansenRoute(from, to)
+    if (shinkansen) {
+      dynamicRouteCache.set(
+        getCoordRouteKey(from, to, effectiveMode),
+        shinkansen,
+      )
+      return shinkansen
+    }
+    return null
+  }
+
+  if (effectiveMode === 'drive' || effectiveMode === 'bus') {
+    const idKey = getRouteKey(from, to)
+    const precomputed = PRECOMPUTED_ROAD_ROUTES[idKey]
+    if (
+      precomputed &&
+      precomputed.kind !== 'shinkansen' &&
+      precomputedMatchesStops(precomputed, from, to)
+    ) {
+      return precomputed
+    }
+    return matchPrecomputedRoadByCoords(from, to)
+  }
+
+  return null
+}
+
+async function fetchOsrmGeometry(
+  baseUrl: string,
+  profile: 'driving' | 'foot',
+  from: ItineraryStop,
+  to: ItineraryStop,
+): Promise<PrecomputedRoadLeg | null> {
+  try {
+    const url = `${baseUrl}/${profile}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`
+    const res = await fetch(url)
+    if (!res.ok) return null
+    const data = (await res.json()) as {
+      code?: string
+      routes?: {
+        distance: number
+        geometry: { coordinates: [number, number][] }
+      }[]
+    }
+    const route = data.routes?.[0]
+    if (data.code !== 'Ok' || !route?.geometry?.coordinates?.length) {
+      return null
+    }
+    const coords = downsamplePath(
+      route.geometry.coordinates.map(([lng, lat]) => [lat, lng]),
+    )
+    if (coords.length < 2) return null
+    return {
+      kind: 'road',
+      distanceKm: Math.round((route.distance / 1000) * 10) / 10,
+      coordinates: coords,
+    }
+  } catch {
+    return null
+  }
+}
+
+async function fetchBRouterRailGeometry(
+  from: ItineraryStop,
+  to: ItineraryStop,
+): Promise<PrecomputedRoadLeg | null> {
+  try {
+    const straightKm = haversineKm(from.lat, from.lng, to.lat, to.lng)
+    if (straightKm < 0.8) return null
+
+    const url = `https://brouter.de/brouter?lonlats=${from.lng},${from.lat}|${to.lng},${to.lat}&profile=rail&alternativeidx=0&format=geojson`
+    const res = await fetch(url)
+    if (!res.ok) return null
+    const data = (await res.json()) as {
+      features?: {
+        properties?: { 'track-length'?: string }
+        geometry?: { coordinates?: [number, number, ...number[]][] }
+      }[]
+    }
+    const feature = data.features?.[0]
+    const rawCoords = feature?.geometry?.coordinates
+    if (!rawCoords || rawCoords.length < 2) return null
+
+    const trackMeters = Number.parseFloat(
+      feature.properties?.['track-length'] ?? '',
+    )
+    const coords: [number, number][] = downsamplePath(
+      rawCoords.map(([lng, lat]) => [lat, lng]),
+    )
+    const distKm = Number.isFinite(trackMeters)
+      ? Math.round((trackMeters / 1000) * 10) / 10
+      : computePathDistanceKm(coords)
+
+    // Guard against track-gauge snapping detours (e.g. Shinkansen vs narrow-gauge loops)
+    if (distKm > Math.max(straightKm * 2.4, straightKm + 20)) {
+      return null
+    }
+
+    if (
+      haversineKm(from.lat, from.lng, coords[0][0], coords[0][1]) > 0.15
+    ) {
+      coords.unshift([from.lat, from.lng])
+    }
+    const last = coords[coords.length - 1]
+    if (haversineKm(to.lat, to.lng, last[0], last[1]) > 0.15) {
+      coords.push([to.lat, to.lng])
+    }
+
+    return {
+      kind: 'shinkansen',
+      distanceKm: distKm,
+      coordinates: coords,
+    }
+  } catch {
+    return null
+  }
 }
 
 /**
- * Fetches a real road route between any two stops via OSRM and caches the result.
- * Used as a dynamic fallback when category/search filters connect non-adjacent stops
- * or when stop coordinates have been edited in Admin Studio.
+ * Fetches a real transit-mode route between any two stops and caches the result:
+ * - Uses Google Maps Routes API polylines when an API key is configured
+ * - Uses bundled Shinkansen tracks / BRouter OSM rail tracks for Train mode
+ * - Uses OpenStreetMap pedestrian routing for Walk mode
+ * - Uses full-detail OSRM driving routing for Car/Bus mode
  */
 export async function fetchRoadRoute(
   from: ItineraryStop,
   to: ItineraryStop,
+  mode?: TransitMode,
 ): Promise<PrecomputedRoadLeg | null> {
-  const cached = getCachedRoadRoute(from, to)
+  const effectiveMode = resolveRouteMode(from, mode)
+  const cached = getCachedRoadRoute(from, to, effectiveMode)
   if (cached) return cached
 
-  const key = getCoordRouteKey(from, to)
+  const key = getCoordRouteKey(from, to, effectiveMode)
   const existing = inFlightRequests.get(key)
   if (existing) return existing
 
   const promise = (async () => {
     try {
-      const url = `https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=simplified&geometries=geojson`
-      const res = await fetch(url)
-      if (!res.ok) return null
-      const data = (await res.json()) as {
-        code?: string
-        routes?: {
-          distance: number
-          geometry: { coordinates: [number, number][] }
-        }[]
+      // 1. Official Google Maps Routes API polyline when API key is configured
+      if (hasGoogleMapsApiKey() && effectiveMode !== 'ropeway') {
+        const gRoute = await googleComputeRoute(
+          { lat: from.lat, lng: from.lng },
+          { lat: to.lat, lng: to.lng },
+          effectiveMode,
+        )
+        if (gRoute?.coordinates && gRoute.coordinates.length >= 2) {
+          const leg: PrecomputedRoadLeg = {
+            kind: effectiveMode === 'train' ? 'shinkansen' : 'road',
+            distanceKm:
+              gRoute.distanceKm > 0
+                ? gRoute.distanceKm
+                : computePathDistanceKm(gRoute.coordinates),
+            coordinates: downsamplePath(gRoute.coordinates),
+          }
+          dynamicRouteCache.set(key, leg)
+          return leg
+        }
       }
-      const route = data.routes?.[0]
-      if (data.code !== 'Ok' || !route?.geometry?.coordinates?.length) {
-        return null
+
+      // 2. Mode-specific open routing fallbacks
+      let leg: PrecomputedRoadLeg | null = null
+
+      if (effectiveMode === 'train') {
+        leg = await fetchBRouterRailGeometry(from, to)
+        if (!leg) {
+          leg = await fetchOsrmGeometry(
+            'https://router.project-osrm.org/route/v1',
+            'driving',
+            from,
+            to,
+          )
+        }
+      } else if (effectiveMode === 'walk') {
+        leg = await fetchOsrmGeometry(
+          'https://routing.openstreetmap.de/routed-foot/route/v1',
+          'foot',
+          from,
+          to,
+        )
+        if (!leg) {
+          leg = await fetchOsrmGeometry(
+            'https://router.project-osrm.org/route/v1',
+            'driving',
+            from,
+            to,
+          )
+        }
+      } else {
+        leg = await fetchOsrmGeometry(
+          'https://router.project-osrm.org/route/v1',
+          'driving',
+          from,
+          to,
+        )
       }
-      const leg: PrecomputedRoadLeg = {
-        distanceKm: Math.round((route.distance / 1000) * 10) / 10,
-        coordinates: route.geometry.coordinates.map(([lng, lat]) => [lat, lng]),
+
+      if (leg) {
+        dynamicRouteCache.set(key, leg)
       }
-      dynamicRouteCache.set(key, leg)
       return leg
     } catch {
       return null

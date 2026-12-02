@@ -8,10 +8,18 @@ import {
   Route,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { TRANSIT_MODE_LABEL } from '../data/categories'
+import type { PrecomputedRoadLeg } from '../data/routes'
 import type { SeasonalPalette } from '../theme/haishokuTheme'
-import type { ItineraryDay, ItineraryStop } from '../types/itinerary'
+import type {
+  ItineraryDay,
+  ItineraryStop,
+  TransitMode,
+} from '../types/itinerary'
+import { subscribeGoogleMapsKeyChange } from '../utils/googleMaps'
 import {
   buildGoogleMapsPlaceUrl,
+  clearDynamicRouteCache,
   fetchRoadRoute,
   getCachedRoadRoute,
   getStopLocationLabel,
@@ -135,6 +143,14 @@ export function ItineraryMap({
 
   const [tileStyle, setTileStyle] = useState<TileStyleId>('esri-street')
   const [showRoutes, setShowRoutes] = useState(true)
+  const [gmapsKeyRev, setGmapsKeyRev] = useState(0)
+
+  useEffect(() => {
+    return subscribeGoogleMapsKeyChange(() => {
+      clearDynamicRouteCache()
+      setGmapsKeyRev((r) => r + 1)
+    })
+  }, [])
 
   const flatVisibleStops = useMemo(
     () =>
@@ -250,7 +266,7 @@ export function ItineraryMap({
     [flatVisibleStops],
   )
 
-  // Draw road route polylines between consecutive stops
+  // Draw transit-mode route polylines between consecutive stops
   useEffect(() => {
     const map = mapRef.current
     const routeLayer = routeLayerRef.current
@@ -264,6 +280,7 @@ export function ItineraryMap({
     interface LegSpec {
       from: ItineraryStop
       to: ItineraryStop
+      mode: TransitMode
       color: string
       dayLabel: string
     }
@@ -278,6 +295,7 @@ export function ItineraryMap({
         legs.push({
           from: stops[i],
           to: stops[i + 1],
+          mode: stops[i].transitToNext?.mode ?? 'drive',
           color: dayColor,
           dayLabel: `Day ${day.dayNumber}`,
         })
@@ -285,60 +303,162 @@ export function ItineraryMap({
 
       if (isOverview && dayIdx < nonEmptyDays.length - 1) {
         const nextEntry = nonEmptyDays[dayIdx + 1]
+        const lastStop = stops[stops.length - 1]
         legs.push({
-          from: stops[stops.length - 1],
+          from: lastStop,
           to: nextEntry.stops[0],
+          mode: lastStop.transitToNext?.mode ?? 'drive',
           color: dayColorMap[nextEntry.day.id] ?? nextEntry.day.accentColor,
           dayLabel: `Day ${day.dayNumber} → Day ${nextEntry.day.dayNumber}`,
         })
       }
     })
 
-    const addRoadPolyline = (
+    const buildTooltipHtml = (
+      leg: LegSpec,
+      distanceKm?: number,
+      segmentLabel?: string,
+    ) => {
+      const modeLabel = TRANSIT_MODE_LABEL[leg.mode]
+      const distSuffix =
+        typeof distanceKm === 'number' && distanceKm > 0
+          ? ` · ${distanceKm.toFixed(1)} km`
+          : ''
+      const segSuffix = segmentLabel
+        ? `<div style="font-size:10.5px; opacity:0.85; margin-top:2px;">${escapeHtml(segmentLabel)}</div>`
+        : ''
+      return `<strong>${escapeHtml(leg.dayLabel)} · ${escapeHtml(modeLabel)}</strong>: ${escapeHtml(leg.from.title)} → ${escapeHtml(leg.to.title)}${distSuffix}${segSuffix}`
+    }
+
+    const addStyledPolyline = (
       coords: [number, number][],
       leg: LegSpec,
       distanceKm?: number,
-    ) => {
+      options: { loading?: boolean; segmentLabel?: string } = {},
+    ): L.Layer[] => {
+      const isWalk = leg.mode === 'walk'
+      const isTrain = leg.mode === 'train'
+      const isRopeway = leg.mode === 'ropeway'
+      const layers: L.Layer[] = []
+
+      const baseWeight = isWalk ? 3.2 : isTrain ? 4.2 : 3.6
+      const haloWeight = isWalk ? 5.6 : isTrain ? 7.2 : 6.5
+
       const halo = L.polyline(coords, {
         color: '#FFFFFF',
-        weight: 6.5,
-        opacity: 0.9,
+        weight: haloWeight,
+        opacity: options.loading ? 0.55 : 0.92,
         lineCap: 'round',
         lineJoin: 'round',
         interactive: false,
       }).addTo(routeLayer)
+      layers.push(halo)
 
       const line = L.polyline(coords, {
         color: leg.color,
-        weight: 3.6,
-        opacity: 0.92,
+        weight: baseWeight,
+        opacity: options.loading ? 0.45 : 0.94,
+        dashArray: options.loading
+          ? '6 8'
+          : isWalk
+            ? '2 7'
+            : isRopeway
+              ? '8 5'
+              : undefined,
         lineCap: 'round',
         lineJoin: 'round',
       }).addTo(routeLayer)
+      layers.push(line)
 
-      const distSuffix =
-        typeof distanceKm === 'number' ? ` · ${distanceKm.toFixed(1)} km` : ''
-      line.bindTooltip(
-        `<strong>${escapeHtml(leg.dayLabel)}</strong>: ${escapeHtml(leg.from.title)} → ${escapeHtml(leg.to.title)}${distSuffix}`,
-        { sticky: true, opacity: 0.96 },
-      )
+      let railTies: L.Polyline | null = null
+      if (isTrain && !options.loading) {
+        railTies = L.polyline(coords, {
+          color: '#FFFFFF',
+          weight: 1.6,
+          opacity: 0.78,
+          dashArray: '3 9',
+          lineCap: 'butt',
+          interactive: false,
+        }).addTo(routeLayer)
+        layers.push(railTies)
+      }
+
+      line.bindTooltip(buildTooltipHtml(leg, distanceKm, options.segmentLabel), {
+        sticky: true,
+        opacity: 0.96,
+      })
 
       line.on('mouseover', () => {
-        line.setStyle({ weight: 5, opacity: 1 })
-        halo.setStyle({ weight: 8 })
+        line.setStyle({ weight: baseWeight + 1.4, opacity: 1 })
+        halo.setStyle({ weight: haloWeight + 1.5 })
+        railTies?.setStyle({ weight: 2.1, opacity: 0.92 })
       })
       line.on('mouseout', () => {
-        line.setStyle({ weight: 3.6, opacity: 0.92 })
-        halo.setStyle({ weight: 6.5 })
+        line.setStyle({
+          weight: baseWeight,
+          opacity: options.loading ? 0.45 : 0.94,
+        })
+        halo.setStyle({ weight: haloWeight })
+        railTies?.setStyle({ weight: 1.6, opacity: 0.78 })
       })
 
-      return { halo, line }
+      return layers
+    }
+
+    const addResolvedLeg = (resolved: PrecomputedRoadLeg, leg: LegSpec) => {
+      if (resolved.segments && resolved.segments.length > 0) {
+        resolved.segments.forEach((seg) => {
+          if (seg.coordinates.length < 2) return
+          if (seg.kind === 'undersea-tunnel') {
+            const glow = L.polyline(seg.coordinates, {
+              color: '#0EA5E9',
+              weight: 9,
+              opacity: 0.28,
+              lineCap: 'round',
+              lineJoin: 'round',
+              interactive: false,
+            }).addTo(routeLayer)
+
+            const tunnelLine = L.polyline(seg.coordinates, {
+              color: '#0369A1',
+              weight: 3.8,
+              opacity: 0.95,
+              dashArray: '7 6',
+              lineCap: 'round',
+              lineJoin: 'round',
+            }).addTo(routeLayer)
+
+            tunnelLine.bindTooltip(
+              buildTooltipHtml(leg, resolved.distanceKm, seg.label),
+              { sticky: true, opacity: 0.96 },
+            )
+            tunnelLine.on('mouseover', () => {
+              tunnelLine.setStyle({ weight: 5, opacity: 1 })
+              glow.setStyle({ weight: 11, opacity: 0.4 })
+            })
+            tunnelLine.on('mouseout', () => {
+              tunnelLine.setStyle({ weight: 3.8, opacity: 0.95 })
+              glow.setStyle({ weight: 9, opacity: 0.28 })
+            })
+            return
+          }
+
+          addStyledPolyline(seg.coordinates, leg, resolved.distanceKm, {
+            segmentLabel: seg.label,
+          })
+        })
+        return
+      }
+
+      if (resolved.coordinates.length >= 2) {
+        addStyledPolyline(resolved.coordinates, leg, resolved.distanceKm)
+      }
     }
 
     legs.forEach((leg) => {
-      const cached = getCachedRoadRoute(leg.from, leg.to)
+      const cached = getCachedRoadRoute(leg.from, leg.to, leg.mode)
       if (cached && cached.coordinates.length >= 2) {
-        addRoadPolyline(cached.coordinates, leg, cached.distanceKm)
+        addResolvedLeg(cached, leg)
         return
       }
 
@@ -346,24 +466,21 @@ export function ItineraryMap({
         [leg.from.lat, leg.from.lng],
         [leg.to.lat, leg.to.lng],
       ]
-      const { halo, line } = addRoadPolyline(fallbackCoords, leg)
-      line.setStyle({ opacity: 0.45, dashArray: '6 8' })
+      const tempLayers = addStyledPolyline(fallbackCoords, leg, undefined, {
+        loading: true,
+      })
 
-      void fetchRoadRoute(leg.from, leg.to).then((resolved) => {
+      void fetchRoadRoute(leg.from, leg.to, leg.mode).then((resolved) => {
         if (cancelled || !resolved || resolved.coordinates.length < 2) return
-        halo.setLatLngs(resolved.coordinates)
-        line.setLatLngs(resolved.coordinates)
-        line.setStyle({ opacity: 0.92, dashArray: undefined })
-        line.setTooltipContent(
-          `<strong>${escapeHtml(leg.dayLabel)}</strong>: ${escapeHtml(leg.from.title)} → ${escapeHtml(leg.to.title)} · ${resolved.distanceKm.toFixed(1)} km`,
-        )
+        tempLayers.forEach((layer) => routeLayer.removeLayer(layer))
+        addResolvedLeg(resolved, leg)
       })
     })
 
     return () => {
       cancelled = true
     }
-  }, [visibleDays, selectedDayId, showRoutes, dayColorMap])
+  }, [visibleDays, selectedDayId, showRoutes, dayColorMap, gmapsKeyRev])
 
   // Draw numbered markers
   useEffect(() => {
