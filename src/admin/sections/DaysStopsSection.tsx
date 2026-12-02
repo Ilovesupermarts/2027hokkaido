@@ -790,8 +790,8 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                   Day {activeDay.dayNumber} Stops ({activeDay.stops.length})
                 </h3>
                 <p className="text-xs text-[#64748B]">
-                  Click any stop to expand and edit timings, descriptions, tips,
-                  tags, transit legs, and map coordinates.
+                  Click any stop to expand and edit timings, descriptions,
+                  transit legs, and map coordinates.
                 </p>
               </div>
               <button
@@ -1152,62 +1152,24 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                            <div>
-                              <label className={LABEL_CLS}>Description</label>
-                              <textarea
-                                rows={3}
-                                value={stop.summary}
-                                onChange={(e) =>
-                                  updateStop(activeDay.id, stop.id, (s) => ({
-                                    ...s,
-                                    summary: e.target.value,
-                                  }))
-                                }
-                                className={TEXTAREA_CLS}
-                              />
-                            </div>
-
-                            <div>
-                              <label className={LABEL_CLS}>Family Tip</label>
-                              <textarea
-                                rows={3}
-                                value={stop.familyTip}
-                                onChange={(e) =>
-                                  updateStop(activeDay.id, stop.id, (s) => ({
-                                    ...s,
-                                    familyTip: e.target.value,
-                                  }))
-                                }
-                                className={TEXTAREA_CLS}
-                              />
-                            </div>
+                          <div>
+                            <label className={LABEL_CLS}>Description</label>
+                            <textarea
+                              rows={3}
+                              value={stop.summary}
+                              onChange={(e) =>
+                                updateStop(activeDay.id, stop.id, (s) => ({
+                                  ...s,
+                                  summary: e.target.value,
+                                }))
+                              }
+                              className={TEXTAREA_CLS}
+                            />
                           </div>
 
-                          {/* Tags, Highlights & Move to Day */}
-                          <div className="grid grid-cols-1 items-end gap-3.5 sm:grid-cols-12">
-                            <div className="sm:col-span-5">
-                              <label className={LABEL_CLS}>
-                                Search Tags (comma-separated)
-                              </label>
-                              <input
-                                type="text"
-                                value={stop.tags.join(', ')}
-                                onChange={(e) =>
-                                  updateStop(activeDay.id, stop.id, (s) => ({
-                                    ...s,
-                                    tags: e.target.value
-                                      .split(',')
-                                      .map((t) => t.trim())
-                                      .filter(Boolean),
-                                  }))
-                                }
-                                placeholder="Snow Festival, Illumination, Dinner"
-                                className={INPUT_CLS}
-                              />
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-3 pb-1 sm:col-span-4">
+                          {/* Highlights & Move to Day */}
+                          <div className="flex flex-wrap items-end justify-between gap-3.5">
+                            <div className="flex flex-wrap items-center gap-3 pb-1">
                               <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#DCE2EC] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#334155]">
                                 <input
                                   type="checkbox"
@@ -1242,7 +1204,7 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                               </label>
                             </div>
 
-                            <div className="sm:col-span-3">
+                            <div className="w-full sm:w-56">
                               <label className={LABEL_CLS}>Move to Day</label>
                               <select
                                 value={activeDay.id}

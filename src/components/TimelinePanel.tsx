@@ -548,36 +548,8 @@ export function TimelinePanel({
                             {stop.summary}
                           </p>
 
-                          {/* Family Tip Callout — tinted with seasonal warm highlight pigment */}
-                          <div
-                            className="mt-2.5 rounded-xl border-l-[3px] px-3 py-2 text-xs leading-relaxed text-[var(--wada-ink-soft)]"
-                            style={{
-                              backgroundColor: tokens.tertiarySoft,
-                              borderLeftColor: tokens.tertiary,
-                            }}
-                          >
-                            <span
-                              className="font-bold"
-                              style={{ color: tokens.tertiaryDeep }}
-                            >
-                              Family Tip:{' '}
-                            </span>
-                            {stop.familyTip}
-                          </div>
-
                           {/* Footer Actions */}
-                          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--wada-border)] pt-2.5">
-                            <div className="flex flex-wrap items-center gap-1">
-                              {stop.tags.slice(0, 3).map((tag) => (
-                                <span
-                                  key={tag}
-                                  className="rounded-md border border-[var(--wada-border)] bg-white/70 px-2 py-0.5 text-[10px] font-medium text-[var(--wada-ink-soft)]"
-                                >
-                                  {tag}
-                                </span>
-                              ))}
-                            </div>
-
+                          <div className="mt-3 flex flex-wrap items-center justify-end gap-2 border-t border-[var(--wada-border)] pt-2.5">
                             <div className="flex items-center gap-1 sm:gap-1.5">
                               {onLocateStopOnMap && (
                                 <button
