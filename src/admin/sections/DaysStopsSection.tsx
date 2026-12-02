@@ -3,31 +3,23 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
-  ChevronDown,
-  ChevronUp,
+  Car,
   CloudSun,
-  Copy,
+  ExternalLink,
+  Footprints,
   Loader2,
   MapPin,
+  Pencil,
   Plus,
-  Sparkles,
-  Star,
+  TrainFront,
   Trash2,
-  Waypoints,
+  X,
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import {
-  BOOKING_META,
-  CATEGORY_LIST,
-  CATEGORY_META,
-  TRANSIT_MODE_LABEL,
-} from '../../data/categories'
 import type {
-  BookingStatus,
   ItineraryBundle,
   ItineraryDay,
   ItineraryStop,
-  StopCategory,
   TransitMode,
 } from '../../types/itinerary'
 import {
@@ -38,21 +30,28 @@ import {
   parseDisplayDateToIso,
 } from '../../utils/dates'
 import {
+  buildGoogleMapsDirectionsUrl,
+  calculateTransitDuration,
+  getStopLocationLabel,
+  type SimpleTransitMode,
+} from '../../utils/routing'
+import {
   fetchHistoricalWeatherHint,
+  findCuratedCityByName,
   type CitySuggestion,
   type HistoricalWeatherSuggestion,
 } from '../../utils/weatherAndCities'
 import { CityAutocomplete } from '../components/CityAutocomplete'
-import { DayFlightsEditor } from '../components/DayFlightsEditor'
 import { FormattedDatePicker } from '../components/FormattedDatePicker'
-import { PlaceAutocomplete } from '../components/PlaceAutocomplete'
-import { MapCoordinatePickerModal } from '../MapCoordinatePickerModal'
+import {
+  LocationAutocomplete,
+  type LocationSuggestion,
+} from '../components/LocationAutocomplete'
 import {
   CARD_CLS,
   DAY_ACCENT_SWATCHES,
   INPUT_CLS,
   LABEL_CLS,
-  SELECT_CLS,
   TEXTAREA_CLS,
 } from '../ui'
 
@@ -61,27 +60,45 @@ interface DaysStopsSectionProps {
   onChange: (updater: (prev: ItineraryBundle) => ItineraryBundle) => void
 }
 
-const BOOKING_STATUSES: BookingStatus[] = [
-  'booked',
-  'recommended',
-  'walk-in',
-  'free',
+interface StopDialogState {
+  mode: 'add' | 'edit'
+  stopId?: string
+  title: string
+  location: string
+  lat: number | null
+  lng: number | null
+  neighborhood: string
+  description: string
+}
+
+const TRANSIT_OPTIONS: {
+  mode: SimpleTransitMode
+  label: string
+  icon: typeof TrainFront
+}[] = [
+  { mode: 'train', label: 'Train', icon: TrainFront },
+  { mode: 'drive', label: 'Car', icon: Car },
+  { mode: 'walk', label: 'Walk', icon: Footprints },
 ]
 
-const TRANSIT_MODES: TransitMode[] = ['walk', 'train', 'bus', 'drive', 'ropeway']
+function normalizeSimpleMode(mode: TransitMode): SimpleTransitMode {
+  if (mode === 'drive') return 'drive'
+  if (mode === 'walk') return 'walk'
+  return 'train'
+}
 
 export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
   const { days } = bundle
   const [selectedDayId, setSelectedDayId] = useState<string>(
     () => days[0]?.id ?? '',
   )
-  const [expandedStopId, setExpandedStopId] = useState<string | null>(
-    () => days[0]?.stops[0]?.id ?? null,
-  )
-  const [mapPickerTarget, setMapPickerTarget] = useState<{
-    dayId: string
-    stop: ItineraryStop
-  } | null>(null)
+  const [stopDialog, setStopDialog] = useState<StopDialogState | null>(null)
+  const [openTransitPickerStopId, setOpenTransitPickerStopId] = useState<
+    string | null
+  >(null)
+  const [calculatingTransitStopId, setCalculatingTransitStopId] = useState<
+    string | null
+  >(null)
 
   const [weatherState, setWeatherState] = useState<{
     key: string
@@ -93,6 +110,7 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
     lat: number
     lng: number
   } | null>(null)
+  const lastAppliedWeatherRef = useRef<string>('')
 
   const activeDay =
     days.find((d) => d.id === selectedDayId) ?? days[0] ?? null
@@ -100,37 +118,16 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
     ? days.findIndex((d) => d.id === activeDay.id)
     : -1
 
+  const activeDayId = activeDay?.id ?? ''
   const activeDayRegion = activeDay?.region.trim() ?? ''
   const activeDayIso = useMemo(
     () => (activeDay ? parseDisplayDateToIso(activeDay.date) : ''),
     [activeDay],
   )
 
-  const savedLodgingPlaces = useMemo(() => {
-    const list: { name: string; subtitle: string }[] = []
-    for (const acc of bundle.accommodations) {
-      if (acc.name.trim()) {
-        list.push({
-          name: acc.name.trim(),
-          subtitle: [acc.city, acc.address].filter(Boolean).join(' · '),
-        })
-      }
-    }
-    for (const d of bundle.days) {
-      for (const s of d.stops) {
-        if (s.category === 'stay' && s.title.trim()) {
-          list.push({
-            name: s.title.trim(),
-            subtitle: [s.neighborhood, d.region].filter(Boolean).join(', '),
-          })
-        }
-      }
-    }
-    return list
-  }, [bundle.accommodations, bundle.days])
   const weatherLookupKey =
-    activeDayRegion && activeDayIso
-      ? `${activeDayRegion.toLowerCase()}|${activeDayIso}`
+    activeDayId && activeDayRegion && activeDayIso
+      ? `${activeDayId}|${activeDayRegion.toLowerCase()}|${activeDayIso}`
       : ''
 
   const weatherSuggestion =
@@ -142,9 +139,9 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
     weatherState.key === weatherLookupKey &&
     weatherState.loading
 
-  // Automatically fetch historical weather suggestion whenever the active day's city or date changes
+  // Automatically populate historical weather whenever the active day's date or city changes
   useEffect(() => {
-    if (!weatherLookupKey) return
+    if (!weatherLookupKey || !activeDayId) return
 
     const controller = new AbortController()
     const coords =
@@ -170,12 +167,25 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
         controller.signal,
       )
         .then((suggestion) => {
-          if (!controller.signal.aborted) {
-            setWeatherState({
-              key: weatherLookupKey,
-              suggestion,
-              loading: false,
-            })
+          if (controller.signal.aborted) return
+          setWeatherState({
+            key: weatherLookupKey,
+            suggestion,
+            loading: false,
+          })
+          if (suggestion) {
+            const applyKey = `${weatherLookupKey}|${suggestion.hint}`
+            if (lastAppliedWeatherRef.current !== applyKey) {
+              lastAppliedWeatherRef.current = applyKey
+              onChange((prev) => ({
+                ...prev,
+                days: prev.days.map((d) =>
+                  d.id === activeDayId && d.weatherHint !== suggestion.hint
+                    ? { ...d, weatherHint: suggestion.hint }
+                    : d,
+                ),
+              }))
+            }
           }
         })
         .catch(() => {
@@ -183,13 +193,23 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
             setWeatherState((prev) => ({ ...prev, loading: false }))
           }
         })
-    }, 320)
+    }, 280)
 
     return () => {
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [weatherLookupKey, activeDayRegion, activeDayIso])
+  }, [weatherLookupKey, activeDayId, activeDayRegion, activeDayIso, onChange])
+
+  // Close stop modal on Escape
+  useEffect(() => {
+    if (!stopDialog) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setStopDialog(null)
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [stopDialog])
 
   const updateDay = (
     dayId: string,
@@ -201,9 +221,21 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
     }))
   }
 
+  const updateStop = (
+    dayId: string,
+    stopId: string,
+    updater: (stop: ItineraryStop) => ItineraryStop,
+  ) => {
+    updateDay(dayId, (day) => ({
+      ...day,
+      stops: day.stops.map((s) => (s.id === stopId ? updater(s) : s)),
+    }))
+  }
+
   const handleDayDatePick = (dayId: string, iso: string) => {
     const fmt = formatIsoDate(iso)
     if (!fmt) return
+    lastAppliedWeatherRef.current = ''
     onChange((prev) => {
       const nextDays = prev.days.map((d) =>
         d.id === dayId
@@ -234,30 +266,8 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
       lat: city.lat,
       lng: city.lng,
     }
+    lastAppliedWeatherRef.current = ''
     updateDay(day.id, (d) => ({ ...d, region: city.name }))
-
-    // Fetch historical weather for this city + date and auto-populate weatherHint
-    const iso = parseDisplayDateToIso(day.date)
-    if (iso) {
-      const nextKey = `${city.name.toLowerCase()}|${iso}`
-      setWeatherState({ key: nextKey, suggestion: null, loading: true })
-      void fetchHistoricalWeatherHint(city.name, iso, {
-        lat: city.lat,
-        lng: city.lng,
-      })
-        .then((suggestion) => {
-          setWeatherState({ key: nextKey, suggestion, loading: false })
-          if (suggestion) {
-            updateDay(day.id, (d) => ({
-              ...d,
-              weatherHint: suggestion.hint,
-            }))
-          }
-        })
-        .catch(() => {
-          setWeatherState((prev) => ({ ...prev, loading: false }))
-        })
-    }
   }
 
   const handleAddDay = () => {
@@ -277,14 +287,15 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
       shortDate: fmt?.shortDate ?? `Day ${nextNum}`,
       weekday: fmt?.weekday ?? 'Day',
       region: lastDay?.region ?? 'Hokkaido',
-      title: `Day ${nextNum} Plan`,
-      subtitle: 'Add a short summary of the day’s highlights.',
+      title: `Day ${nextNum}`,
+      subtitle: '',
       accentColor,
-      weatherHint: '-3°C · Winter crisp',
-      overnightBase: lastDay?.overnightBase ?? '',
+      weatherHint: '',
+      overnightBase: '',
       stops: [],
     }
 
+    lastAppliedWeatherRef.current = ''
     onChange((prev) => {
       const nextDays = [...prev.days, newDay].map((d, idx) => ({
         ...d,
@@ -302,7 +313,7 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
       }
     })
     setSelectedDayId(newDayId)
-    setExpandedStopId(null)
+    setOpenTransitPickerStopId(null)
   }
 
   const handleMoveDay = (idx: number, delta: -1 | 1) => {
@@ -342,59 +353,159 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
       }
     })
     setSelectedDayId(remaining[0]?.id ?? '')
-    setExpandedStopId(null)
   }
 
-  const updateStop = (
-    dayId: string,
-    stopId: string,
-    updater: (stop: ItineraryStop) => ItineraryStop,
-  ) => {
-    updateDay(dayId, (day) => ({
-      ...day,
-      stops: day.stops.map((s) => (s.id === stopId ? updater(s) : s)),
-    }))
-  }
-
-  const handleAddStop = (day: ItineraryDay) => {
-    const lastStop = day.stops[day.stops.length - 1]
-    const newStop: ItineraryStop = {
-      id: `stop-${Date.now()}`,
-      dayId: day.id,
-      time: '10:00',
-      duration: '1h 00m',
-      title: 'New Itinerary Stop',
-      japaneseName: '',
-      category: 'sightseeing',
-      neighborhood: day.region || 'Hokkaido',
-      address: '',
-      lat: lastStop?.lat ?? 43.0621,
-      lng: lastStop?.lng ?? 141.3544,
-      summary: '',
-      familyTip: '',
-      bookingStatus: 'walk-in',
-      tags: [],
-    }
-    updateDay(day.id, (d) => ({
-      ...d,
-      stops: [...d.stops, newStop],
-    }))
-    setExpandedStopId(newStop.id)
-  }
-
-  const handleDuplicateStop = (dayId: string, stop: ItineraryStop) => {
-    const copy: ItineraryStop = {
-      ...JSON.parse(JSON.stringify(stop)),
-      id: `stop-${Date.now()}`,
-      title: `${stop.title} (Copy)`,
-    }
-    updateDay(dayId, (day) => {
-      const idx = day.stops.findIndex((s) => s.id === stop.id)
-      const nextStops = [...day.stops]
-      nextStops.splice(idx + 1, 0, copy)
-      return { ...day, stops: nextStops }
+  const openAddStopDialog = () => {
+    setStopDialog({
+      mode: 'add',
+      title: '',
+      location: '',
+      lat: null,
+      lng: null,
+      neighborhood: activeDay?.region ?? '',
+      description: '',
     })
-    setExpandedStopId(copy.id)
+  }
+
+  const openEditStopDialog = (stop: ItineraryStop) => {
+    setStopDialog({
+      mode: 'edit',
+      stopId: stop.id,
+      title: stop.title,
+      location: getStopLocationLabel(stop),
+      lat: stop.lat,
+      lng: stop.lng,
+      neighborhood: stop.neighborhood,
+      description: stop.summary,
+    })
+  }
+
+  const handleSelectDialogLocation = (place: LocationSuggestion) => {
+    setStopDialog((prev) =>
+      prev
+        ? {
+            ...prev,
+            location: place.fullLabel,
+            lat: place.lat,
+            lng: place.lng,
+            neighborhood: place.subtitle || place.name,
+            title: prev.title.trim() ? prev.title : place.name,
+          }
+        : null,
+    )
+  }
+
+  const recalculateTransitBetween = async (
+    dayId: string,
+    fromStop: ItineraryStop,
+    toStop: ItineraryStop,
+    mode: SimpleTransitMode,
+  ) => {
+    setCalculatingTransitStopId(fromStop.id)
+    try {
+      const calc = await calculateTransitDuration(fromStop, toStop, mode)
+      updateStop(dayId, fromStop.id, (s) => ({
+        ...s,
+        transitToNext: {
+          mode: calc.mode,
+          duration: calc.duration,
+          distanceKm: calc.distanceKm,
+          label: calc.label,
+        },
+      }))
+    } finally {
+      setCalculatingTransitStopId((curr) =>
+        curr === fromStop.id ? null : curr,
+      )
+      setOpenTransitPickerStopId((curr) =>
+        curr === fromStop.id ? null : curr,
+      )
+    }
+  }
+
+  const handleSaveStopDialog = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!activeDay || !stopDialog) return
+
+    const cleanTitle = stopDialog.title.trim()
+    const cleanLocation = stopDialog.location.trim()
+    const cleanDesc = stopDialog.description.trim()
+    if (!cleanTitle && !cleanLocation) return
+
+    const fallbackCity = findCuratedCityByName(activeDay.region)
+    const lastStop = activeDay.stops[activeDay.stops.length - 1]
+    const resolvedLat =
+      stopDialog.lat ?? lastStop?.lat ?? fallbackCity?.lat ?? 43.0621
+    const resolvedLng =
+      stopDialog.lng ?? lastStop?.lng ?? fallbackCity?.lng ?? 141.3544
+    const finalTitle = cleanTitle || cleanLocation.split(',')[0] || 'New Stop'
+
+    if (stopDialog.mode === 'add') {
+      const newStop: ItineraryStop = {
+        id: `stop-${Date.now()}`,
+        dayId: activeDay.id,
+        time: '',
+        duration: '',
+        title: finalTitle,
+        location: cleanLocation,
+        japaneseName: '',
+        category: 'sightseeing',
+        neighborhood: stopDialog.neighborhood || cleanLocation || activeDay.region,
+        address: cleanLocation,
+        lat: resolvedLat,
+        lng: resolvedLng,
+        summary: cleanDesc,
+        familyTip: '',
+        bookingStatus: 'walk-in',
+        tags: [],
+      }
+      updateDay(activeDay.id, (d) => ({
+        ...d,
+        stops: [...d.stops, newStop],
+      }))
+    } else if (stopDialog.stopId) {
+      const idx = activeDay.stops.findIndex((s) => s.id === stopDialog.stopId)
+      const existing = idx >= 0 ? activeDay.stops[idx] : null
+      if (existing) {
+        const updatedStop: ItineraryStop = {
+          ...existing,
+          title: finalTitle,
+          location: cleanLocation,
+          address: cleanLocation,
+          neighborhood: stopDialog.neighborhood || cleanLocation || existing.neighborhood,
+          lat: resolvedLat,
+          lng: resolvedLng,
+          summary: cleanDesc,
+        }
+        updateStop(activeDay.id, existing.id, () => updatedStop)
+
+        // Recalculate adjacent transit durations if coordinates changed
+        const coordsChanged =
+          existing.lat !== resolvedLat || existing.lng !== resolvedLng
+        if (coordsChanged) {
+          const nextStop = activeDay.stops[idx + 1]
+          if (updatedStop.transitToNext && nextStop) {
+            void recalculateTransitBetween(
+              activeDay.id,
+              updatedStop,
+              nextStop,
+              normalizeSimpleMode(updatedStop.transitToNext.mode),
+            )
+          }
+          const prevStop = idx > 0 ? activeDay.stops[idx - 1] : null
+          if (prevStop?.transitToNext) {
+            void recalculateTransitBetween(
+              activeDay.id,
+              prevStop,
+              updatedStop,
+              normalizeSimpleMode(prevStop.transitToNext.mode),
+            )
+          }
+        }
+      }
+    }
+
+    setStopDialog(null)
   }
 
   const handleMoveStop = (dayId: string, idx: number, delta: -1 | 1) => {
@@ -408,31 +519,6 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
     })
   }
 
-  const handleMoveStopToDay = (
-    fromDayId: string,
-    stop: ItineraryStop,
-    toDayId: string,
-  ) => {
-    if (fromDayId === toDayId) return
-    onChange((prev) => ({
-      ...prev,
-      days: prev.days.map((d) => {
-        if (d.id === fromDayId) {
-          return { ...d, stops: d.stops.filter((s) => s.id !== stop.id) }
-        }
-        if (d.id === toDayId) {
-          return {
-            ...d,
-            stops: [...d.stops, { ...stop, dayId: toDayId }],
-          }
-        }
-        return d
-      }),
-    }))
-    setSelectedDayId(toDayId)
-    setExpandedStopId(stop.id)
-  }
-
   const handleDeleteStop = (dayId: string, stop: ItineraryStop) => {
     const confirmed = window.confirm(`Delete stop "${stop.title}"?`)
     if (!confirmed) return
@@ -440,7 +526,13 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
       ...day,
       stops: day.stops.filter((s) => s.id !== stop.id),
     }))
-    if (expandedStopId === stop.id) setExpandedStopId(null)
+  }
+
+  const handleRemoveTransit = (dayId: string, stopId: string) => {
+    updateStop(dayId, stopId, (s) => ({
+      ...s,
+      transitToNext: undefined,
+    }))
   }
 
   return (
@@ -453,7 +545,7 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
               Itinerary Days ({days.length})
             </h2>
             <p className="text-[11px] text-[#64748B]">
-              Select a day to edit its date, details, and ordered map stops.
+              Select a day to edit its date, city, title, stops, and transit.
             </p>
           </div>
           <button
@@ -476,7 +568,7 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                 type="button"
                 onClick={() => {
                   setSelectedDayId(day.id)
-                  setExpandedStopId(null)
+                  setOpenTransitPickerStopId(null)
                 }}
                 className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-left transition-all ${
                   isSelected
@@ -484,12 +576,6 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                     : 'border-[#E5E9F0] bg-[#FAFBFD] text-[#1E293B] hover:border-slate-300 hover:bg-white'
                 }`}
               >
-                <span
-                  className="h-2.5 w-2.5 shrink-0 rounded-full"
-                  style={{
-                    backgroundColor: isSelected ? '#FFFFFF' : day.accentColor,
-                  }}
-                />
                 <div className="leading-tight">
                   <div className="flex items-center gap-1.5">
                     <span className="text-xs font-bold">
@@ -504,11 +590,12 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                     </span>
                   </div>
                   <div
-                    className={`max-w-[100px] truncate text-[10px] ${
+                    className={`max-w-[110px] truncate text-[10px] ${
                       isSelected ? 'text-white/85' : 'text-[#64748B]'
                     }`}
                   >
-                    {day.region} · {day.stops.length} stops
+                    {day.region} · {day.stops.length}{' '}
+                    {day.stops.length === 1 ? 'stop' : 'stops'}
                   </div>
                 </div>
               </button>
@@ -519,14 +606,11 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
 
       {activeDay && (
         <>
-          {/* Day Details Card */}
+          {/* Day Details Card — Only Date, Region/City, Day Title, and Auto-Populated Historical Weather */}
           <section className={CARD_CLS}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F1F5F9] pb-3.5">
               <div className="flex items-center gap-2.5">
-                <span
-                  className="inline-flex rounded-lg px-2.5 py-1 font-mono-code text-xs font-bold text-white"
-                  style={{ backgroundColor: activeDay.accentColor }}
-                >
+                <span className="inline-flex rounded-lg bg-[#1B365D] px-2.5 py-1 font-mono-code text-xs font-bold text-white">
                   DAY {activeDay.dayNumber}
                 </span>
                 <div>
@@ -572,9 +656,9 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {/* Single Formatted Date Picker ("18 Jun 2027, Friday") */}
-              <div className="sm:col-span-2">
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {/* Pick Date */}
+              <div>
                 <label
                   htmlFor={`day-date-picker-${activeDay.id}`}
                   className={LABEL_CLS}
@@ -588,8 +672,8 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                 />
               </div>
 
-              {/* Airline-style City Autocomplete */}
-              <div className="sm:col-span-2">
+              {/* Region / City */}
+              <div>
                 <label
                   htmlFor={`day-city-${activeDay.id}`}
                   className={LABEL_CLS}
@@ -599,16 +683,24 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                 <CityAutocomplete
                   id={`day-city-${activeDay.id}`}
                   value={activeDay.region}
-                  onChangeText={(text) =>
+                  onChangeText={(text) => {
+                    lastAppliedWeatherRef.current = ''
                     updateDay(activeDay.id, (d) => ({ ...d, region: text }))
-                  }
+                  }}
                   onSelectCity={(city) => handleSelectCity(activeDay, city)}
                 />
               </div>
 
-              <div className="sm:col-span-2">
-                <label className={LABEL_CLS}>Day Title</label>
+              {/* Day Title */}
+              <div>
+                <label
+                  htmlFor={`day-title-${activeDay.id}`}
+                  className={LABEL_CLS}
+                >
+                  Day Title
+                </label>
                 <input
+                  id={`day-title-${activeDay.id}`}
                   type="text"
                   value={activeDay.title}
                   onChange={(e) =>
@@ -617,172 +709,54 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                       title: e.target.value,
                     }))
                   }
+                  placeholder="e.g. Arrival at Tokyo"
                   className={INPUT_CLS}
                 />
               </div>
 
-              {/* Weather Hint with Historical Weather Suggestion */}
-              <div className="sm:col-span-2">
+              {/* Weather Hint — Auto-populated from historical data based on date & city */}
+              <div>
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <label className="text-[11px] font-semibold tracking-wide text-[#475569] uppercase">
                     Weather Hint
                   </label>
-                  {weatherLoading ? (
+                  {weatherLoading && (
                     <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B]">
                       <Loader2 className="h-3 w-3 animate-spin" />
-                      <span>Checking historical weather...</span>
+                      <span>Loading historical weather...</span>
                     </span>
-                  ) : weatherSuggestion &&
-                    activeDay.weatherHint.trim() !==
-                      weatherSuggestion.hint.trim() ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        updateDay(activeDay.id, (d) => ({
-                          ...d,
-                          weatherHint: weatherSuggestion.hint,
-                        }))
-                      }
-                      className="inline-flex items-center gap-1 rounded-md bg-[#1E7A6E]/10 px-2 py-0.5 text-[11px] font-semibold text-[#1E7A6E] transition-colors hover:bg-[#1E7A6E]/20"
-                    >
-                      <CloudSun className="h-3 w-3" />
-                      <span>Use {weatherSuggestion.hint}</span>
-                    </button>
-                  ) : null}
+                  )}
                 </div>
 
-                <input
-                  type="text"
-                  value={activeDay.weatherHint}
-                  onChange={(e) =>
-                    updateDay(activeDay.id, (d) => ({
-                      ...d,
-                      weatherHint: e.target.value,
-                    }))
-                  }
-                  placeholder="e.g. 19°C–26°C · Partly cloudy"
-                  className={INPUT_CLS}
-                />
+                <div
+                  id={`day-weather-${activeDay.id}`}
+                  className="flex min-h-[38px] items-center gap-2 rounded-xl border border-[#DCE2EC] bg-[#F1F5F9]/75 px-3 py-2 text-xs font-medium text-[#334155]"
+                >
+                  <CloudSun className="h-3.5 w-3.5 shrink-0 text-[#3B6E8C]" />
+                  <span>
+                    {activeDay.weatherHint ||
+                      (weatherLoading
+                        ? 'Fetching historical weather...'
+                        : 'Select a date and city to auto-fill weather')}
+                  </span>
+                </div>
 
                 {weatherSuggestion && (
-                  <div className="mt-1.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px] text-[#64748B]">
-                    <span className="inline-flex items-center gap-1">
-                      <CloudSun className="h-3 w-3 shrink-0 text-[#3B6E8C]" />
-                      <span>
-                        {weatherSuggestion.sourceLabel}:{' '}
-                        <strong className="text-[#334155]">
-                          {weatherSuggestion.hint}
-                        </strong>
-                      </span>
+                  <p className="mt-1.5 flex items-center gap-1 text-[11px] text-[#64748B]">
+                    <CloudSun className="h-3 w-3 shrink-0 text-[#3B6E8C]" />
+                    <span>
+                      {weatherSuggestion.sourceLabel}:{' '}
+                      <strong className="text-[#334155]">
+                        {weatherSuggestion.hint}
+                      </strong>
                     </span>
-                    {activeDay.weatherHint.trim() !==
-                      weatherSuggestion.hint.trim() && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateDay(activeDay.id, (d) => ({
-                            ...d,
-                            weatherHint: weatherSuggestion.hint,
-                          }))
-                        }
-                        className="font-semibold text-[#1B365D] hover:underline"
-                      >
-                        Apply
-                      </button>
-                    )}
-                  </div>
+                  </p>
                 )}
               </div>
-
-              <div className="sm:col-span-2">
-                <label className={LABEL_CLS}>Day Subtitle / Summary</label>
-                <input
-                  type="text"
-                  value={activeDay.subtitle}
-                  onChange={(e) =>
-                    updateDay(activeDay.id, (d) => ({
-                      ...d,
-                      subtitle: e.target.value,
-                    }))
-                  }
-                  className={INPUT_CLS}
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label
-                  htmlFor={`day-overnight-${activeDay.id}`}
-                  className={LABEL_CLS}
-                >
-                  Overnight Base
-                </label>
-                <PlaceAutocomplete
-                  id={`day-overnight-${activeDay.id}`}
-                  value={activeDay.overnightBase}
-                  biasCity={activeDay.region}
-                  savedPlaces={savedLodgingPlaces}
-                  onChange={(next) =>
-                    updateDay(activeDay.id, (d) => ({
-                      ...d,
-                      overnightBase: next,
-                    }))
-                  }
-                />
-              </div>
-
-              <div className="sm:col-span-2">
-                <label className={LABEL_CLS}>Day Accent Color</label>
-                <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  {DAY_ACCENT_SWATCHES.map((hex) => (
-                    <button
-                      key={hex}
-                      type="button"
-                      onClick={() =>
-                        updateDay(activeDay.id, (d) => ({
-                          ...d,
-                          accentColor: hex,
-                        }))
-                      }
-                      className={`h-6 w-6 rounded-full border-2 transition-transform hover:scale-110 ${
-                        activeDay.accentColor.toLowerCase() ===
-                        hex.toLowerCase()
-                          ? 'scale-110 border-[#111827]'
-                          : 'border-white shadow-xs'
-                      }`}
-                      style={{ backgroundColor: hex }}
-                      aria-label={`Select accent ${hex}`}
-                    />
-                  ))}
-                  <input
-                    type="color"
-                    value={activeDay.accentColor}
-                    onChange={(e) =>
-                      updateDay(activeDay.id, (d) => ({
-                        ...d,
-                        accentColor: e.target.value,
-                      }))
-                    }
-                    className="h-6 w-7 cursor-pointer rounded border border-[#DCE2EC] bg-white p-0.5"
-                    aria-label="Custom accent color"
-                  />
-                </div>
-              </div>
             </div>
-
-            {/* Add Flight Button + Auto-Populated Flight Rows */}
-            <DayFlightsEditor
-              dayNumber={activeDay.dayNumber}
-              flights={activeDay.flights ?? []}
-              onChange={(nextFlights) =>
-                updateDay(activeDay.id, (d) => ({
-                  ...d,
-                  flights: nextFlights.length > 0 ? nextFlights : undefined,
-                }))
-              }
-            />
           </section>
 
-          {/* Stops List for Selected Day */}
+          {/* Stops & Transit Section */}
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
@@ -790,18 +764,18 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                   Day {activeDay.dayNumber} Stops ({activeDay.stops.length})
                 </h3>
                 <p className="text-xs text-[#64748B]">
-                  Click any stop to expand and edit timings, descriptions,
-                  transit legs, and map coordinates.
+                  Add stops with a title, map location, and description, then
+                  connect stops with Train, Car, or Walk transit.
                 </p>
               </div>
               <button
                 id="admin-add-stop-btn"
                 type="button"
-                onClick={() => handleAddStop(activeDay)}
+                onClick={openAddStopDialog}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E7A6E] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#176158]"
               >
                 <Plus className="h-3.5 w-3.5" />
-                <span>Add Stop to Day {activeDay.dayNumber}</span>
+                <span>Add Stop</span>
               </button>
             </div>
 
@@ -811,602 +785,245 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                   No stops on Day {activeDay.dayNumber} yet
                 </p>
                 <p className="mt-1 text-xs text-[#64748B]">
-                  Add a sightseeing attraction, meal, hotel check-in, or transit
-                  leg to populate the timeline and map.
+                  Tap Add Stop to enter a title, pick a location, and write a
+                  description.
                 </p>
                 <button
                   type="button"
-                  onClick={() => handleAddStop(activeDay)}
+                  onClick={openAddStopDialog}
                   className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-[#1B365D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#142947]"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  <span>Add First Stop</span>
+                  <span>Add Stop</span>
                 </button>
               </div>
             ) : (
-              <div className="space-y-2.5">
+              <div className="space-y-0">
                 {activeDay.stops.map((stop, idx) => {
-                  const isExpanded = expandedStopId === stop.id
-                  const catMeta = CATEGORY_META[stop.category]
-                  const bookingMeta = BOOKING_META[stop.bookingStatus]
+                  const nextStop = activeDay.stops[idx + 1]
+                  const locLabel = getStopLocationLabel(stop)
+                  const transit = stop.transitToNext
+                  const isPickerOpen = openTransitPickerStopId === stop.id
+                  const isCalculating = calculatingTransitStopId === stop.id
+                  const activeMode = transit
+                    ? normalizeSimpleMode(transit.mode)
+                    : null
 
                   return (
-                    <div
-                      key={stop.id}
-                      className={`overflow-hidden rounded-2xl border bg-white transition-all ${
-                        isExpanded
-                          ? 'border-[#1B365D]/40 shadow-sm'
-                          : 'border-[#E5E9F0] shadow-2xs hover:border-slate-300'
-                      }`}
-                    >
-                      {/* Compact Stop Row Header */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedStopId(isExpanded ? null : stop.id)
-                          }
-                          className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                        >
-                          <span
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold text-white"
-                            style={{ backgroundColor: catMeta.color }}
-                          >
-                            {idx + 1}
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {stop.showTime && stop.time && (
-                                <span className="font-mono-code text-xs font-semibold text-[#1B365D]">
-                                  {stop.time}
-                                </span>
-                              )}
-                              <span className="truncate text-sm font-bold text-[#111827]">
+                    <div key={stop.id}>
+                      {/* Stop Card */}
+                      <div className="rounded-2xl border border-[#E5E9F0] bg-white px-4 py-3.5 shadow-2xs transition-colors hover:border-slate-300">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex min-w-0 flex-1 items-start gap-3">
+                            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1B365D] font-display text-xs font-bold text-white">
+                              {idx + 1}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="text-sm font-bold text-[#111827]">
                                 {stop.title || 'Untitled Stop'}
-                              </span>
-                              <span
-                                className={`rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${catMeta.bgSoft} ${catMeta.textColor} ${catMeta.borderColor}`}
-                              >
-                                {catMeta.shortLabel}
-                              </span>
-                              <span
-                                className={`hidden rounded-md border px-1.5 py-0.5 text-[10px] font-semibold sm:inline-block ${bookingMeta.className}`}
-                              >
-                                {bookingMeta.label}
-                              </span>
-                            </div>
-                            <div className="mt-0.5 truncate text-[11px] text-[#64748B]">
-                              {stop.japaneseName && (
-                                <span className="font-jp mr-1.5">
-                                  {stop.japaneseName}
-                                </span>
+                              </div>
+                              {locLabel && (
+                                <div className="mt-0.5 flex items-center gap-1 text-xs text-[#475569]">
+                                  <MapPin className="h-3 w-3 shrink-0 text-[#1E7A6E]" />
+                                  <span className="truncate">{locLabel}</span>
+                                </div>
                               )}
-                              {stop.neighborhood && (
-                                <span>· {stop.neighborhood}</span>
+                              {stop.summary && (
+                                <p className="mt-1.5 text-xs leading-relaxed text-[#64748B]">
+                                  {stop.summary}
+                                </p>
                               )}
-                              <span className="ml-1.5 font-mono-code text-[10px] text-[#94A3B8]">
-                                ({stop.lat.toFixed(4)}, {stop.lng.toFixed(4)})
-                              </span>
                             </div>
                           </div>
-                        </button>
 
-                        <div className="flex items-center gap-1">
-                          <button
-                            type="button"
-                            disabled={idx === 0}
-                            onClick={() => handleMoveStop(activeDay.id, idx, -1)}
-                            className="rounded-lg p-1.5 text-[#64748B] hover:bg-slate-100 hover:text-[#111827] disabled:opacity-30"
-                            title="Move stop up"
-                          >
-                            <ArrowUp className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            disabled={idx === activeDay.stops.length - 1}
-                            onClick={() => handleMoveStop(activeDay.id, idx, 1)}
-                            className="rounded-lg p-1.5 text-[#64748B] hover:bg-slate-100 hover:text-[#111827] disabled:opacity-30"
-                            title="Move stop down"
-                          >
-                            <ArrowDown className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleDuplicateStop(activeDay.id, stop)
-                            }
-                            className="rounded-lg p-1.5 text-[#64748B] hover:bg-slate-100 hover:text-[#111827]"
-                            title="Duplicate stop"
-                          >
-                            <Copy className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteStop(activeDay.id, stop)}
-                            className="rounded-lg p-1.5 text-[#64748B] hover:bg-red-50 hover:text-red-600"
-                            title="Delete stop"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setExpandedStopId(isExpanded ? null : stop.id)
-                            }
-                            className="ml-1 inline-flex items-center gap-1 rounded-lg border border-[#E5E9F0] bg-[#FAFBFD] px-2.5 py-1 text-[11px] font-semibold text-[#334155] hover:bg-slate-100"
-                          >
-                            <span>{isExpanded ? 'Hide' : 'Edit'}</span>
-                            {isExpanded ? (
-                              <ChevronUp className="h-3.5 w-3.5" />
-                            ) : (
-                              <ChevronDown className="h-3.5 w-3.5" />
-                            )}
-                          </button>
+                          <div className="flex shrink-0 items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={idx === 0}
+                              onClick={() =>
+                                handleMoveStop(activeDay.id, idx, -1)
+                              }
+                              className="rounded-lg p-1.5 text-[#64748B] hover:bg-slate-100 hover:text-[#111827] disabled:opacity-30"
+                              title="Move stop up"
+                            >
+                              <ArrowUp className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              disabled={idx === activeDay.stops.length - 1}
+                              onClick={() =>
+                                handleMoveStop(activeDay.id, idx, 1)
+                              }
+                              className="rounded-lg p-1.5 text-[#64748B] hover:bg-slate-100 hover:text-[#111827] disabled:opacity-30"
+                              title="Move stop down"
+                            >
+                              <ArrowDown className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openEditStopDialog(stop)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-[#E5E9F0] bg-[#FAFBFD] px-2.5 py-1 text-[11px] font-semibold text-[#334155] hover:bg-slate-100"
+                              title="Edit stop"
+                            >
+                              <Pencil className="h-3 w-3" />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleDeleteStop(activeDay.id, stop)
+                              }
+                              className="rounded-lg p-1.5 text-[#64748B] hover:bg-red-50 hover:text-red-600"
+                              title="Delete stop"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
                       </div>
 
-                      {/* Expanded Stop Editor */}
-                      {isExpanded && (
-                        <div className="space-y-4 border-t border-[#E5E9F0] bg-[#FAFBFD]/60 p-4 sm:p-5">
-                          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-                            <div>
-                              <div className="mb-1.5 flex items-center justify-between gap-2">
-                                <label
-                                  htmlFor={`stop-time-${stop.id}`}
-                                  className={`block text-[11px] font-semibold tracking-wide uppercase ${
-                                    stop.showTime
-                                      ? 'text-[#475569]'
-                                      : 'text-slate-400'
-                                  }`}
-                                >
-                                  Start Time
-                                </label>
-                                <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-[#475569]">
-                                  <input
-                                    id={`stop-show-time-${stop.id}`}
-                                    type="checkbox"
-                                    checked={Boolean(stop.showTime)}
-                                    onChange={(e) =>
-                                      updateStop(activeDay.id, stop.id, (s) => ({
-                                        ...s,
-                                        showTime: e.target.checked || undefined,
-                                      }))
-                                    }
-                                    className="h-3.5 w-3.5 accent-[#1B365D]"
-                                  />
-                                  <span>Show</span>
-                                </label>
+                      {/* Between 2 stops: Add Transit button or calculated Transit connector */}
+                      {nextStop && (
+                        <div className="relative flex flex-col items-center py-2.5">
+                          <div
+                            className="absolute top-0 bottom-0 left-1/2 w-px -translate-x-1/2 border-l-2 border-dashed border-[#CBD5E1]"
+                            aria-hidden="true"
+                          />
+
+                          {transit ? (
+                            <div className="relative z-10 flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 rounded-xl border border-[#DCE2EC] bg-white px-3 py-1.5 shadow-2xs">
+                              <div className="flex items-center gap-1">
+                                {TRANSIT_OPTIONS.map((opt) => {
+                                  const Icon = opt.icon
+                                  const selected = activeMode === opt.mode
+                                  return (
+                                    <button
+                                      key={opt.mode}
+                                      type="button"
+                                      disabled={isCalculating}
+                                      onClick={() =>
+                                        void recalculateTransitBetween(
+                                          activeDay.id,
+                                          stop,
+                                          nextStop,
+                                          opt.mode,
+                                        )
+                                      }
+                                      className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors ${
+                                        selected
+                                          ? 'bg-[#1B365D] text-white shadow-2xs'
+                                          : 'text-[#475569] hover:bg-slate-100'
+                                      }`}
+                                    >
+                                      <Icon className="h-3 w-3" />
+                                      <span>{opt.label}</span>
+                                    </button>
+                                  )
+                                })}
                               </div>
-                              <input
-                                id={`stop-time-${stop.id}`}
-                                type="text"
-                                disabled={!stop.showTime}
-                                value={stop.time}
-                                onChange={(e) =>
-                                  updateStop(activeDay.id, stop.id, (s) => ({
-                                    ...s,
-                                    time: e.target.value,
-                                  }))
-                                }
-                                placeholder="09:30"
-                                className={`${INPUT_CLS} font-mono-code disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-200/75 disabled:text-slate-400`}
-                              />
-                            </div>
 
-                            <div>
-                              <label
-                                htmlFor={`stop-duration-${stop.id}`}
-                                className={`${LABEL_CLS} ${
-                                  !stop.showTime ? 'text-slate-400' : ''
-                                }`}
-                              >
-                                Duration
-                              </label>
-                              <input
-                                id={`stop-duration-${stop.id}`}
-                                type="text"
-                                disabled={!stop.showTime}
-                                value={stop.duration}
-                                onChange={(e) =>
-                                  updateStop(activeDay.id, stop.id, (s) => ({
-                                    ...s,
-                                    duration: e.target.value,
-                                  }))
-                                }
-                                placeholder="1h 30m"
-                                className={`${INPUT_CLS} disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-200/75 disabled:text-slate-400`}
-                              />
-                            </div>
+                              <span className="hidden h-4 w-px bg-[#E2E8F0] sm:inline-block" />
 
-                            <div>
-                              <label className={LABEL_CLS}>Category</label>
-                              <select
-                                value={stop.category}
-                                onChange={(e) =>
-                                  updateStop(activeDay.id, stop.id, (s) => ({
-                                    ...s,
-                                    category: e.target.value as StopCategory,
-                                  }))
-                                }
-                                className={SELECT_CLS}
-                              >
-                                {CATEGORY_LIST.map((cat) => (
-                                  <option key={cat.id} value={cat.id}>
-                                    {cat.label}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
+                              <div className="flex items-center gap-1.5">
+                                {isCalculating ? (
+                                  <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B]">
+                                    <Loader2 className="h-3 w-3 animate-spin" />
+                                    <span>Calculating...</span>
+                                  </span>
+                                ) : (
+                                  <span className="font-mono-code text-xs font-bold text-[#1E7A6E]">
+                                    {transit.duration}
+                                  </span>
+                                )}
 
-                            <div>
-                              <label className={LABEL_CLS}>
-                                Booking Status
-                              </label>
-                              <select
-                                value={stop.bookingStatus}
-                                onChange={(e) =>
-                                  updateStop(activeDay.id, stop.id, (s) => ({
-                                    ...s,
-                                    bookingStatus: e.target
-                                      .value as BookingStatus,
-                                  }))
-                                }
-                                className={SELECT_CLS}
-                              >
-                                {BOOKING_STATUSES.map((status) => (
-                                  <option key={status} value={status}>
-                                    {BOOKING_META[status].label}
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
+                                {!isCalculating &&
+                                  typeof transit.distanceKm === 'number' && (
+                                    <span className="text-[11px] text-[#64748B]">
+                                      ({transit.distanceKm.toFixed(1)} km)
+                                    </span>
+                                  )}
 
-                            <div className="sm:col-span-2">
-                              <label className={LABEL_CLS}>Stop Title</label>
-                              <input
-                                type="text"
-                                value={stop.title}
-                                onChange={(e) =>
-                                  updateStop(activeDay.id, stop.id, (s) => ({
-                                    ...s,
-                                    title: e.target.value,
-                                  }))
-                                }
-                                className={INPUT_CLS}
-                              />
-                            </div>
+                                <a
+                                  href={buildGoogleMapsDirectionsUrl(
+                                    stop,
+                                    nextStop,
+                                    transit.mode,
+                                  )}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-0.5 rounded-lg px-1.5 py-1 text-[11px] font-semibold text-[#1B365D] hover:bg-slate-100"
+                                  title="Open directions in Google Maps"
+                                >
+                                  <span>Maps</span>
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
 
-                            <div className="sm:col-span-2">
-                              <label className={LABEL_CLS}>
-                                Japanese Name (for taxis & signs)
-                              </label>
-                              <input
-                                type="text"
-                                value={stop.japaneseName}
-                                onChange={(e) =>
-                                  updateStop(activeDay.id, stop.id, (s) => ({
-                                    ...s,
-                                    japaneseName: e.target.value,
-                                  }))
-                                }
-                                className={`${INPUT_CLS} font-jp`}
-                              />
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleRemoveTransit(activeDay.id, stop.id)
+                                  }
+                                  className="rounded-lg p-1 text-[#94A3B8] hover:bg-red-50 hover:text-red-600"
+                                  title="Remove transit"
+                                  aria-label="Remove transit"
+                                >
+                                  <X className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
                             </div>
-
-                            <div>
-                              <label className={LABEL_CLS}>Neighborhood</label>
-                              <input
-                                type="text"
-                                value={stop.neighborhood}
-                                onChange={(e) =>
-                                  updateStop(activeDay.id, stop.id, (s) => ({
-                                    ...s,
-                                    neighborhood: e.target.value,
-                                  }))
-                                }
-                                className={INPUT_CLS}
-                              />
-                            </div>
-
-                            <div className="sm:col-span-3">
-                              <label className={LABEL_CLS}>Full Address</label>
-                              <input
-                                type="text"
-                                value={stop.address}
-                                onChange={(e) =>
-                                  updateStop(activeDay.id, stop.id, (s) => ({
-                                    ...s,
-                                    address: e.target.value,
-                                  }))
-                                }
-                                className={INPUT_CLS}
-                              />
-                            </div>
-
-                            <div>
-                              <label className={LABEL_CLS}>Latitude</label>
-                              <input
-                                type="number"
-                                step="0.0001"
-                                value={stop.lat}
-                                onChange={(e) =>
-                                  updateStop(activeDay.id, stop.id, (s) => ({
-                                    ...s,
-                                    lat: Number(e.target.value) || 0,
-                                  }))
-                                }
-                                className={`${INPUT_CLS} font-mono-code`}
-                              />
-                            </div>
-
-                            <div>
-                              <label className={LABEL_CLS}>Longitude</label>
-                              <input
-                                type="number"
-                                step="0.0001"
-                                value={stop.lng}
-                                onChange={(e) =>
-                                  updateStop(activeDay.id, stop.id, (s) => ({
-                                    ...s,
-                                    lng: Number(e.target.value) || 0,
-                                  }))
-                                }
-                                className={`${INPUT_CLS} font-mono-code`}
-                              />
-                            </div>
-
-                            <div className="flex items-end">
+                          ) : isPickerOpen ? (
+                            <div className="relative z-10 flex flex-wrap items-center justify-center gap-1.5 rounded-xl border border-[#1B365D]/25 bg-white px-3 py-1.5 shadow-sm">
+                              <span className="mr-1 text-[11px] font-semibold text-[#475569]">
+                                Choose transit:
+                              </span>
+                              {TRANSIT_OPTIONS.map((opt) => {
+                                const Icon = opt.icon
+                                return (
+                                  <button
+                                    key={opt.mode}
+                                    type="button"
+                                    disabled={isCalculating}
+                                    onClick={() =>
+                                      void recalculateTransitBetween(
+                                        activeDay.id,
+                                        stop,
+                                        nextStop,
+                                        opt.mode,
+                                      )
+                                    }
+                                    className="inline-flex items-center gap-1 rounded-lg border border-[#DCE2EC] bg-[#FAFBFD] px-2.5 py-1 text-xs font-semibold text-[#1B365D] transition-colors hover:border-[#1B365D] hover:bg-[#1B365D] hover:text-white disabled:opacity-50"
+                                  >
+                                    {isCalculating ? (
+                                      <Loader2 className="h-3 w-3 animate-spin" />
+                                    ) : (
+                                      <Icon className="h-3.5 w-3.5" />
+                                    )}
+                                    <span>{opt.label}</span>
+                                  </button>
+                                )
+                              })}
                               <button
                                 type="button"
-                                onClick={() =>
-                                  setMapPickerTarget({
-                                    dayId: activeDay.id,
-                                    stop,
-                                  })
-                                }
-                                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#1B365D]/25 bg-white px-3 py-2 text-xs font-semibold text-[#1B365D] transition-colors hover:bg-[#1B365D] hover:text-white"
+                                onClick={() => setOpenTransitPickerStopId(null)}
+                                className="rounded-lg p-1 text-[#94A3B8] hover:bg-slate-100 hover:text-[#334155]"
+                                aria-label="Cancel"
                               >
-                                <MapPin className="h-3.5 w-3.5" />
-                                <span>Pick on Map</span>
+                                <X className="h-3.5 w-3.5" />
                               </button>
                             </div>
-
-                            <div>
-                              <label className={LABEL_CLS}>
-                                Estimated Cost (JPY)
-                              </label>
-                              <input
-                                type="text"
-                                value={stop.estimatedCostJpy ?? ''}
-                                onChange={(e) =>
-                                  updateStop(activeDay.id, stop.id, (s) => ({
-                                    ...s,
-                                    estimatedCostJpy:
-                                      e.target.value || undefined,
-                                  }))
-                                }
-                                placeholder="e.g. ¥1,500 / person"
-                                className={INPUT_CLS}
-                              />
-                            </div>
-                          </div>
-
-                          <div>
-                            <label className={LABEL_CLS}>Description</label>
-                            <textarea
-                              rows={3}
-                              value={stop.summary}
-                              onChange={(e) =>
-                                updateStop(activeDay.id, stop.id, (s) => ({
-                                  ...s,
-                                  summary: e.target.value,
-                                }))
+                          ) : (
+                            <button
+                              id={`add-transit-btn-${stop.id}`}
+                              type="button"
+                              onClick={() =>
+                                setOpenTransitPickerStopId(stop.id)
                               }
-                              className={TEXTAREA_CLS}
-                            />
-                          </div>
-
-                          {/* Highlights & Move to Day */}
-                          <div className="flex flex-wrap items-end justify-between gap-3.5">
-                            <div className="flex flex-wrap items-center gap-3 pb-1">
-                              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#DCE2EC] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#334155]">
-                                <input
-                                  type="checkbox"
-                                  checked={Boolean(stop.mustSee)}
-                                  onChange={(e) =>
-                                    updateStop(activeDay.id, stop.id, (s) => ({
-                                      ...s,
-                                      mustSee: e.target.checked || undefined,
-                                    }))
-                                  }
-                                  className="h-3.5 w-3.5 accent-[#C85A32]"
-                                />
-                                <Star className="h-3.5 w-3.5 text-[#C85A32]" />
-                                <span>Must-See</span>
-                              </label>
-
-                              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#DCE2EC] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#334155]">
-                                <input
-                                  type="checkbox"
-                                  checked={Boolean(stop.kidFavorite)}
-                                  onChange={(e) =>
-                                    updateStop(activeDay.id, stop.id, (s) => ({
-                                      ...s,
-                                      kidFavorite:
-                                        e.target.checked || undefined,
-                                    }))
-                                  }
-                                  className="h-3.5 w-3.5 accent-[#B47616]"
-                                />
-                                <Sparkles className="h-3.5 w-3.5 text-[#B47616]" />
-                                <span>Kid Favorite</span>
-                              </label>
-                            </div>
-
-                            <div className="w-full sm:w-56">
-                              <label className={LABEL_CLS}>Move to Day</label>
-                              <select
-                                value={activeDay.id}
-                                onChange={(e) =>
-                                  handleMoveStopToDay(
-                                    activeDay.id,
-                                    stop,
-                                    e.target.value,
-                                  )
-                                }
-                                className={SELECT_CLS}
-                              >
-                                {days.map((d) => (
-                                  <option key={d.id} value={d.id}>
-                                    Day {d.dayNumber} ({d.shortDate})
-                                  </option>
-                                ))}
-                              </select>
-                            </div>
-                          </div>
-
-                          {/* Transit to Next Stop */}
-                          <div className="rounded-xl border border-[#E5E9F0] bg-white p-3.5">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5 text-xs font-bold text-[#1B365D]">
-                                <Waypoints className="h-3.5 w-3.5" />
-                                <span>Transit Leg to Next Stop</span>
-                              </div>
-                              <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[#475569]">
-                                <input
-                                  type="checkbox"
-                                  checked={Boolean(stop.transitToNext)}
-                                  onChange={(e) =>
-                                    updateStop(activeDay.id, stop.id, (s) => ({
-                                      ...s,
-                                      transitToNext: e.target.checked
-                                        ? {
-                                            mode: 'walk',
-                                            duration: '10 min',
-                                            label: 'Walk to next stop',
-                                          }
-                                        : undefined,
-                                    }))
-                                  }
-                                  className="h-3.5 w-3.5 accent-[#1B365D]"
-                                />
-                                <span>Include transit connector</span>
-                              </label>
-                            </div>
-
-                            {stop.transitToNext && (
-                              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-12">
-                                <div className="sm:col-span-3">
-                                  <label className={LABEL_CLS}>Mode</label>
-                                  <select
-                                    value={stop.transitToNext.mode}
-                                    onChange={(e) =>
-                                      updateStop(
-                                        activeDay.id,
-                                        stop.id,
-                                        (s) => ({
-                                          ...s,
-                                          transitToNext: s.transitToNext
-                                            ? {
-                                                ...s.transitToNext,
-                                                mode: e.target
-                                                  .value as TransitMode,
-                                              }
-                                            : undefined,
-                                        }),
-                                      )
-                                    }
-                                    className={SELECT_CLS}
-                                  >
-                                    {TRANSIT_MODES.map((m) => (
-                                      <option key={m} value={m}>
-                                        {TRANSIT_MODE_LABEL[m]}
-                                      </option>
-                                    ))}
-                                  </select>
-                                </div>
-
-                                <div className="sm:col-span-3">
-                                  <label className={LABEL_CLS}>Duration</label>
-                                  <input
-                                    type="text"
-                                    value={stop.transitToNext.duration}
-                                    onChange={(e) =>
-                                      updateStop(
-                                        activeDay.id,
-                                        stop.id,
-                                        (s) => ({
-                                          ...s,
-                                          transitToNext: s.transitToNext
-                                            ? {
-                                                ...s.transitToNext,
-                                                duration: e.target.value,
-                                              }
-                                            : undefined,
-                                        }),
-                                      )
-                                    }
-                                    placeholder="25 min"
-                                    className={INPUT_CLS}
-                                  />
-                                </div>
-
-                                <div className="sm:col-span-6">
-                                  <label className={LABEL_CLS}>
-                                    Route Label
-                                  </label>
-                                  <input
-                                    type="text"
-                                    value={stop.transitToNext.label}
-                                    onChange={(e) =>
-                                      updateStop(
-                                        activeDay.id,
-                                        stop.id,
-                                        (s) => ({
-                                          ...s,
-                                          transitToNext: s.transitToNext
-                                            ? {
-                                                ...s.transitToNext,
-                                                label: e.target.value,
-                                              }
-                                            : undefined,
-                                        }),
-                                      )
-                                    }
-                                    className={INPUT_CLS}
-                                  />
-                                </div>
-
-                                <div className="sm:col-span-12">
-                                  <label className={LABEL_CLS}>
-                                    Transit Notes (optional)
-                                  </label>
-                                  <input
-                                    type="text"
-                                    value={stop.transitToNext.notes ?? ''}
-                                    onChange={(e) =>
-                                      updateStop(
-                                        activeDay.id,
-                                        stop.id,
-                                        (s) => ({
-                                          ...s,
-                                          transitToNext: s.transitToNext
-                                            ? {
-                                                ...s.transitToNext,
-                                                notes:
-                                                  e.target.value || undefined,
-                                              }
-                                            : undefined,
-                                        }),
-                                      )
-                                    }
-                                    placeholder="Platform tip, reserved car note, etc."
-                                    className={INPUT_CLS}
-                                  />
-                                </div>
-                              </div>
-                            )}
-                          </div>
+                              className="relative z-10 inline-flex items-center gap-1.5 rounded-full border border-[#DCE2EC] bg-white px-3 py-1 text-[11px] font-semibold text-[#1B365D] shadow-2xs transition-colors hover:border-[#1B365D] hover:bg-[#1B365D] hover:text-white"
+                            >
+                              <Plus className="h-3 w-3" />
+                              <span>Add Transit</span>
+                            </button>
+                          )}
                         </div>
                       )}
                     </div>
@@ -1418,21 +1035,128 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
         </>
       )}
 
-      {mapPickerTarget && (
-        <MapCoordinatePickerModal
-          title={mapPickerTarget.stop.title}
-          initialLat={mapPickerTarget.stop.lat}
-          initialLng={mapPickerTarget.stop.lng}
-          onConfirm={(lat, lng) => {
-            updateStop(mapPickerTarget.dayId, mapPickerTarget.stop.id, (s) => ({
-              ...s,
-              lat,
-              lng,
-            }))
-            setMapPickerTarget(null)
+      {/* Add / Edit Stop Dialog Box (Title, Location with suggestions, Description) */}
+      {stopDialog && activeDay && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/50 p-4 backdrop-blur-xs"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setStopDialog(null)
           }}
-          onClose={() => setMapPickerTarget(null)}
-        />
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="stop-dialog-title"
+            className="w-full max-w-lg rounded-2xl border border-[#E5E9F0] bg-white p-5 shadow-2xl"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-[#F1F5F9] pb-3">
+              <div>
+                <h3
+                  id="stop-dialog-title"
+                  className="text-base font-bold text-[#111827]"
+                >
+                  {stopDialog.mode === 'add'
+                    ? `Add Stop to Day ${activeDay.dayNumber}`
+                    : 'Edit Stop'}
+                </h3>
+                <p className="text-xs text-[#64748B]">
+                  Enter a title, pick a location from suggestions, and add a
+                  description.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStopDialog(null)}
+                className="rounded-lg p-1.5 text-[#64748B] hover:bg-slate-100 hover:text-[#111827]"
+                aria-label="Close dialog"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveStopDialog} className="mt-4 space-y-4">
+              <div>
+                <label htmlFor="stop-dialog-title-input" className={LABEL_CLS}>
+                  Title
+                </label>
+                <input
+                  id="stop-dialog-title-input"
+                  type="text"
+                  autoFocus
+                  required
+                  value={stopDialog.title}
+                  onChange={(e) =>
+                    setStopDialog((prev) =>
+                      prev ? { ...prev, title: e.target.value } : null,
+                    )
+                  }
+                  placeholder="e.g. Senso-ji Temple"
+                  className={INPUT_CLS}
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="stop-dialog-location-input"
+                  className={LABEL_CLS}
+                >
+                  Location
+                </label>
+                <LocationAutocomplete
+                  id="stop-dialog-location-input"
+                  value={stopDialog.location}
+                  hasCoordinates={
+                    stopDialog.lat !== null && stopDialog.lng !== null
+                  }
+                  biasCity={activeDay.region}
+                  onChangeText={(text) =>
+                    setStopDialog((prev) =>
+                      prev
+                        ? { ...prev, location: text, lat: null, lng: null }
+                        : null,
+                    )
+                  }
+                  onSelectLocation={handleSelectDialogLocation}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="stop-dialog-desc-input" className={LABEL_CLS}>
+                  Description
+                </label>
+                <textarea
+                  id="stop-dialog-desc-input"
+                  rows={3}
+                  value={stopDialog.description}
+                  onChange={(e) =>
+                    setStopDialog((prev) =>
+                      prev ? { ...prev, description: e.target.value } : null,
+                    )
+                  }
+                  placeholder="Notes, highlights, or what to do at this stop..."
+                  className={TEXTAREA_CLS}
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 border-t border-[#F1F5F9] pt-3.5">
+                <button
+                  type="button"
+                  onClick={() => setStopDialog(null)}
+                  className="rounded-xl border border-[#DCE2EC] bg-white px-4 py-2 text-xs font-semibold text-[#475569] hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  id="stop-dialog-save-btn"
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E7A6E] px-4 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#176158]"
+                >
+                  {stopDialog.mode === 'add' ? 'Add Stop' : 'Save Changes'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   )

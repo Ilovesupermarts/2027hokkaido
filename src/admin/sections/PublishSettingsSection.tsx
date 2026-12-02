@@ -8,14 +8,12 @@ import {
   GitBranch,
   KeyRound,
   Loader2,
-  Plane,
   RotateCcw,
   ShieldCheck,
   Upload,
   XCircle,
 } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { loadAirLabsKey, saveAirLabsKey } from '../../data/flightDirectory'
 import { isValidItineraryBundle } from '../../data/store'
 import type { ItineraryBundle } from '../../types/itinerary'
 import {
@@ -55,7 +53,6 @@ export function PublishSettingsSection({
   const [pulling, setPulling] = useState(false)
   const [pullError, setPullError] = useState<string | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
-  const [airLabsKey, setAirLabsKey] = useState<string>(() => loadAirLabsKey())
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const updateCfg = <K extends keyof GithubPublishConfig>(
@@ -448,58 +445,6 @@ export function PublishSettingsSection({
             {importError}
           </div>
         )}
-      </section>
-
-      {/* Optional Live Flight Lookup Key */}
-      <section className={CARD_CLS}>
-        <div className="flex items-start gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1B365D]/10 text-[#1B365D]">
-            <Plane className="h-4 w-4" />
-          </div>
-          <div>
-            <h2 className="text-sm font-bold text-[#111827]">
-              Live Worldwide Flight Lookup (Optional)
-            </h2>
-            <p className="mt-0.5 text-xs text-[#64748B]">
-              100+ popular Singapore, Hong Kong, Tokyo & Hokkaido flights
-              auto-populate instantly out of the box. For any other airline
-              worldwide, you can optionally add a free{' '}
-              <a
-                href="https://airlabs.co/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-[#1B365D] underline"
-              >
-                AirLabs API key ↗
-              </a>{' '}
-              (1,000 free lookups/month).
-            </p>
-          </div>
-        </div>
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-          <input
-            type="password"
-            value={airLabsKey}
-            onChange={(e) => {
-              setAirLabsKey(e.target.value)
-              saveAirLabsKey(e.target.value)
-            }}
-            placeholder="Optional AirLabs API key (stored locally in this browser)"
-            className={`${INPUT_CLS} flex-1 font-mono-code`}
-          />
-          {airLabsKey && (
-            <button
-              type="button"
-              onClick={() => {
-                setAirLabsKey('')
-                saveAirLabsKey('')
-              }}
-              className="rounded-xl border border-[#DCE2EC] bg-white px-3.5 py-2 text-xs font-semibold text-[#475569] hover:bg-red-50 hover:text-red-700"
-            >
-              Clear
-            </button>
-          )}
-        </div>
       </section>
     </div>
   )

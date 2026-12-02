@@ -1,18 +1,13 @@
 import {
   AlertCircle,
-  BedDouble,
-  CalendarRange,
   CheckCircle2,
   CloudUpload,
   ExternalLink,
   GitBranch,
   Loader2,
-  Luggage,
   MapPinned,
   Mountain,
-  Plane,
   RefreshCw,
-  Wallet,
   X,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -31,22 +26,10 @@ import {
   type GithubPublishConfig,
   type GithubPublishResult,
 } from '../utils/githubPublish'
-import { AccommodationsSection } from './sections/AccommodationsSection'
-import { BudgetSection } from './sections/BudgetSection'
 import { DaysStopsSection } from './sections/DaysStopsSection'
-import { LogisticsSection } from './sections/LogisticsSection'
-import { OverviewDatesSection } from './sections/OverviewDatesSection'
-import { PackingPhrasesSection } from './sections/PackingPhrasesSection'
 import { PublishSettingsSection } from './sections/PublishSettingsSection'
 
-type AdminSection =
-  | 'overview'
-  | 'days'
-  | 'logistics'
-  | 'accommodations'
-  | 'budget'
-  | 'packing'
-  | 'publish'
+type AdminSection = 'days' | 'publish'
 
 interface StatusBanner {
   tone: 'success' | 'info' | 'error'
@@ -65,7 +48,7 @@ export function AdminApp() {
   const [savedSnapshot, setSavedSnapshot] = useState<string>(() =>
     JSON.stringify(initialLoaded.bundle),
   )
-  const [activeSection, setActiveSection] = useState<AdminSection>('overview')
+  const [activeSection, setActiveSection] = useState<AdminSection>('days')
   const [githubConfig, setGithubConfig] = useState<GithubPublishConfig>(() =>
     loadGithubConfig(),
   )
@@ -83,7 +66,6 @@ export function AdminApp() {
     [draft.days],
   )
 
-  // Warn if leaving with unapplied edits
   useEffect(() => {
     if (!isDirty) return
     const handleBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -181,42 +163,13 @@ export function AdminApp() {
     id: AdminSection
     label: string
     badge?: string
-    icon: typeof CalendarRange
+    icon: typeof MapPinned
   }[] = [
-    {
-      id: 'overview',
-      label: 'Overview & Dates',
-      icon: CalendarRange,
-    },
     {
       id: 'days',
       label: 'Days & Stops',
       badge: `${draft.days.length}d · ${totalStops}`,
       icon: MapPinned,
-    },
-    {
-      id: 'logistics',
-      label: 'Flights & Transit',
-      badge: `${draft.flights.length}`,
-      icon: Plane,
-    },
-    {
-      id: 'accommodations',
-      label: 'Accommodations',
-      badge: `${draft.accommodations.length}`,
-      icon: BedDouble,
-    },
-    {
-      id: 'budget',
-      label: 'Budget',
-      badge: `${draft.budgetBreakdown.length}`,
-      icon: Wallet,
-    },
-    {
-      id: 'packing',
-      label: 'Packing & Phrases',
-      badge: `${draft.packingList.length + draft.phrases.length}`,
-      icon: Luggage,
     },
     {
       id: 'publish',
@@ -256,8 +209,7 @@ export function AdminApp() {
                 )}
               </div>
               <p className="hidden text-xs text-[#64748B] sm:block">
-                Edit dates, stops, map coordinates, hotels, flights & budget —
-                then click Update Main Site.
+                Edit days, stops & transit — then click Update Main Site.
               </p>
             </div>
           </div>
@@ -306,7 +258,7 @@ export function AdminApp() {
 
       {/* Main Content Layout */}
       <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 px-4 py-5 sm:px-6 lg:flex-row lg:py-7">
-        {/* Sidebar Navigation (horizontal tabs on mobile, sticky left rail on desktop) */}
+        {/* Sidebar Navigation */}
         <aside className="shrink-0 lg:w-64">
           <div className="lg:sticky lg:top-24 lg:space-y-4">
             <nav
@@ -463,34 +415,8 @@ export function AdminApp() {
             </div>
           )}
 
-          {activeSection === 'overview' && (
-            <OverviewDatesSection bundle={draft} onChange={handleDraftChange} />
-          )}
-
           {activeSection === 'days' && (
             <DaysStopsSection bundle={draft} onChange={handleDraftChange} />
-          )}
-
-          {activeSection === 'logistics' && (
-            <LogisticsSection bundle={draft} onChange={handleDraftChange} />
-          )}
-
-          {activeSection === 'accommodations' && (
-            <AccommodationsSection
-              bundle={draft}
-              onChange={handleDraftChange}
-            />
-          )}
-
-          {activeSection === 'budget' && (
-            <BudgetSection bundle={draft} onChange={handleDraftChange} />
-          )}
-
-          {activeSection === 'packing' && (
-            <PackingPhrasesSection
-              bundle={draft}
-              onChange={handleDraftChange}
-            />
           )}
 
           {activeSection === 'publish' && (

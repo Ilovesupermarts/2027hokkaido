@@ -1,19 +1,16 @@
-import { Columns2, Info, List, Map as MapIcon } from 'lucide-react'
+import { Columns2, List, Map as MapIcon } from 'lucide-react'
 import type { SeasonalPalette } from '../theme/haishokuTheme'
 import type { MobileViewMode } from './DaySelectorBar'
-import type { ActiveTab } from './Header'
 
 interface MobileBottomNavProps {
-  activeTab: ActiveTab
   mobileView: MobileViewMode
-  onSelectMode: (tab: ActiveTab, view?: MobileViewMode) => void
+  onSelectView: (view: MobileViewMode) => void
   activePalette: SeasonalPalette
 }
 
 export function MobileBottomNav({
-  activeTab,
   mobileView,
-  onSelectMode,
+  onSelectView,
   activePalette,
 }: MobileBottomNavProps) {
   const { tokens } = activePalette
@@ -31,37 +28,28 @@ export function MobileBottomNav({
       id: 'mobile-tab-split',
       label: 'Split',
       icon: Columns2,
-      active: activeTab === 'itinerary' && mobileView === 'split',
+      active: mobileView === 'split',
       accent: tokens.primary,
       soft: tokens.primarySoft,
-      onClick: () => onSelectMode('itinerary', 'split'),
+      onClick: () => onSelectView('split'),
     },
     {
       id: 'mobile-tab-timeline',
       label: 'Timeline',
       icon: List,
-      active: activeTab === 'itinerary' && mobileView === 'timeline',
+      active: mobileView === 'timeline',
       accent: tokens.secondary,
       soft: tokens.secondarySoft,
-      onClick: () => onSelectMode('itinerary', 'timeline'),
+      onClick: () => onSelectView('timeline'),
     },
     {
       id: 'mobile-tab-map',
       label: 'Map',
       icon: MapIcon,
-      active: activeTab === 'itinerary' && mobileView === 'map',
+      active: mobileView === 'map',
       accent: tokens.botanical,
       soft: tokens.botanicalSoft,
-      onClick: () => onSelectMode('itinerary', 'map'),
-    },
-    {
-      id: 'mobile-tab-info',
-      label: 'Info Hub',
-      icon: Info,
-      active: activeTab === 'info',
-      accent: tokens.tertiaryDeep,
-      soft: tokens.tertiarySoft,
-      onClick: () => onSelectMode('info'),
+      onClick: () => onSelectView('map'),
     },
   ]
 
@@ -70,7 +58,7 @@ export function MobileBottomNav({
       aria-label="Mobile navigation"
       className="washi-bar safe-bottom z-40 shrink-0 border-t px-2 pt-1.5 lg:hidden"
     >
-      <div className="grid grid-cols-4 gap-1">
+      <div className="grid grid-cols-3 gap-1">
         {items.map((item) => {
           const Icon = item.icon
           return (
