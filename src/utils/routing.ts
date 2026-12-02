@@ -3,6 +3,7 @@ import {
   type PrecomputedRoadLeg,
 } from '../data/routes'
 import type { ItineraryStop } from '../types/itinerary'
+import { googleComputeRoute, hasGoogleMapsApiKey } from './googleMaps'
 
 const dynamicRouteCache = new Map<string, PrecomputedRoadLeg>()
 const inFlightRequests = new Map<string, Promise<PrecomputedRoadLeg | null>>()
@@ -335,6 +336,29 @@ export async function calculateTransitDuration(
   to: ItineraryStop,
   mode: SimpleTransitMode,
 ): Promise<CalculatedTransit> {
+  if (hasGoogleMapsApiKey()) {
+    const gRoute = await googleComputeRoute(
+      { lat: from.lat, lng: from.lng },
+      { lat: to.lat, lng: to.lng },
+      mode,
+    )
+    if (gRoute && gRoute.durationSec > 0) {
+      const duration = formatMinutesDuration(gRoute.durationSec / 60)
+      const distText =
+        gRoute.distanceKm >= 1
+          ? `${gRoute.distanceKm.toFixed(1)} km`
+          : `${Math.max(50, Math.round(gRoute.distanceKm * 1000))} m`
+      const modeWord =
+        mode === 'train' ? 'Train' : mode === 'drive' ? 'Car' : 'Walk'
+      return {
+        mode,
+        duration,
+        distanceKm: gRoute.distanceKm,
+        label: gRoute.transitService || `${modeWord} · ${distText}`,
+      }
+    }
+  }
+
   if (mode === 'train') {
     const fastestRail = findFastestRailCorridor(from, to)
     if (fastestRail) {

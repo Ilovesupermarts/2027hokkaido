@@ -8,6 +8,7 @@ import {
   GitBranch,
   KeyRound,
   Loader2,
+  MapPin,
   RotateCcw,
   ShieldCheck,
   Upload,
@@ -24,6 +25,14 @@ import {
   type GithubPublishConfig,
   type GithubPublishResult,
 } from '../../utils/githubPublish'
+import {
+  clearGoogleMapsApiKey,
+  hasGoogleMapsApiKey,
+  loadGoogleMapsApiKey,
+  saveGoogleMapsApiKey,
+  testGoogleMapsApiKey,
+  type GoogleMapsKeyTestResult,
+} from '../../utils/googleMaps'
 import { CARD_CLS, INPUT_CLS, LABEL_CLS } from '../ui'
 
 interface PublishSettingsSectionProps {
@@ -53,7 +62,40 @@ export function PublishSettingsSection({
   const [pulling, setPulling] = useState(false)
   const [pullError, setPullError] = useState<string | null>(null)
   const [importError, setImportError] = useState<string | null>(null)
+  const [gmapsKey, setGmapsKey] = useState(() => loadGoogleMapsApiKey())
+  const [showGmapsKey, setShowGmapsKey] = useState(false)
+  const [testingGmaps, setTestingGmaps] = useState(false)
+  const [gmapsTestResult, setGmapsTestResult] =
+    useState<GoogleMapsKeyTestResult | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const handleGmapsKeyChange = (next: string) => {
+    setGmapsKey(next)
+    saveGoogleMapsApiKey(next)
+    setGmapsTestResult(null)
+  }
+
+  const handleTestGmapsKey = async () => {
+    setTestingGmaps(true)
+    setGmapsTestResult(null)
+    try {
+      const res = await testGoogleMapsApiKey(gmapsKey)
+      setGmapsTestResult(res)
+    } catch (err) {
+      setGmapsTestResult({
+        placesOk: false,
+        routesOk: false,
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Failed to reach Google Maps APIs.',
+      })
+    } finally {
+      setTestingGmaps(false)
+    }
+  }
+
+  const gmapsActive = hasGoogleMapsApiKey()
 
   const updateCfg = <K extends keyof GithubPublishConfig>(
     key: K,
@@ -384,6 +426,166 @@ export function PublishSettingsSection({
               Under <strong>Repository permissions → Contents</strong>, set to{' '}
               <strong>Read and write</strong>, generate the token, and paste it
               above.
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      {/* Google Maps Engine (Places API New + Routes API) */}
+      <section className={CARD_CLS}>
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#F1F5F9] pb-4">
+          <div className="flex items-start gap-2.5">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1E7A6E] text-white">
+              <MapPin className="h-4.5 w-4.5" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-base font-bold text-[#111827]">
+                  Google Maps Engine (Optional)
+                </h2>
+                <span
+                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
+                    gmapsActive
+                      ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                      : 'bg-slate-100 text-[#64748B]'
+                  }`}
+                >
+                  {gmapsActive ? 'Google Maps Active' : 'Free Engine'}
+                </span>
+              </div>
+              <p className="mt-0.5 text-xs text-[#64748B]">
+                Connect your Google Maps Platform API key to search the full
+                Google Maps database (every local shop, branch &amp; roadside
+                station in English or Japanese) and compute live Google Maps{' '}
+                <strong>Train / Car / Walk</strong> transit timings. Without a
+                key, the built-in free search and pasting Google Maps URLs or{' '}
+                <code className="rounded bg-slate-100 px-1 py-0.5 font-mono-code text-[10px]">
+                  lat, lng
+                </code>{' '}
+                still work automatically.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <label htmlFor="gmaps-api-key" className={LABEL_CLS}>
+            Google Maps Platform API Key (stored only in this browser)
+          </label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="relative flex-1">
+              <KeyRound className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]" />
+              <input
+                id="gmaps-api-key"
+                type={showGmapsKey ? 'text' : 'password'}
+                value={gmapsKey}
+                onChange={(e) => handleGmapsKeyChange(e.target.value)}
+                placeholder="AIzaSy... (Places API (New) + Routes API)"
+                autoComplete="off"
+                className={`${INPUT_CLS} pr-10 pl-8.5 font-mono-code`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowGmapsKey((v) => !v)}
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-[#64748B] hover:text-[#111827]"
+                aria-label={
+                  showGmapsKey
+                    ? 'Hide Google Maps API key'
+                    : 'Show Google Maps API key'
+                }
+              >
+                {showGmapsKey ? (
+                  <EyeOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5" />
+                )}
+              </button>
+            </div>
+
+            <button
+              id="gmaps-test-key-btn"
+              type="button"
+              onClick={handleTestGmapsKey}
+              disabled={testingGmaps}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1E7A6E] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#176157] disabled:opacity-60"
+            >
+              {testingGmaps ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <ShieldCheck className="h-3.5 w-3.5" />
+              )}
+              <span>Test Key</span>
+            </button>
+
+            {gmapsKey && (
+              <button
+                type="button"
+                onClick={() => {
+                  clearGoogleMapsApiKey()
+                  setGmapsKey('')
+                  setGmapsTestResult(null)
+                }}
+                className="rounded-xl border border-[#DCE2EC] bg-white px-3.5 py-2 text-xs font-semibold text-[#475569] hover:bg-red-50 hover:text-red-700"
+              >
+                Clear Key
+              </button>
+            )}
+          </div>
+        </div>
+
+        {gmapsTestResult && (
+          <div
+            className={`mt-4 flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
+              gmapsTestResult.placesOk && gmapsTestResult.routesOk
+                ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800'
+                : gmapsTestResult.placesOk || gmapsTestResult.routesOk
+                  ? 'border-amber-200 bg-amber-50/70 text-amber-900'
+                  : 'border-red-200 bg-red-50 text-red-700'
+            }`}
+          >
+            {gmapsTestResult.placesOk && gmapsTestResult.routesOk ? (
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            ) : (
+              <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
+            )}
+            <span>{gmapsTestResult.message}</span>
+          </div>
+        )}
+
+        {/* Quick Setup Guide */}
+        <div className="mt-5 rounded-xl border border-[#E5E9F0] bg-[#FAFBFD] p-4">
+          <h3 className="text-xs font-bold text-[#111827]">
+            How to set up a free-tier Google Maps API key (2 minutes)
+          </h3>
+          <ol className="mt-2 list-decimal space-y-1 pl-4 text-[11px] leading-relaxed text-[#475569]">
+            <li>
+              Open{' '}
+              <a
+                href="https://console.cloud.google.com/apis/library"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#1B365D] underline"
+              >
+                Google Cloud Console → APIs &amp; Services → Library ↗
+              </a>{' '}
+              and enable both <strong>Places API (New)</strong> and{' '}
+              <strong>Routes API</strong>.
+            </li>
+            <li>
+              Go to <strong>Credentials → Create Credentials → API key</strong>.
+            </li>
+            <li>
+              Under <strong>Application restrictions → Websites</strong>, add{' '}
+              <code className="rounded bg-slate-200/70 px-1 py-0.5 font-mono-code text-[10px]">
+                https://{githubConfig.owner.toLowerCase()}.github.io/*
+              </code>{' '}
+              and restrict APIs to <em>Places API (New)</em> &amp;{' '}
+              <em>Routes API</em>.
+            </li>
+            <li>
+              Paste the key above and click <strong>Test Key</strong>. (Personal
+              trip planning stays well within Google’s monthly free usage
+              credit.)
             </li>
           </ol>
         </div>

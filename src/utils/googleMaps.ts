@@ -1,0 +1,588 @@
+export const GOOGLE_MAPS_KEY_STORAGE = 'hokkaido2027_google_maps_api_key_v1'
+const GOOGLE_MAPS_KEY_EVENT = 'hokkaido2027:gmaps-key-changed'
+
+export function loadGoogleMapsApiKey(): string {
+  try {
+    return window.localStorage.getItem(GOOGLE_MAPS_KEY_STORAGE)?.trim() ?? ''
+  } catch {
+    return ''
+  }
+}
+
+export function saveGoogleMapsApiKey(key: string): void {
+  try {
+    const clean = key.trim()
+    if (clean) {
+      window.localStorage.setItem(GOOGLE_MAPS_KEY_STORAGE, clean)
+    } else {
+      window.localStorage.removeItem(GOOGLE_MAPS_KEY_STORAGE)
+    }
+    window.dispatchEvent(new CustomEvent(GOOGLE_MAPS_KEY_EVENT))
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearGoogleMapsApiKey(): void {
+  saveGoogleMapsApiKey('')
+}
+
+export function hasGoogleMapsApiKey(): boolean {
+  return loadGoogleMapsApiKey().length > 10
+}
+
+export function subscribeGoogleMapsKeyChange(cb: () => void): () => void {
+  window.addEventListener(GOOGLE_MAPS_KEY_EVENT, cb)
+  return () => window.removeEventListener(GOOGLE_MAPS_KEY_EVENT, cb)
+}
+
+export interface GoogleAutocompletePrediction {
+  placeId: string
+  mainText: string
+  secondaryText: string
+  fullText: string
+  types: string[]
+}
+
+export interface GooglePlaceDetails {
+  placeId: string
+  name: string
+  formattedAddress: string
+  lat: number
+  lng: number
+  category: string
+  city: string
+  admin: string
+  country: string
+}
+
+export interface ParsedGoogleMapsInput {
+  kind: 'resolved' | 'short-link'
+  name?: string
+  lat?: number
+  lng?: number
+}
+
+/**
+ * Extracts place name & exact coordinates from a pasted Google Maps URL or "lat, lng" string
+ * with zero API key needed.
+ */
+export function parseGoogleMapsUrlOrCoords(
+  raw: string,
+): ParsedGoogleMapsInput | null {
+  const text = raw.trim()
+  if (!text) return null
+
+  // Direct "lat, lng" coordinates (e.g. "41.9195, 140.6632")
+  const coordOnly = text.match(
+    /^(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)$/,
+  )
+  if (coordOnly) {
+    const lat = Number.parseFloat(coordOnly[1])
+    const lng = Number.parseFloat(coordOnly[2])
+    if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+      return {
+        kind: 'resolved',
+        lat: Math.round(lat * 10000) / 10000,
+        lng: Math.round(lng * 10000) / 10000,
+      }
+    }
+  }
+
+  // Short share link (maps.app.goo.gl or goo.gl/maps) — browser CORS blocks resolving redirects directly
+  if (/^https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps)\//i.test(text)) {
+    return { kind: 'short-link' }
+  }
+
+  if (!/google\.[^/]+\/maps|maps\.google\./i.test(text)) {
+    return null
+  }
+
+  // Extract place name from /maps/place/<Place+Name>/
+  let name: string | undefined
+  const placeMatch = text.match(/\/maps\/place\/([^/@?]+)/i)
+  if (placeMatch?.[1]) {
+    try {
+      name = decodeURIComponent(placeMatch[1].replace(/\+/g, ' ')).trim()
+    } catch {
+      name = placeMatch[1].replace(/\+/g, ' ').trim()
+    }
+  }
+
+  // Prefer exact pin coordinates (!3d<lat>!4d<lng>) over viewport center (@<lat>,<lng>)
+  let lat: number | undefined
+  let lng: number | undefined
+
+  const pinMatches = Array.from(
+    text.matchAll(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/g),
+  )
+  const lastPin = pinMatches[pinMatches.length - 1]
+  if (lastPin) {
+    lat = Number.parseFloat(lastPin[1])
+    lng = Number.parseFloat(lastPin[2])
+  }
+
+  if (lat === undefined || lng === undefined) {
+    const atMatch = text.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/)
+    if (atMatch) {
+      lat = Number.parseFloat(atMatch[1])
+      lng = Number.parseFloat(atMatch[2])
+    }
+  }
+
+  if (lat === undefined || lng === undefined) {
+    const qMatch = text.match(
+      /[?&](?:q|ll|destination)=(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/,
+    )
+    if (qMatch) {
+      lat = Number.parseFloat(qMatch[1])
+      lng = Number.parseFloat(qMatch[2])
+    }
+  }
+
+  if (
+    lat !== undefined &&
+    lng !== undefined &&
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    lng >= -180 &&
+    lng <= 180
+  ) {
+    return {
+      kind: 'resolved',
+      name,
+      lat: Math.round(lat * 10000) / 10000,
+      lng: Math.round(lng * 10000) / 10000,
+    }
+  }
+
+  return null
+}
+
+const placesDetailsCache = new Map<string, GooglePlaceDetails>()
+
+function mapGooglePrimaryType(types: string[]): string {
+  const set = new Set(types.map((t) => t.toLowerCase()))
+  if (set.has('airport')) return 'Airport'
+  if (
+    set.has('train_station') ||
+    set.has('transit_station') ||
+    set.has('subway_station')
+  ) {
+    return 'Station'
+  }
+  if (set.has('lodging') || set.has('hotel') || set.has('resort_hotel')) {
+    return 'Hotel'
+  }
+  if (
+    set.has('restaurant') ||
+    set.has('cafe') ||
+    set.has('bakery') ||
+    set.has('food')
+  ) {
+    return 'Dining'
+  }
+  if (set.has('park') || set.has('national_park')) return 'Park'
+  if (set.has('tourist_attraction') || set.has('museum')) return 'Attraction'
+  if (set.has('locality') || set.has('administrative_area_level_1')) {
+    return 'City'
+  }
+  if (set.has('shopping_mall') || set.has('store') || set.has('market')) {
+    return 'Shop'
+  }
+  return 'Place'
+}
+
+/**
+ * Official Google Maps Places API (New) Autocomplete.
+ * Requires Places API (New) enabled on the user's Google Cloud API key.
+ */
+export async function googlePlacesAutocomplete(
+  input: string,
+  options: {
+    apiKey?: string
+    biasCoords?: { lat: number; lng: number } | null
+    citiesOnly?: boolean
+    signal?: AbortSignal
+  } = {},
+): Promise<GoogleAutocompletePrediction[] | null> {
+  const apiKey = options.apiKey ?? loadGoogleMapsApiKey()
+  if (!apiKey || !input.trim()) return null
+
+  const body: Record<string, unknown> = {
+    input: input.trim(),
+  }
+
+  if (options.citiesOnly) {
+    body.includedPrimaryTypes = ['(cities)']
+  }
+
+  if (options.biasCoords) {
+    body.locationBias = {
+      circle: {
+        center: {
+          latitude: options.biasCoords.lat,
+          longitude: options.biasCoords.lng,
+        },
+        radius: 50000,
+      },
+    }
+  }
+
+  try {
+    const res = await fetch(
+      'https://places.googleapis.com/v1/places:autocomplete',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey,
+        },
+        body: JSON.stringify(body),
+        signal: options.signal,
+      },
+    )
+    if (!res.ok) return null
+    const data = (await res.json()) as {
+      suggestions?: {
+        placePrediction?: {
+          placeId?: string
+          text?: { text?: string }
+          structuredFormat?: {
+            mainText?: { text?: string }
+            secondaryText?: { text?: string }
+          }
+          types?: string[]
+        }
+      }[]
+    }
+
+    const predictions: GoogleAutocompletePrediction[] = []
+    for (const s of data.suggestions ?? []) {
+      const p = s.placePrediction
+      if (!p?.placeId) continue
+      const fullText = p.text?.text?.trim() ?? ''
+      const mainText =
+        p.structuredFormat?.mainText?.text?.trim() ||
+        fullText.split(',')[0]?.trim() ||
+        fullText
+      const secondaryText =
+        p.structuredFormat?.secondaryText?.text?.trim() ||
+        fullText.split(',').slice(1).join(',').trim()
+
+      predictions.push({
+        placeId: p.placeId,
+        mainText,
+        secondaryText,
+        fullText: fullText || [mainText, secondaryText].filter(Boolean).join(', '),
+        types: p.types ?? [],
+      })
+    }
+    return predictions
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Official Google Maps Places API (New) Place Details — resolves coordinates & address for a placeId.
+ */
+export async function googlePlaceDetails(
+  placeId: string,
+  apiKeyOverride?: string,
+): Promise<GooglePlaceDetails | null> {
+  const apiKey = apiKeyOverride ?? loadGoogleMapsApiKey()
+  if (!apiKey || !placeId) return null
+
+  const cached = placesDetailsCache.get(placeId)
+  if (cached) return cached
+
+  try {
+    const res = await fetch(
+      `https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}`,
+      {
+        method: 'GET',
+        headers: {
+          'X-Goog-Api-Key': apiKey,
+          'X-Goog-FieldMask':
+            'id,displayName,formattedAddress,location,primaryTypeDisplayName,types,addressComponents',
+        },
+      },
+    )
+    if (!res.ok) return null
+
+    const data = (await res.json()) as {
+      id?: string
+      displayName?: { text?: string }
+      formattedAddress?: string
+      location?: { latitude?: number; longitude?: number }
+      primaryTypeDisplayName?: { text?: string }
+      types?: string[]
+      addressComponents?: {
+        longText?: string
+        types?: string[]
+      }[]
+    }
+
+    const lat = data.location?.latitude
+    const lng = data.location?.longitude
+    if (typeof lat !== 'number' || typeof lng !== 'number') return null
+
+    const comps = data.addressComponents ?? []
+    const findComp = (type: string) =>
+      comps.find((c) => c.types?.includes(type))?.longText ?? ''
+
+    const city =
+      findComp('locality') ||
+      findComp('administrative_area_level_2') ||
+      data.displayName?.text ||
+      ''
+    const admin = findComp('administrative_area_level_1').replace(
+      /\s+Prefecture$/i,
+      '',
+    )
+    const country = findComp('country')
+
+    const details: GooglePlaceDetails = {
+      placeId,
+      name: data.displayName?.text?.trim() || city,
+      formattedAddress: data.formattedAddress?.trim() || '',
+      lat: Math.round(lat * 10000) / 10000,
+      lng: Math.round(lng * 10000) / 10000,
+      category:
+        data.primaryTypeDisplayName?.text?.trim() ||
+        mapGooglePrimaryType(data.types ?? []),
+      city,
+      admin,
+      country,
+    }
+    placesDetailsCache.set(placeId, details)
+    return details
+  } catch {
+    return null
+  }
+}
+
+export interface GoogleRouteResult {
+  durationSec: number
+  distanceKm: number
+  transitService?: string
+}
+
+/**
+ * Next daytime departure in JST (09:00 JST tomorrow) so Google Transit API always finds
+ * daytime Shinkansen / JR trains even when planning late at night.
+ */
+function getNextDaytimeJstIso(): string {
+  const now = new Date()
+  const jstOffsetMs = 9 * 3600 * 1000
+  const jstNow = new Date(now.getTime() + jstOffsetMs)
+  const y = jstNow.getUTCFullYear()
+  const m = jstNow.getUTCMonth()
+  const d = jstNow.getUTCDate() + 1
+  const targetUtcMs = Date.UTC(y, m, d, 9, 0, 0) - jstOffsetMs
+  return new Date(targetUtcMs).toISOString()
+}
+
+function parseGoogleDurationSeconds(dur?: string): number | null {
+  if (!dur) return null
+  const match = dur.match(/^(\d+(?:\.\d+)?)s$/)
+  return match ? Number.parseFloat(match[1]) : null
+}
+
+/**
+ * Official Google Maps Routes API (computeRoutes) for Train (TRANSIT), Car (DRIVE), or Walk (WALK).
+ * Picks the fastest route when alternatives are returned and extracts the train line name(s).
+ */
+export async function googleComputeRoute(
+  from: { lat: number; lng: number },
+  to: { lat: number; lng: number },
+  mode: 'train' | 'drive' | 'walk',
+  apiKeyOverride?: string,
+): Promise<GoogleRouteResult | null> {
+  const apiKey = apiKeyOverride ?? loadGoogleMapsApiKey()
+  if (!apiKey) return null
+
+  const callRoutes = async (
+    restrictRailOnly: boolean,
+  ): Promise<GoogleRouteResult | null> => {
+    const travelMode =
+      mode === 'train' ? 'TRANSIT' : mode === 'drive' ? 'DRIVE' : 'WALK'
+
+    const body: Record<string, unknown> = {
+      origin: {
+        location: { latLng: { latitude: from.lat, longitude: from.lng } },
+      },
+      destination: {
+        location: { latLng: { latitude: to.lat, longitude: to.lng } },
+      },
+      travelMode,
+      computeAlternativeRoutes: mode === 'train',
+      languageCode: 'en',
+    }
+
+    if (mode === 'train') {
+      body.departureTime = getNextDaytimeJstIso()
+      body.transitPreferences = restrictRailOnly
+        ? {
+            allowedTravelModes: ['TRAIN', 'SUBWAY', 'RAIL'],
+            routingPreference: 'FEWER_TRANSFERS',
+          }
+        : {
+            routingPreference: 'FEWER_TRANSFERS',
+          }
+    }
+
+    const res = await fetch(
+      'https://routes.googleapis.com/directions/v2:computeRoutes',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey,
+          'X-Goog-FieldMask':
+            'routes.duration,routes.distanceMeters,routes.legs.steps.transitDetails',
+        },
+        body: JSON.stringify(body),
+      },
+    )
+
+    if (!res.ok) return null
+    const data = (await res.json()) as {
+      routes?: {
+        duration?: string
+        distanceMeters?: number
+        legs?: {
+          steps?: {
+            transitDetails?: {
+              transitLine?: {
+                name?: string
+                nameShort?: string
+              }
+            }
+          }[]
+        }[]
+      }[]
+    }
+
+    const routes = data.routes ?? []
+    if (routes.length === 0) return null
+
+    // Pick the fastest available route
+    let bestRoute = routes[0]
+    let bestSec = parseGoogleDurationSeconds(bestRoute.duration) ?? Infinity
+    for (const r of routes.slice(1)) {
+      const sec = parseGoogleDurationSeconds(r.duration)
+      if (sec !== null && sec < bestSec) {
+        bestSec = sec
+        bestRoute = r
+      }
+    }
+    if (!Number.isFinite(bestSec)) return null
+
+    const distanceKm =
+      typeof bestRoute.distanceMeters === 'number'
+        ? Math.round((bestRoute.distanceMeters / 1000) * 10) / 10
+        : 0
+
+    let transitService: string | undefined
+    if (mode === 'train') {
+      const lines: string[] = []
+      for (const leg of bestRoute.legs ?? []) {
+        for (const step of leg.steps ?? []) {
+          const tl = step.transitDetails?.transitLine
+          const label = tl?.name || tl?.nameShort
+          if (label && !lines.includes(label)) {
+            lines.push(label)
+          }
+        }
+      }
+      if (lines.length > 0) {
+        transitService = lines.slice(0, 2).join(' + ')
+      }
+    }
+
+    return {
+      durationSec: bestSec,
+      distanceKm,
+      transitService,
+    }
+  }
+
+  try {
+    const primary = await callRoutes(mode === 'train')
+    if (primary) return primary
+    if (mode === 'train') {
+      // Retry without rail-only filter if rural route requires bus + train
+      return await callRoutes(false)
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+export interface GoogleMapsKeyTestResult {
+  placesOk: boolean
+  routesOk: boolean
+  message: string
+}
+
+export async function testGoogleMapsApiKey(
+  apiKey: string,
+): Promise<GoogleMapsKeyTestResult> {
+  const clean = apiKey.trim()
+  if (!clean) {
+    return {
+      placesOk: false,
+      routesOk: false,
+      message: 'Please paste a Google Maps API key first.',
+    }
+  }
+
+  const [placesRes, routesRes] = await Promise.all([
+    googlePlacesAutocomplete('Hakodate', { apiKey: clean }),
+    googleComputeRoute(
+      { lat: 35.6812, lng: 139.7671 },
+      { lat: 35.6595, lng: 139.7004 },
+      'drive',
+      clean,
+    ),
+  ])
+
+  const placesOk = Array.isArray(placesRes) && placesRes.length > 0
+  const routesOk = routesRes !== null
+
+  if (placesOk && routesOk) {
+    return {
+      placesOk: true,
+      routesOk: true,
+      message:
+        'Connected! Both Places API (New) and Routes API are active for location search and transit timing.',
+    }
+  }
+  if (placesOk && !routesOk) {
+    return {
+      placesOk: true,
+      routesOk: false,
+      message:
+        'Places API (New) works, but Routes API failed — enable "Routes API" in Google Cloud Console for live Google transit timing.',
+    }
+  }
+  if (!placesOk && routesOk) {
+    return {
+      placesOk: false,
+      routesOk: true,
+      message:
+        'Routes API works, but Places API (New) failed — enable "Places API (New)" in Google Cloud Console for Google location search.',
+    }
+  }
+  return {
+    placesOk: false,
+    routesOk: false,
+    message:
+      'Key rejected. Make sure billing is enabled, both "Places API (New)" and "Routes API" are enabled, and your domain is allowed under HTTP referrers.',
+  }
+}
