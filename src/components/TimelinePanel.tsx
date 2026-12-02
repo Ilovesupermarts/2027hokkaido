@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { TRANSIT_MODE_LABEL } from '../data/categories'
+import { getStopPurpose } from '../data/purposes'
 import type { SeasonalPalette } from '../theme/haishokuTheme'
 import type { InkScrollBridge } from '../theme/inkScrollBridge'
 import type {
@@ -238,6 +239,8 @@ export function TimelinePanel({
                       stop.transitToNext && nextStop,
                     )
                     const locLabel = getStopLocationLabel(stop)
+                    const purposeMeta = getStopPurpose(stop.purpose)
+                    const PurposeIcon = purposeMeta?.icon
 
                     return (
                       <div key={stop.id}>
@@ -321,38 +324,58 @@ export function TimelinePanel({
                               </p>
                             )}
 
-                            {/* Footer Actions */}
-                            <div className="mt-3 flex items-center justify-end gap-1.5 border-t border-[var(--wada-border)] pt-2.5">
-                              {onLocateStopOnMap && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation()
-                                    onLocateStopOnMap(stop)
-                                  }}
-                                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors lg:hidden"
-                                  style={{
-                                    backgroundColor: `${pinColor}16`,
-                                    color: pinColor,
-                                  }}
-                                  title="View pin on map"
-                                >
-                                  <MapPin className="h-3 w-3" />
-                                  <span>Pin</span>
-                                </button>
-                              )}
+                            {/* Footer: Purpose on left, Pin & Maps actions on right */}
+                            <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--wada-border)] pt-2.5">
+                              <div className="min-w-0">
+                                {purposeMeta && PurposeIcon && (
+                                  <span
+                                    className="inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                                    style={{
+                                      backgroundColor: purposeMeta.bgColor,
+                                      color: purposeMeta.textColor,
+                                      borderColor: purposeMeta.borderColor,
+                                    }}
+                                  >
+                                    <PurposeIcon className="h-3 w-3 shrink-0" />
+                                    <span className="truncate">
+                                      {purposeMeta.label}
+                                    </span>
+                                  </span>
+                                )}
+                              </div>
 
-                              <a
-                                href={buildGoogleMapsPlaceUrl(stop)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={(e) => e.stopPropagation()}
-                                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors hover:bg-black/5"
-                                style={{ color: tokens.secondaryDeep }}
-                              >
-                                <span>Maps</span>
-                                <ExternalLink className="h-3 w-3" />
-                              </a>
+                              <div className="flex shrink-0 items-center gap-1.5">
+                                {onLocateStopOnMap && (
+                                  <button
+                                    type="button"
+                                    onClick={(e) => {
+                                      e.stopPropagation()
+                                      onLocateStopOnMap(stop)
+                                    }}
+                                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors lg:hidden"
+                                    style={{
+                                      backgroundColor: `${pinColor}16`,
+                                      color: pinColor,
+                                    }}
+                                    title="View pin on map"
+                                  >
+                                    <MapPin className="h-3 w-3" />
+                                    <span>Pin</span>
+                                  </button>
+                                )}
+
+                                <a
+                                  href={buildGoogleMapsPlaceUrl(stop)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors hover:bg-black/5"
+                                  style={{ color: tokens.secondaryDeep }}
+                                >
+                                  <span>Maps</span>
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
+                              </div>
                             </div>
                           </div>
                         </div>
