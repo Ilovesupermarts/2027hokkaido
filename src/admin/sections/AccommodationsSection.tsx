@@ -558,79 +558,101 @@ export function AccommodationsSection({
             return (
               <article
                 key={acc.id}
-                className="rounded-2xl border border-[#E5E9F0] bg-white p-4 shadow-2xs transition-colors hover:border-slate-300"
+                className="rounded-2xl border border-[#E5E9F0] bg-white px-4 py-3.5 shadow-2xs transition-colors hover:border-slate-300"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="flex min-w-0 flex-1 items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1B365D]/10 text-[#1B365D]">
-                      <BedDouble className="h-4.5 w-4.5" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-bold text-[#111827]">
-                          {acc.name}
-                        </h3>
-                        {summary.nights && (
-                          <span className="rounded-md bg-[#1E7A6E]/10 px-2 py-0.5 font-mono-code text-[10.5px] font-bold text-[#1E7A6E]">
-                            {summary.nights}
-                          </span>
-                        )}
-                      </div>
+                {/* Header: Icon + Name + Nights badge */}
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1B365D]/10 text-[#1B365D]">
+                    <BedDouble className="h-4 w-4" />
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                    <h3 className="text-sm font-bold text-[#111827]">
+                      {acc.name}
+                    </h3>
+                    {summary.nights && (
+                      <span className="shrink-0 rounded-md bg-[#1E7A6E]/10 px-2 py-0.5 font-mono-code text-[10.5px] font-bold text-[#1E7A6E]">
+                        {summary.nights}
+                      </span>
+                    )}
+                  </div>
+                </div>
 
-                      {/* Lodging Dates */}
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs font-medium text-[#334155]">
-                        <Calendar className="h-3.5 w-3.5 shrink-0 text-[#1B365D]" />
-                        <span>
-                          {inFmt && outFmt
-                            ? `${inFmt.date} → ${outFmt.date}`
-                            : summary.dates || 'No dates selected'}
-                        </span>
-                      </div>
+                {/* Full-width Lodging Dates */}
+                <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-[#334155]">
+                  <Calendar className="h-3.5 w-3.5 shrink-0 text-[#1B365D]" />
+                  <span>
+                    {inFmt && outFmt
+                      ? `${inFmt.date} → ${outFmt.date}`
+                      : summary.dates || 'No dates selected'}
+                  </span>
+                </div>
 
-                      {/* Location / Address */}
-                      {locLabel && (
-                        <div className="mt-1 flex items-start gap-1.5 text-xs text-[#64748B]">
-                          <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-[#1E7A6E]" />
-                          <span className="min-w-0 break-words">
-                            {locLabel}
-                          </span>
-                        </div>
-                      )}
+                {/* Full-width Location / Address */}
+                {locLabel && (
+                  <div className="mt-1.5 flex items-start gap-1.5 text-xs text-[#64748B]">
+                    <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1E7A6E]" />
+                    <span className="min-w-0 break-words">{locLabel}</span>
+                  </div>
+                )}
 
-                      {!coords && (
-                        <div className="mt-1.5 inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                          <AlertTriangle className="h-3 w-3 shrink-0" />
-                          <span>
-                            Pick from the map dropdown to enable automatic
-                            transit times
-                          </span>
-                        </div>
-                      )}
+                {!coords && (
+                  <div className="mt-2 inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                    <AlertTriangle className="h-3 w-3 shrink-0" />
+                    <span>
+                      Pick from the map dropdown to enable automatic transit
+                      times
+                    </span>
+                  </div>
+                )}
 
-                      {/* Linked Itinerary Days */}
-                      {(covered.stayDays.length > 0 || covered.checkoutDay) && (
-                        <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                          {covered.stayDays.map((d) => (
-                            <span
-                              key={d.id}
-                              className="inline-flex items-center rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 font-mono-code text-[10.5px] font-semibold text-[#334155]"
-                            >
-                              Day {d.dayNumber} · {d.shortDate}
-                            </span>
-                          ))}
-                          {covered.checkoutDay && (
-                            <span className="inline-flex items-center rounded-md border border-dashed border-[#CBD5E1] bg-white px-2 py-0.5 font-mono-code text-[10.5px] font-medium text-[#64748B]">
-                              Check-out: Day {covered.checkoutDay.dayNumber} ·{' '}
-                              {covered.checkoutDay.shortDate}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                {/* Full-width Linked Itinerary Days */}
+                {(covered.stayDays.length > 0 || covered.checkoutDay) && (
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                    {covered.stayDays.map((d) => (
+                      <span
+                        key={d.id}
+                        className="inline-flex items-center rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-2 py-0.5 font-mono-code text-[10.5px] font-semibold text-[#334155]"
+                      >
+                        Day {d.dayNumber} · {d.shortDate}
+                      </span>
+                    ))}
+                    {covered.checkoutDay && (
+                      <span className="inline-flex items-center rounded-md border border-dashed border-[#CBD5E1] bg-white px-2 py-0.5 font-mono-code text-[10.5px] font-medium text-[#64748B]">
+                        Check-out: Day {covered.checkoutDay.dayNumber} ·{' '}
+                        {covered.checkoutDay.shortDate}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* Footer: Transit Mode & Card Actions */}
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2.5">
+                  <div className="flex flex-wrap items-center gap-1">
+                    {TRANSIT_OPTIONS.map((opt) => {
+                      const Icon = opt.icon
+                      const selected = activeMode === opt.mode
+                      return (
+                        <button
+                          key={opt.mode}
+                          type="button"
+                          disabled={recalculating}
+                          onClick={() =>
+                            handleQuickTransitModeChange(acc, opt.mode)
+                          }
+                          className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors ${
+                            selected
+                              ? 'bg-[#1B365D] text-white shadow-2xs'
+                              : 'border border-[#E2E8F0] bg-[#FAFBFD] text-[#475569] hover:bg-slate-100'
+                          }`}
+                        >
+                          <Icon className="h-3 w-3" />
+                          <span>{opt.label}</span>
+                        </button>
+                      )
+                    })}
                   </div>
 
-                  {/* Card Actions */}
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="ml-auto flex shrink-0 items-center gap-1">
                     {coords && (
                       <a
                         href={buildGoogleMapsPlaceUrl(virtualStop)}
@@ -660,37 +682,6 @@ export function AccommodationsSection({
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
-                  </div>
-                </div>
-
-                {/* Default Transit Mode Bar */}
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2.5">
-                  <span className="text-[11px] font-semibold text-[#64748B]">
-                    Default transit mode (to/from daily stops):
-                  </span>
-                  <div className="flex items-center gap-1">
-                    {TRANSIT_OPTIONS.map((opt) => {
-                      const Icon = opt.icon
-                      const selected = activeMode === opt.mode
-                      return (
-                        <button
-                          key={opt.mode}
-                          type="button"
-                          disabled={recalculating}
-                          onClick={() =>
-                            handleQuickTransitModeChange(acc, opt.mode)
-                          }
-                          className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                            selected
-                              ? 'bg-[#1B365D] text-white shadow-2xs'
-                              : 'border border-[#E2E8F0] bg-[#FAFBFD] text-[#475569] hover:bg-slate-100'
-                          }`}
-                        >
-                          <Icon className="h-3 w-3" />
-                          <span>{opt.label}</span>
-                        </button>
-                      )
-                    })}
                   </div>
                 </div>
               </article>
