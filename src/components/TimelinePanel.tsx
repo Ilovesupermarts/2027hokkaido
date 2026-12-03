@@ -161,7 +161,7 @@ export function TimelinePanel({
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className="inline-flex items-center rounded-md px-2 py-0.5 font-mono-code text-[11px] font-bold text-white shadow-2xs"
+                        className="inline-flex items-center rounded-md px-2 py-0.5 font-mono-code text-[0.6875rem] font-bold text-white shadow-2xs"
                         style={{ backgroundColor: dayColor }}
                       >
                         DAY {day.dayNumber}
@@ -185,7 +185,7 @@ export function TimelinePanel({
                     </div>
                     <h2
                       id={`day-heading-${day.id}`}
-                      className="font-editorial mt-1.5 text-base font-bold text-[var(--wada-ink)] sm:text-[19px]"
+                      className="font-editorial mt-1.5 text-base font-bold text-[var(--wada-ink)] sm:text-[1.1875rem]"
                     >
                       {day.title}
                     </h2>
@@ -195,7 +195,7 @@ export function TimelinePanel({
                     <button
                       type="button"
                       onClick={() => onFocusDayOnMap(day.id)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-all hover:text-white"
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[0.6875rem] font-semibold transition-all hover:text-white"
                       style={{
                         borderColor: `${dayColor}40`,
                         backgroundColor: `${dayColor}12`,
@@ -309,7 +309,7 @@ export function TimelinePanel({
                                 {pinNumber}
                               </span>
 
-                              <h3 className="min-w-0 flex-1 text-[15px] font-bold text-[var(--wada-ink)]">
+                              <h3 className="min-w-0 flex-1 text-[0.9375rem] font-bold text-[var(--wada-ink)]">
                                 {stop.title}
                               </h3>
                             </div>
@@ -324,17 +324,17 @@ export function TimelinePanel({
 
                             {/* Description */}
                             {stop.summary && (
-                              <p className="mt-2 text-[13px] leading-relaxed text-[var(--wada-ink-soft)]">
+                              <p className="mt-2 text-[0.8125rem] leading-relaxed text-[var(--wada-ink-soft)]">
                                 {stop.summary}
                               </p>
                             )}
 
                             {/* Footer: Purpose on left, Pin & Maps actions on right */}
-                            <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--wada-border)] pt-2.5">
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--wada-border)] pt-2.5">
                               <div className="min-w-0">
                                 {purposeMeta && PurposeIcon && (
                                   <span
-                                    className="inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
+                                    className="inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[0.6875rem] font-semibold"
                                     style={{
                                       backgroundColor: purposeMeta.bgColor,
                                       color: purposeMeta.textColor,
@@ -357,7 +357,7 @@ export function TimelinePanel({
                                       e.stopPropagation()
                                       onLocateStopOnMap(stop)
                                     }}
-                                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors lg:hidden"
+                                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[0.6875rem] font-semibold transition-colors lg:hidden"
                                     style={{
                                       backgroundColor: `${pinColor}16`,
                                       color: pinColor,
@@ -374,7 +374,7 @@ export function TimelinePanel({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={(e) => e.stopPropagation()}
-                                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors hover:bg-black/5"
+                                  className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[0.6875rem] font-semibold transition-colors hover:bg-black/5"
                                   style={{ color: tokens.secondaryDeep }}
                                 >
                                   <span>Maps</span>
@@ -389,7 +389,7 @@ export function TimelinePanel({
                         {showTransitLeg && stop.transitToNext && nextStop && (
                           <div className="relative flex items-center gap-3 py-2 pl-7">
                             <div
-                              className="absolute top-0 bottom-0 left-[33px] w-0.5 border-l-2 border-dashed sm:left-[37px]"
+                              className="absolute top-0 bottom-0 left-[2.0625rem] w-0.5 border-l-2 border-dashed sm:left-[2.3125rem]"
                               style={{
                                 borderColor: 'rgba(255, 253, 249, 0.88)',
                                 filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.22))',
@@ -404,7 +404,7 @@ export function TimelinePanel({
                               )}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="washi-card relative z-10 ml-3 inline-flex flex-wrap items-center gap-2 rounded-xl border px-2.5 py-1 text-[11px] text-[var(--wada-ink-soft)] transition-transform hover:scale-[1.01]"
+                              className="washi-card relative z-10 ml-3 inline-flex flex-wrap items-center gap-2 rounded-xl border px-2.5 py-1 text-[0.6875rem] text-[var(--wada-ink-soft)] transition-transform hover:scale-[1.01]"
                               title="Open directions in Google Maps"
                             >
                               <span
@@ -414,20 +414,20 @@ export function TimelinePanel({
                                 <TransitIcon mode={stop.transitToNext.mode} />
                                 {TRANSIT_MODE_LABEL[stop.transitToNext.mode]}
                               </span>
-                              <span className="font-mono-code text-[11px] font-semibold text-[var(--wada-ink)]">
+                              <span className="font-mono-code text-[0.6875rem] font-semibold text-[var(--wada-ink)]">
                                 {stop.transitToNext.duration}
                               </span>
                               {stop.transitToNext.label &&
                                 !/^(Train|Car|Walk)\s*·/.test(
                                   stop.transitToNext.label,
                                 ) && (
-                                  <span className="text-[11px] text-[var(--wada-ink-soft)]">
+                                  <span className="text-[0.6875rem] text-[var(--wada-ink-soft)]">
                                     · {stop.transitToNext.label}
                                   </span>
                                 )}
                               {typeof stop.transitToNext.distanceKm ===
                                 'number' && (
-                                <span className="text-[10.5px] text-[var(--wada-ink-muted)]">
+                                <span className="text-[0.65625rem] text-[var(--wada-ink-muted)]">
                                   · {stop.transitToNext.distanceKm.toFixed(0)}{' '}
                                   km
                                 </span>

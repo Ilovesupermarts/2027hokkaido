@@ -91,28 +91,28 @@ function buildPopupHtml(
   return `
     <div style="padding: 12px 14px; font-family: Inter, sans-serif; border-top: 3px solid ${pinColor};">
       <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-        <span style="display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:9999px; background:${pinColor}; color:#fff; font-weight:700; font-size:11px; flex-shrink:0;">
+        <span style="display:inline-flex; align-items:center; justify-content:center; width:1.375rem; height:1.375rem; border-radius:9999px; background:${pinColor}; color:#fff; font-weight:700; font-size:0.6875rem; flex-shrink:0;">
           ${pinNumber}
         </span>
-        <span style="font-size:11px; font-weight:600; color:${t.inkMuted};">
+        <span style="font-size:0.6875rem; font-weight:600; color:${t.inkMuted};">
           Day ${dayNumber}
         </span>
       </div>
-      <div style="font-weight:700; font-size:14px; color:${t.ink}; line-height:1.3;">
+      <div style="font-weight:700; font-size:0.875rem; color:${t.ink}; line-height:1.3;">
         ${escapeHtml(stop.title)}
       </div>
       ${
         loc
-          ? `<div style="font-size:11px; color:${t.inkMuted}; margin-top:2px;">${escapeHtml(loc)}</div>`
+          ? `<div style="font-size:0.6875rem; color:${t.inkMuted}; margin-top:2px;">${escapeHtml(loc)}</div>`
           : ''
       }
       ${
         stop.summary
-          ? `<p style="font-size:12px; color:${t.inkSoft}; line-height:1.45; margin:8px 0 10px 0;">${escapeHtml(stop.summary)}</p>`
+          ? `<p style="font-size:0.75rem; color:${t.inkSoft}; line-height:1.45; margin:8px 0 10px 0;">${escapeHtml(stop.summary)}</p>`
           : ''
       }
       <div style="display:flex; align-items:center; justify-content:flex-end; border-top:1px solid ${t.border}; padding-top:8px; margin-top:8px;">
-        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="font-size:11px; font-weight:700; color:${t.secondaryDeep}; text-decoration:none;">
+        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="font-size:0.6875rem; font-weight:700; color:${t.secondaryDeep}; text-decoration:none;">
           Open Google Maps ↗
         </a>
       </div>
@@ -764,7 +764,7 @@ export function ItineraryMap({
             aria-hidden="true"
           />
           <span
-            className="truncate font-display text-[11px] font-bold sm:text-xs"
+            className="truncate font-display text-[0.6875rem] font-bold sm:text-xs"
             style={{ color: tokens.ink }}
           >
             {(selectedDayId === 'all' || selectedDayId === 'overview')
@@ -774,7 +774,7 @@ export function ItineraryMap({
                 : 'Map'}
           </span>
           <span className="text-[var(--wada-border-strong)]">|</span>
-          <span className="shrink-0 font-mono-code text-[10px] font-semibold text-[var(--wada-ink-muted)] sm:text-[11px]">
+          <span className="shrink-0 font-mono-code text-[0.625rem] font-semibold text-[var(--wada-ink-muted)] sm:text-[0.6875rem]">
             {flatVisibleStops.length}{' '}
             {flatVisibleStops.length === 1 ? 'pin' : 'pins'}
           </span>
@@ -849,7 +849,7 @@ export function ItineraryMap({
               {selectedEntry ? (
                 <>
                   <span
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-display text-[11px] font-bold text-white shadow-2xs"
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-display text-[0.6875rem] font-bold text-white shadow-2xs"
                     style={{
                       backgroundColor:
                         pinColorMap[selectedEntry.stop.id] ?? tokens.ink,
@@ -861,7 +861,7 @@ export function ItineraryMap({
                     <div className="truncate text-xs font-bold text-[var(--wada-ink)]">
                       {selectedEntry.stop.title}
                     </div>
-                    <div className="truncate text-[10px] text-[var(--wada-ink-muted)]">
+                    <div className="truncate text-[0.625rem] text-[var(--wada-ink-muted)]">
                       Day {selectedEntry.day.dayNumber}
                       {getStopLocationLabel(selectedEntry.stop)
                         ? ` · ${getStopLocationLabel(selectedEntry.stop)}`

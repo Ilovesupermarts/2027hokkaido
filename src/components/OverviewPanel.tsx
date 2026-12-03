@@ -79,7 +79,7 @@ export function OverviewPanel({
           <header className="pt-0.5">
             <div className="flex flex-wrap items-center gap-2">
               <span
-                className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono-code text-[11px] font-bold tracking-wide text-white shadow-2xs"
+                className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono-code text-[0.6875rem] font-bold tracking-wide text-white shadow-2xs"
                 style={{ backgroundColor: tokens.primaryDeep }}
               >
                 <BookOpen className="h-3 w-3" />
@@ -98,7 +98,7 @@ export function OverviewPanel({
                   <span className="text-xs text-[var(--wada-border-strong)]">
                     •
                   </span>
-                  <span className="font-mono-code text-[11px] font-semibold text-[var(--wada-ink-muted)]">
+                  <span className="font-mono-code text-[0.6875rem] font-semibold text-[var(--wada-ink-muted)]">
                     {bundle.days.length}{' '}
                     {bundle.days.length === 1 ? 'Day' : 'Days'} · {totalStops}{' '}
                     {totalStops === 1 ? 'Stop' : 'Stops'}
@@ -109,7 +109,7 @@ export function OverviewPanel({
 
             <h2
               id="overview-panel-heading"
-              className="font-editorial mt-2 text-lg font-bold text-[var(--wada-ink)] sm:text-[22px]"
+              className="font-editorial mt-2 text-lg font-bold text-[var(--wada-ink)] sm:text-[1.375rem]"
             >
               {heading}
             </h2>

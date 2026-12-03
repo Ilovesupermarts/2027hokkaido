@@ -49,6 +49,14 @@
     --color-pine: var(--wada-botanical);
   }
 
+  html[data-font-size='large'] {
+    font-size: 118%;
+  }
+
+  html[data-font-size='xlarge'] {
+    font-size: 135%;
+  }
+
   html,
   body,
   #root {
@@ -232,6 +240,10 @@
   margin: 0 !important;
   min-width: 210px;
   max-width: min(275px, calc(100vw - 48px));
+}
+
+html[data-font-size] .leaflet-popup-content {
+  max-width: min(320px, calc(100vw - 40px));
 }
 
 .leaflet-popup-tip {
