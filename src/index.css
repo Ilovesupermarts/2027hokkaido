@@ -639,3 +639,77 @@ html[data-font-size] .leaflet-popup-content {
   pointer-events: none;
   display: block;
 }
+
+/* Compact rich-text styling for stop descriptions on main timeline, map popups, and Admin stop cards */
+.stop-richtext.overview-richtext {
+  font-size: 0.8125rem;
+  line-height: 1.62;
+}
+
+.stop-richtext.overview-richtext p,
+.stop-richtext.overview-richtext div {
+  margin: 0.4em 0;
+}
+
+.stop-richtext.overview-richtext h2 {
+  font-size: 1.05rem;
+  margin: 0.8em 0 0.35em;
+}
+
+.stop-richtext.overview-richtext h3 {
+  font-size: 0.9375rem;
+  margin: 0.7em 0 0.3em;
+}
+
+.stop-richtext.overview-richtext h4 {
+  font-size: 0.85rem;
+  margin: 0.6em 0 0.25em;
+}
+
+.stop-richtext.overview-richtext ul,
+.stop-richtext.overview-richtext ol {
+  margin: 0.4em 0;
+}
+
+.stop-richtext.overview-richtext li {
+  margin: 0.2em 0;
+}
+
+.stop-richtext.overview-richtext blockquote {
+  margin: 0.55em 0;
+  padding: 0.45rem 0.75rem;
+}
+
+.stop-richtext.overview-richtext hr {
+  margin: 0.75em 0;
+}
+
+.admin-stop-richtext.overview-richtext {
+  color: #64748b;
+  font-size: 0.75rem;
+  line-height: 1.58;
+}
+
+.popup-richtext.overview-richtext {
+  font-size: 0.75rem;
+  line-height: 1.48;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.popup-richtext.overview-richtext p,
+.popup-richtext.overview-richtext div,
+.popup-richtext.overview-richtext ul,
+.popup-richtext.overview-richtext ol {
+  margin: 0.35em 0;
+}
+
+.popup-richtext.overview-richtext h2 {
+  font-size: 0.95rem;
+  margin: 0.55em 0 0.25em;
+}
+
+.popup-richtext.overview-richtext h3 {
+  font-size: 0.85rem;
+  margin: 0.5em 0 0.2em;
+}

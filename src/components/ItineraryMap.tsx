@@ -24,6 +24,7 @@ import {
   getCachedRoadRoute,
   getStopLocationLabel,
 } from '../utils/routing'
+import { isRichTextEmpty, sanitizeRichTextHtml } from '../utils/sanitizeHtml'
 
 type TileStyleId = 'esri-street' | 'esri-topo' | 'esri-imagery'
 
@@ -87,6 +88,9 @@ function buildPopupHtml(
   const t = palette.tokens
   const mapsUrl = buildGoogleMapsPlaceUrl(stop)
   const loc = getStopLocationLabel(stop)
+  const summaryHtml = !isRichTextEmpty(stop.summary)
+    ? sanitizeRichTextHtml(stop.summary)
+    : ''
 
   return `
     <div style="padding: 12px 14px; font-family: Inter, sans-serif; border-top: 3px solid ${pinColor};">
@@ -107,8 +111,8 @@ function buildPopupHtml(
           : ''
       }
       ${
-        stop.summary
-          ? `<p style="font-size:0.75rem; color:${t.inkSoft}; line-height:1.45; margin:8px 0 10px 0;">${escapeHtml(stop.summary)}</p>`
+        summaryHtml
+          ? `<div class="overview-richtext popup-richtext thin-scrollbar" style="margin:8px 0 10px 0;">${summaryHtml}</div>`
           : ''
       }
       <div style="display:flex; align-items:center; justify-content:flex-end; border-top:1px solid ${t.border}; padding-top:8px; margin-top:8px;">

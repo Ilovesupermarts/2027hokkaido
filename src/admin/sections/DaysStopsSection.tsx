@@ -35,6 +35,7 @@ import {
   getStopLocationLabel,
   type SimpleTransitMode,
 } from '../../utils/routing'
+import { isRichTextEmpty, sanitizeRichTextHtml } from '../../utils/sanitizeHtml'
 import {
   fetchHistoricalWeatherHint,
   findCuratedCityByName,
@@ -49,12 +50,12 @@ import {
   type LocationSuggestion,
 } from '../components/LocationAutocomplete'
 import { PurposeDropdown } from '../components/PurposeDropdown'
+import { RichTextEditor } from '../components/RichTextEditor'
 import {
   CARD_CLS,
   DAY_ACCENT_SWATCHES,
   INPUT_CLS,
   LABEL_CLS,
-  TEXTAREA_CLS,
 } from '../ui'
 
 interface DaysStopsSectionProps {
@@ -439,7 +440,9 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
     const cleanTitle = stopDialog.title.trim()
     const cleanLocation = stopDialog.location.trim()
     const cleanPurpose = stopDialog.purpose.trim()
-    const cleanDesc = stopDialog.description.trim()
+    const cleanDesc = isRichTextEmpty(stopDialog.description)
+      ? ''
+      : sanitizeRichTextHtml(stopDialog.description)
     if (!cleanTitle && !cleanLocation) return
 
     const purposeMeta = getStopPurpose(cleanPurpose)
@@ -851,10 +854,13 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                           </div>
                         )}
 
-                        {stop.summary && (
-                          <p className="mt-2 text-xs leading-relaxed text-[#64748B]">
-                            {stop.summary}
-                          </p>
+                        {!isRichTextEmpty(stop.summary) && (
+                          <div
+                            className="overview-richtext stop-richtext admin-richtext admin-stop-richtext mt-2"
+                            dangerouslySetInnerHTML={{
+                              __html: sanitizeRichTextHtml(stop.summary),
+                            }}
+                          />
                         )}
 
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2.5">
@@ -1097,7 +1103,7 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="stop-dialog-title"
-            className="my-auto w-full max-w-lg rounded-2xl border border-[#E5E9F0] bg-white p-5 shadow-2xl"
+            className="my-auto w-full max-w-2xl rounded-2xl border border-[#E5E9F0] bg-white p-5 shadow-2xl"
           >
             <div className="flex items-center justify-between gap-2 border-b border-[#F1F5F9] pb-3">
               <div>
@@ -1198,17 +1204,18 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                 <label htmlFor="stop-dialog-desc-input" className={LABEL_CLS}>
                   Description
                 </label>
-                <textarea
+                <RichTextEditor
+                  key={stopDialog.stopId ?? 'new-stop'}
                   id="stop-dialog-desc-input"
-                  rows={3}
                   value={stopDialog.description}
-                  onChange={(e) =>
+                  onChange={(nextHtml) =>
                     setStopDialog((prev) =>
-                      prev ? { ...prev, description: e.target.value } : null,
+                      prev ? { ...prev, description: nextHtml } : null,
                     )
                   }
                   placeholder="Notes, highlights, or what to do at this stop..."
-                  className={TEXTAREA_CLS}
+                  ariaLabel="Stop description editor"
+                  minHeightClass="min-h-[160px] sm:min-h-[200px]"
                 />
               </div>
 
