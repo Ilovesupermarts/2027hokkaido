@@ -44,6 +44,28 @@ export interface GoogleAutocompletePrediction {
   types: string[]
 }
 
+export interface GoogleTextSearchPlace {
+  placeId: string
+  name: string
+  formattedAddress: string
+  lat: number
+  lng: number
+  category: string
+  types: string[]
+}
+
+export interface GoogleLocationMatch {
+  placeId: string
+  name: string
+  subtitle: string
+  fullLabel: string
+  lat: number
+  lng: number
+  category: string
+  /** True when coordinates are already resolved (from Text Search), avoiding an extra Place Details round-trip */
+  hasCoordinates: boolean
+}
+
 export interface GooglePlaceDetails {
   placeId: string
   name: string
@@ -57,15 +79,34 @@ export interface GooglePlaceDetails {
 }
 
 export interface ParsedGoogleMapsInput {
-  kind: 'resolved' | 'short-link'
+  kind: 'resolved' | 'short-link' | 'search-query'
   name?: string
   lat?: number
   lng?: number
+  shortUrl?: string
+}
+
+const HAS_CJK_RE = /[\u3040-\u30ff\u3400-\u9fff]/
+const SHORT_GMAPS_URL_RE = /https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps)\/\S+/i
+const FULL_GMAPS_URL_RE = /https?:\/\/(?:www\.)?(?:google\.[^/\s]+\/maps|maps\.google\.[^/\s]+)\S*/i
+
+const HOKKAIDO_VIEWPORT = {
+  low: { latitude: 41.3, longitude: 139.3 },
+  high: { latitude: 45.6, longitude: 145.9 },
+}
+
+function decodeUrlPlacePart(raw: string): string {
+  const spaced = raw.replace(/\+/g, ' ')
+  try {
+    return decodeURIComponent(spaced).trim()
+  } catch {
+    return spaced.trim()
+  }
 }
 
 /**
- * Extracts place name & exact coordinates from a pasted Google Maps URL or "lat, lng" string
- * with zero API key needed.
+ * Extracts place name & exact coordinates from a pasted Google Maps URL,
+ * mobile Share snippet, or "lat, lng" string with zero API key needed.
  */
 export function parseGoogleMapsUrlOrCoords(
   raw: string,
@@ -83,29 +124,49 @@ export function parseGoogleMapsUrlOrCoords(
     if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
       return {
         kind: 'resolved',
-        lat: Math.round(lat * 10000) / 10000,
-        lng: Math.round(lng * 10000) / 10000,
+        lat: Math.round(lat * 100000) / 100000,
+        lng: Math.round(lng * 100000) / 100000,
       }
     }
   }
 
-  // Short share link (maps.app.goo.gl or goo.gl/maps) — browser CORS blocks resolving redirects directly
-  if (/^https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps)\//i.test(text)) {
-    return { kind: 'short-link' }
+  // Short share link (maps.app.goo.gl or goo.gl/maps) — either standalone or inside a mobile Share snippet
+  const shortMatch = text.match(SHORT_GMAPS_URL_RE)
+  if (shortMatch) {
+    const shortUrl = shortMatch[0]
+    const remainingText = text
+      .replace(SHORT_GMAPS_URL_RE, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    // Mobile Google Maps Share copies "<English Name> <Local Name> https://maps.app.goo.gl/..."
+    if (remainingText.length >= 2) {
+      return {
+        kind: 'search-query',
+        name: remainingText,
+        shortUrl,
+      }
+    }
+    return { kind: 'short-link', shortUrl }
   }
 
-  if (!/google\.[^/]+\/maps|maps\.google\./i.test(text)) {
+  const fullUrlMatch = text.match(FULL_GMAPS_URL_RE)
+  const urlText = fullUrlMatch ? fullUrlMatch[0] : text
+  if (!/google\.[^/]+\/maps|maps\.google\./i.test(urlText)) {
     return null
   }
 
-  // Extract place name from /maps/place/<Place+Name>/
+  // Extract place name from /maps/place/<Place+Name>/ or ?q=<Place+Name>
   let name: string | undefined
-  const placeMatch = text.match(/\/maps\/place\/([^/@?]+)/i)
+  const placeMatch = urlText.match(/\/maps\/place\/([^/@?]+)/i)
   if (placeMatch?.[1]) {
-    try {
-      name = decodeURIComponent(placeMatch[1].replace(/\+/g, ' ')).trim()
-    } catch {
-      name = placeMatch[1].replace(/\+/g, ' ').trim()
+    name = decodeUrlPlacePart(placeMatch[1])
+  } else {
+    const queryParamMatch = urlText.match(/[?&](?:q|query)=([^&]+)/i)
+    if (queryParamMatch?.[1]) {
+      const decoded = decodeUrlPlacePart(queryParamMatch[1])
+      if (!/^-?\d{1,2}\.\d+\s*,\s*-?\d{1,3}\.\d+$/.test(decoded)) {
+        name = decoded
+      }
     }
   }
 
@@ -114,7 +175,7 @@ export function parseGoogleMapsUrlOrCoords(
   let lng: number | undefined
 
   const pinMatches = Array.from(
-    text.matchAll(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/g),
+    urlText.matchAll(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/g),
   )
   const lastPin = pinMatches[pinMatches.length - 1]
   if (lastPin) {
@@ -123,7 +184,7 @@ export function parseGoogleMapsUrlOrCoords(
   }
 
   if (lat === undefined || lng === undefined) {
-    const atMatch = text.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/)
+    const atMatch = urlText.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/)
     if (atMatch) {
       lat = Number.parseFloat(atMatch[1])
       lng = Number.parseFloat(atMatch[2])
@@ -131,7 +192,7 @@ export function parseGoogleMapsUrlOrCoords(
   }
 
   if (lat === undefined || lng === undefined) {
-    const qMatch = text.match(
+    const qMatch = urlText.match(
       /[?&](?:q|ll|destination)=(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/,
     )
     if (qMatch) {
@@ -153,8 +214,16 @@ export function parseGoogleMapsUrlOrCoords(
     return {
       kind: 'resolved',
       name,
-      lat: Math.round(lat * 10000) / 10000,
-      lng: Math.round(lng * 10000) / 10000,
+      lat: Math.round(lat * 100000) / 100000,
+      lng: Math.round(lng * 100000) / 100000,
+    }
+  }
+
+  // Redirected Google Maps /maps/place/<Name+Address>/data=... URL without inline coords
+  if (name && name.length >= 2) {
+    return {
+      kind: 'search-query',
+      name,
     }
   }
 
@@ -172,6 +241,9 @@ function mapGooglePrimaryType(types: string[]): string {
     set.has('subway_station')
   ) {
     return 'Station'
+  }
+  if (set.has('rest_stop') || set.has('truck_stop')) {
+    return 'Road Station'
   }
   if (set.has('lodging') || set.has('hotel') || set.has('resort_hotel')) {
     return 'Hotel'
@@ -195,6 +267,30 @@ function mapGooglePrimaryType(types: string[]): string {
   return 'Place'
 }
 
+function buildGoogleLocationBias(
+  biasCoords?: { lat: number; lng: number } | null,
+  regionCode?: string | null,
+): Record<string, unknown> | undefined {
+  if (biasCoords) {
+    return {
+      circle: {
+        center: {
+          latitude: biasCoords.lat,
+          longitude: biasCoords.lng,
+        },
+        radius: 50000,
+      },
+    }
+  }
+  // Avoid falling back to the user's home IP country when editing a Japan/Hokkaido day
+  if (regionCode?.toLowerCase() === 'jp') {
+    return {
+      rectangle: HOKKAIDO_VIEWPORT,
+    }
+  }
+  return undefined
+}
+
 /**
  * Official Google Maps Places API (New) Autocomplete.
  * Requires Places API (New) enabled on the user's Google Cloud API key.
@@ -204,6 +300,7 @@ export async function googlePlacesAutocomplete(
   options: {
     apiKey?: string
     biasCoords?: { lat: number; lng: number } | null
+    regionCode?: string | null
     citiesOnly?: boolean
     signal?: AbortSignal
   } = {},
@@ -219,16 +316,16 @@ export async function googlePlacesAutocomplete(
     body.includedPrimaryTypes = ['(cities)']
   }
 
-  if (options.biasCoords) {
-    body.locationBias = {
-      circle: {
-        center: {
-          latitude: options.biasCoords.lat,
-          longitude: options.biasCoords.lng,
-        },
-        radius: 50000,
-      },
-    }
+  if (options.regionCode) {
+    body.regionCode = options.regionCode.toLowerCase()
+  }
+
+  const locationBias = buildGoogleLocationBias(
+    options.biasCoords,
+    options.citiesOnly ? null : options.regionCode,
+  )
+  if (locationBias) {
+    body.locationBias = locationBias
   }
 
   try {
@@ -284,6 +381,219 @@ export async function googlePlacesAutocomplete(
   } catch {
     return null
   }
+}
+
+/**
+ * Official Google Maps Places API (New) Text Search.
+ * Uses the exact same full place search engine as Google Maps (finds translated POIs,
+ * roadside stations, quoted names, rural shops, and Japanese/English names that
+ * places:autocomplete can miss or drop from its 5-result prefix cap).
+ */
+export async function googlePlacesTextSearch(
+  input: string,
+  options: {
+    apiKey?: string
+    biasCoords?: { lat: number; lng: number } | null
+    regionCode?: string | null
+    pageSize?: number
+    signal?: AbortSignal
+  } = {},
+): Promise<GoogleTextSearchPlace[] | null> {
+  const apiKey = options.apiKey ?? loadGoogleMapsApiKey()
+  const query = input.trim()
+  if (!apiKey || !query) return null
+
+  const body: Record<string, unknown> = {
+    textQuery: query,
+    pageSize: options.pageSize ?? 8,
+  }
+
+  if (options.regionCode) {
+    body.regionCode = options.regionCode.toLowerCase()
+  }
+
+  const locationBias = buildGoogleLocationBias(
+    options.biasCoords,
+    options.regionCode,
+  )
+  if (locationBias) {
+    body.locationBias = locationBias
+  }
+
+  try {
+    const res = await fetch(
+      'https://places.googleapis.com/v1/places:searchText',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey,
+          'X-Goog-FieldMask':
+            'places.id,places.displayName,places.formattedAddress,places.location,places.primaryTypeDisplayName,places.types',
+        },
+        body: JSON.stringify(body),
+        signal: options.signal,
+      },
+    )
+    if (!res.ok) return null
+
+    const data = (await res.json()) as {
+      places?: {
+        id?: string
+        displayName?: { text?: string }
+        formattedAddress?: string
+        location?: { latitude?: number; longitude?: number }
+        primaryTypeDisplayName?: { text?: string }
+        types?: string[]
+      }[]
+    }
+
+    const places: GoogleTextSearchPlace[] = []
+    for (const p of data.places ?? []) {
+      const placeId = p.id?.trim()
+      const name = p.displayName?.text?.trim()
+      const lat = p.location?.latitude
+      const lng = p.location?.longitude
+      if (!placeId || !name || typeof lat !== 'number' || typeof lng !== 'number') {
+        continue
+      }
+      places.push({
+        placeId,
+        name,
+        formattedAddress: p.formattedAddress?.trim() || '',
+        lat: Math.round(lat * 100000) / 100000,
+        lng: Math.round(lng * 100000) / 100000,
+        category:
+          p.primaryTypeDisplayName?.text?.trim() ||
+          mapGooglePrimaryType(p.types ?? []),
+        types: p.types ?? [],
+      })
+    }
+    return places
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Combined Google Maps location search running Places Autocomplete (prefix matching)
+ * and Places Text Search (full Google Maps database) in parallel, deduplicated by placeId.
+ */
+export async function googleSearchPlaces(
+  input: string,
+  options: {
+    apiKey?: string
+    biasCoords?: { lat: number; lng: number } | null
+    regionCode?: string | null
+    signal?: AbortSignal
+  } = {},
+): Promise<GoogleLocationMatch[] | null> {
+  const apiKey = options.apiKey ?? loadGoogleMapsApiKey()
+  const trimmed = input.trim()
+  if (!apiKey || !trimmed) return null
+
+  const isCjk = HAS_CJK_RE.test(trimmed)
+  const shouldRunTextSearch = trimmed.length >= 3 || (isCjk && trimmed.length >= 2)
+
+  const [autoRes, textRes] = await Promise.all([
+    googlePlacesAutocomplete(trimmed, options),
+    shouldRunTextSearch
+      ? googlePlacesTextSearch(trimmed, options)
+      : Promise.resolve<GoogleTextSearchPlace[] | null>([]),
+  ])
+
+  if (autoRes === null && textRes === null) {
+    return null
+  }
+
+  const autoPreds = autoRes ?? []
+  const textPlaces = textRes ?? []
+
+  if (autoPreds.length === 0 && textPlaces.length === 0) {
+    return []
+  }
+
+  const textById = new Map<string, GoogleTextSearchPlace>()
+  for (const p of textPlaces) {
+    textById.set(p.placeId, p)
+  }
+  const autoIds = new Set(autoPreds.map((p) => p.placeId))
+
+  const fromText = (p: GoogleTextSearchPlace): GoogleLocationMatch => {
+    const subtitle = p.formattedAddress
+    const fullLabel =
+      subtitle && !subtitle.toLowerCase().startsWith(p.name.toLowerCase())
+        ? `${p.name}, ${subtitle}`
+        : subtitle || p.name
+    return {
+      placeId: p.placeId,
+      name: p.name,
+      subtitle,
+      fullLabel,
+      lat: p.lat,
+      lng: p.lng,
+      category: p.category,
+      hasCoordinates: true,
+    }
+  }
+
+  const fromAuto = (p: GoogleAutocompletePrediction): GoogleLocationMatch => {
+    const upgraded = textById.get(p.placeId)
+    if (upgraded) return fromText(upgraded)
+    return {
+      placeId: p.placeId,
+      name: p.mainText,
+      subtitle: p.secondaryText,
+      fullLabel: p.fullText,
+      lat: 0,
+      lng: 0,
+      category: mapGooglePrimaryType(p.types),
+      hasCoordinates: false,
+    }
+  }
+
+  const seen = new Set<string>()
+  const merged: GoogleLocationMatch[] = []
+  const pushUnique = (item: GoogleLocationMatch) => {
+    if (seen.has(item.placeId)) return
+    seen.add(item.placeId)
+    merged.push(item)
+  }
+
+  // 1. Consensus matches (found by both Text Search & Autocomplete) first
+  for (const p of textPlaces) {
+    if (autoIds.has(p.placeId)) {
+      pushUnique(fromText(p))
+    }
+  }
+
+  const remainingText = textPlaces
+    .filter((p) => !seen.has(p.placeId))
+    .map(fromText)
+  const remainingAuto = autoPreds
+    .filter((p) => !seen.has(p.placeId))
+    .map(fromAuto)
+
+  // Multi-word, CJK, or quoted queries favor full Google Maps Text Search relevance;
+  // short single-word Latin prefixes interleave Autocomplete & Text Search.
+  const isDetailedQuery =
+    isCjk ||
+    /\s/.test(trimmed) ||
+    /["'「」『』“”‘’]/.test(trimmed) ||
+    autoPreds.length === 0
+
+  if (isDetailedQuery) {
+    for (const item of remainingText) pushUnique(item)
+    for (const item of remainingAuto) pushUnique(item)
+  } else {
+    const maxLen = Math.max(remainingAuto.length, remainingText.length)
+    for (let i = 0; i < maxLen; i += 1) {
+      if (remainingAuto[i]) pushUnique(remainingAuto[i])
+      if (remainingText[i]) pushUnique(remainingText[i])
+    }
+  }
+
+  return merged.slice(0, 8)
 }
 
 /**

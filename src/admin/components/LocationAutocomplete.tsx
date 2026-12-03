@@ -1,8 +1,16 @@
-import { CheckCircle2, Link2, Loader2, MapPin, Search, X } from 'lucide-react'
+import {
+  CheckCircle2,
+  ExternalLink,
+  Link2,
+  Loader2,
+  MapPin,
+  Search,
+  X,
+} from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   googlePlaceDetails,
-  googlePlacesAutocomplete,
+  googleSearchPlaces,
   hasGoogleMapsApiKey,
   parseGoogleMapsUrlOrCoords,
   subscribeGoogleMapsKeyChange,
@@ -22,12 +30,12 @@ export interface LocationSuggestion {
   lat: number
   lng: number
   category: string
-  /** Optional Google Maps placeId for Place Details coordinate resolution on click */
+  /** Optional Google Maps placeId for Place Details coordinate resolution & accurate routing */
   googlePlaceId?: string
   /** Optional ArcGIS magicKey for deferred coordinate resolution on click */
   magicKey?: string
   rawArcGisText?: string
-  source?: 'curated' | 'google' | 'arcgis' | 'photon' | 'pasted'
+  source?: 'curated' | 'google' | 'arcgis' | 'photon' | 'nominatim' | 'pasted'
 }
 
 interface LocationAutocompleteProps {
@@ -59,6 +67,29 @@ interface PhotonFeature {
   }
 }
 
+interface NominatimItem {
+  place_id?: number
+  lat?: string
+  lon?: string
+  name?: string
+  display_name?: string
+  category?: string
+  type?: string
+  namedetails?: Record<string, string | undefined>
+  address?: {
+    road?: string
+    neighbourhood?: string
+    suburb?: string
+    quarter?: string
+    city?: string
+    town?: string
+    village?: string
+    province?: string
+    state?: string
+    country?: string
+  }
+}
+
 interface ArcGisSuggestItem {
   text?: string
   magicKey?: string
@@ -80,14 +111,25 @@ interface ArcGisCandidate {
 }
 
 const HAS_CJK_RE = /[\u3040-\u30ff\u3400-\u9fff]/
+const HAS_LATIN_RE = /[A-Za-z]/
+const QUOTES_RE = /["'「」『』“”‘’]/g
+const TOKEN_SPLIT_RE = /[\s\-・,/()"'「」『』“”‘’[\]:;]+/
+const ROAD_STATION_QUERY_RE =
+  /(?:roadside|road\s+station|rest\s+area|service\s+area|michi[- ]?no[- ]?eki|道の駅)/i
 
 const GENERIC_STOPWORDS = new Set([
   'road',
   'roadside',
+  'rest',
+  'area',
+  'service',
+  'parking',
+  'stop',
   'station',
   'sta',
   'airport',
   'michi',
+  'michinoeki',
   'no',
   'eki',
   'street',
@@ -121,7 +163,7 @@ const GENERIC_STOPWORDS = new Set([
 ])
 
 const PLACE_PREFIX_PATTERNS = [
-  /^(?:roadside|road)\s+station\s+/i,
+  /^(?:roadside\s+rest\s+area|roadside\s+station|road\s+station|rest\s+area|service\s+area|parking\s+area)\s+/i,
   /^michi[- ]?no[- ]?eki\s+/i,
   /^道の駅[\s　]*/u,
   /^jr\s+/i,
@@ -142,6 +184,20 @@ const COUNTRY_TO_ISO3: Record<string, string> = {
   canada: 'CAN',
 }
 
+const ISO3_TO_REGION_CODE: Record<string, string> = {
+  JPN: 'jp',
+  SGP: 'sg',
+  TWN: 'tw',
+  KOR: 'kr',
+  THA: 'th',
+  MYS: 'my',
+  CHN: 'cn',
+  AUS: 'au',
+  GBR: 'gb',
+  USA: 'us',
+  CAN: 'ca',
+}
+
 function normalizeText(str: string): string {
   return str
     .normalize('NFD')
@@ -150,9 +206,13 @@ function normalizeText(str: string): string {
     .trim()
 }
 
+function stripQuotes(str: string): string {
+  return str.replace(QUOTES_RE, ' ').replace(/\s+/g, ' ').trim()
+}
+
 function extractDistinctiveTokens(query: string): string[] {
   return normalizeText(query)
-    .split(/[\s\-・,/()]+/)
+    .split(TOKEN_SPLIT_RE)
     .filter((t) => t.length >= 2 && !GENERIC_STOPWORDS.has(t))
 }
 
@@ -160,11 +220,53 @@ function stripPlacePrefix(query: string): string | null {
   const trimmed = query.trim()
   for (const re of PLACE_PREFIX_PATTERNS) {
     if (re.test(trimmed)) {
-      const rest = trimmed.replace(re, '').trim()
+      const rest = stripQuotes(trimmed.replace(re, ''))
       if (rest.length >= 2 || (rest.length >= 1 && HAS_CJK_RE.test(rest))) {
         return rest
       }
     }
+  }
+  return null
+}
+
+function isRoadStationQuery(query: string): boolean {
+  return ROAD_STATION_QUERY_RE.test(query)
+}
+
+function isRoadStationPlace(place: LocationSuggestion): boolean {
+  return (
+    place.category === 'Road Station' ||
+    ROAD_STATION_QUERY_RE.test(place.name) ||
+    Boolean(place.jpName && ROAD_STATION_QUERY_RE.test(place.jpName))
+  )
+}
+
+function buildMichiNoEkiAlternate(query: string): string | null {
+  const trimmed = query.trim()
+  const spacedMatch = trimmed.match(/^道の駅[\s　]+(.+)$/u)
+  if (spacedMatch?.[1]) {
+    return `道の駅${spacedMatch[1].trim()}`
+  }
+  const unspacedMatch = trimmed.match(/^道の駅([^\s　].+)$/u)
+  if (unspacedMatch?.[1]) {
+    return `道の駅 ${unspacedMatch[1].trim()}`
+  }
+  return null
+}
+
+function splitBilingualQuery(
+  query: string,
+): { latin: string; cjk: string } | null {
+  if (!HAS_CJK_RE.test(query) || !HAS_LATIN_RE.test(query)) return null
+  const cjk = query
+    .replace(/[A-Za-z0-9"'.,:;!?()[\]/\\-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const latin = stripQuotes(
+    query.replace(/[\u3000-\u30ff\u3400-\u9fff]+/g, ' '),
+  )
+  if (cjk.length >= 2 && latin.length >= 2) {
+    return { latin, cjk }
   }
   return null
 }
@@ -244,16 +346,31 @@ const magicKeyCache = new Map<string, LocationSuggestion>()
 function formatCategory(key?: string, value?: string): string {
   const k = (key ?? '').toLowerCase()
   const v = (value ?? '').toLowerCase()
+  if (v === 'services' || v === 'rest_area' || v === 'rest_stop') {
+    return 'Road Station'
+  }
   if (v === 'city' || v === 'town' || v === 'village') return 'City'
   if (v === 'aerodrome' || k === 'aeroway' || v === 'airport') return 'Airport'
   if (v === 'station' || k === 'railway' || v.includes('station')) return 'Station'
   if (v === 'hotel' || v === 'motel' || v === 'resort' || v === 'guest_house') return 'Hotel'
   if (v === 'restaurant' || v === 'cafe' || v === 'fast_food' || v.includes('food')) return 'Dining'
   if (v === 'park' || k === 'leisure') return 'Park'
+  if (k === 'natural' || v === 'volcano' || v === 'peak' || v === 'cape') return 'Nature'
   if (k === 'tourism' || v.includes('museum') || v.includes('landmark')) return 'Attraction'
   if (k === 'shop' || v.includes('market') || v.includes('shopping')) return 'Shop'
   if (v === 'suburb' || v === 'neighbourhood' || v === 'quarter') return 'Area'
   return 'Place'
+}
+
+function formatRoadStationDisplayName(rawName: string, category: string): string {
+  if (
+    category === 'Road Station' &&
+    !HAS_CJK_RE.test(rawName) &&
+    !ROAD_STATION_QUERY_RE.test(rawName)
+  ) {
+    return `Roadside Station ${rawName}`
+  }
+  return rawName
 }
 
 function parseArcGisSuggestion(item: ArcGisSuggestItem, idx: number): LocationSuggestion | null {
@@ -352,8 +469,8 @@ async function resolveArcGisMagicKey(
       fullLabel: resolvedSubtitle
         ? `${resolvedName}, ${resolvedSubtitle}`
         : resolvedName,
-      lat: Math.round(c.location.y * 10000) / 10000,
-      lng: Math.round(c.location.x * 10000) / 10000,
+      lat: Math.round(c.location.y * 100000) / 100000,
+      lng: Math.round(c.location.x * 100000) / 100000,
       category: formatCategory(undefined, attr?.Type),
       magicKey: undefined,
     }
@@ -399,8 +516,8 @@ async function fetchPhotonPlaces(
     for (const f of data.features ?? []) {
       const p = f.properties
       const coords = f.geometry?.coordinates
-      const name = p?.name?.trim()
-      if (!name || !coords || coords.length < 2) continue
+      const rawName = p?.name?.trim()
+      if (!rawName || !coords || coords.length < 2) continue
       if (
         p?.osm_value === 'bus_stop' ||
         p?.osm_value === 'stop' ||
@@ -411,22 +528,38 @@ async function fetchPhotonPlaces(
       const [lng, lat] = coords
       if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue
 
+      const category = formatCategory(p?.osm_key, p?.osm_value)
+      const name = formatRoadStationDisplayName(rawName, category)
+      const cleanState = p?.state?.replace(/\s+Prefecture$/i, '')
+
+      // Keep city/state/country prioritized so prefecture (e.g. Hokkaido / 北海道) isn't truncated
       const subtitleParts = [
-        p?.street ? `${p.street}${p.housenumber ? ` ${p.housenumber}` : ''}` : undefined,
-        p?.locality,
-        p?.district,
+        p?.locality || p?.district,
         p?.city,
-        p?.state?.replace(/\s+Prefecture$/i, ''),
+        cleanState,
         p?.country,
       ].filter(
         (part): part is string =>
-          Boolean(part) && part!.toLowerCase() !== name.toLowerCase(),
+          Boolean(part) && part!.toLowerCase() !== rawName.toLowerCase(),
       )
-      const uniqueSub = Array.from(new Set(subtitleParts)).slice(0, 3).join(', ')
+      const fallbackStreet = p?.street
+        ? `${p.street}${p.housenumber ? ` ${p.housenumber}` : ''}`
+        : undefined
+      const uniqueSub = Array.from(
+        new Set(
+          subtitleParts.length > 0
+            ? subtitleParts
+            : fallbackStreet
+              ? [fallbackStreet]
+              : [],
+        ),
+      )
+        .slice(0, 3)
+        .join(', ')
 
-      // Reject Photon noise that only matches generic words ("Road", "Station") and misses distinctive tokens
+      // Reject Photon noise that only matches generic words ("Road", "Rest", "Area") and misses distinctive tokens
       if (!HAS_CJK_RE.test(query) && distinctiveTokens.length > 0) {
-        const hay = normalizeText(`${name} ${uniqueSub}`)
+        const hay = normalizeText(`${name} ${rawName} ${uniqueSub}`)
         const matchesDistinctive = distinctiveTokens.some((tok) =>
           hay.includes(tok),
         )
@@ -434,14 +567,113 @@ async function fetchPhotonPlaces(
       }
 
       results.push({
-        id: `photon-${p?.osm_id ?? results.length}-${lat.toFixed(3)}`,
+        id: `photon-${p?.osm_id ?? results.length}-${lat.toFixed(4)}`,
         name,
         subtitle: uniqueSub,
         fullLabel: uniqueSub ? `${name}, ${uniqueSub}` : name,
-        lat: Math.round(lat * 10000) / 10000,
-        lng: Math.round(lng * 10000) / 10000,
-        category: formatCategory(p?.osm_key, p?.osm_value),
+        lat: Math.round(lat * 100000) / 100000,
+        lng: Math.round(lng * 100000) / 100000,
+        category,
         source: 'photon',
+      })
+    }
+    return results
+  } catch {
+    return []
+  }
+}
+
+async function fetchNominatimPlaces(
+  query: string,
+  biasCoords: { lat: number; lng: number } | null,
+  countryCode: string | null,
+  signal: AbortSignal,
+): Promise<LocationSuggestion[]> {
+  try {
+    const isCjk = HAS_CJK_RE.test(query)
+    const params = new URLSearchParams({
+      format: 'jsonv2',
+      limit: '6',
+      addressdetails: '1',
+      namedetails: '1',
+      'accept-language': isCjk ? 'ja,en' : 'en,ja',
+      q: query,
+    })
+
+    // Soft viewbox bias (bounded is NOT set, so global/out-of-area places still return)
+    if (biasCoords) {
+      const left = (biasCoords.lng - 0.8).toFixed(3)
+      const top = (biasCoords.lat + 0.8).toFixed(3)
+      const right = (biasCoords.lng + 0.8).toFixed(3)
+      const bottom = (biasCoords.lat - 0.8).toFixed(3)
+      params.set('viewbox', `${left},${top},${right},${bottom}`)
+    } else if (countryCode === 'JPN') {
+      params.set('viewbox', '139.3,45.6,145.9,41.3')
+    }
+
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?${params.toString()}`,
+      { signal },
+    )
+    if (!res.ok) return []
+
+    const data = (await res.json()) as NominatimItem[]
+    if (!Array.isArray(data)) return []
+
+    const results: LocationSuggestion[] = []
+    for (const item of data) {
+      const lat = Number.parseFloat(item.lat ?? '')
+      const lng = Number.parseFloat(item.lon ?? '')
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue
+      if (
+        item.type === 'bus_stop' ||
+        item.type === 'stop' ||
+        item.type === 'platform'
+      ) {
+        continue
+      }
+
+      const category = formatCategory(item.category, item.type)
+      const nd = item.namedetails ?? {}
+      const rawEn = nd['name:en']?.trim()
+      const rawJa =
+        nd['name:ja']?.trim() ||
+        (nd.name && HAS_CJK_RE.test(nd.name) ? nd.name.trim() : undefined)
+      const fallbackName =
+        item.name?.trim() || item.display_name?.split(',')[0]?.trim() || ''
+      const baseName = isCjk
+        ? rawJa || fallbackName || rawEn || ''
+        : rawEn || fallbackName || rawJa || ''
+      if (!baseName) continue
+
+      const name = formatRoadStationDisplayName(baseName, category)
+      const jpName =
+        rawJa && rawJa !== name && rawJa !== baseName ? rawJa : undefined
+
+      const addr = item.address
+      const locality =
+        addr?.neighbourhood || addr?.quarter || addr?.suburb || undefined
+      const city = addr?.city || addr?.town || addr?.village || undefined
+      const state = (addr?.province || addr?.state)?.replace(
+        /\s+Prefecture$/i,
+        '',
+      )
+      const subtitleParts = [locality, city, state, addr?.country].filter(
+        (part): part is string =>
+          Boolean(part) && part!.toLowerCase() !== baseName.toLowerCase(),
+      )
+      const subtitle = Array.from(new Set(subtitleParts)).slice(0, 3).join(', ')
+
+      results.push({
+        id: `nom-${item.place_id ?? results.length}-${lat.toFixed(4)}`,
+        name,
+        jpName,
+        subtitle,
+        fullLabel: subtitle ? `${name}, ${subtitle}` : name,
+        lat: Math.round(lat * 100000) / 100000,
+        lng: Math.round(lng * 100000) / 100000,
+        category,
+        source: 'nominatim',
       })
     }
     return results
@@ -457,25 +689,27 @@ async function searchPlacesLive(
   useGoogle: boolean,
   signal: AbortSignal,
 ): Promise<LocationSuggestion[]> {
+  const regionCode = countryCode ? (ISO3_TO_REGION_CODE[countryCode] ?? null) : null
   const cacheKey = `${useGoogle ? 'g|' : ''}${query.toLowerCase()}|${countryCode ?? 'any'}|${biasCoords ? `${biasCoords.lat.toFixed(1)},${biasCoords.lng.toFixed(1)}` : 'global'}`
   const cached = searchCache.get(cacheKey)
   if (cached) return cached
 
   if (useGoogle) {
-    const preds = await googlePlacesAutocomplete(query, {
+    const matches = await googleSearchPlaces(query, {
       biasCoords,
+      regionCode,
       signal,
     })
-    if (preds && preds.length > 0) {
-      const mapped: LocationSuggestion[] = preds.map((p) => ({
-        id: `gplace-${p.placeId}`,
-        name: p.mainText,
-        subtitle: p.secondaryText,
-        fullLabel: p.fullText,
-        lat: 0,
-        lng: 0,
-        category: 'Google Maps',
-        googlePlaceId: p.placeId,
+    if (matches && matches.length > 0) {
+      const mapped: LocationSuggestion[] = matches.map((m) => ({
+        id: `gplace-${m.placeId}`,
+        name: m.name,
+        subtitle: m.subtitle,
+        fullLabel: m.fullLabel,
+        lat: m.lat,
+        lng: m.lng,
+        category: m.category,
+        googlePlaceId: m.placeId,
         source: 'google',
       }))
       searchCache.set(cacheKey, mapped)
@@ -484,23 +718,79 @@ async function searchPlacesLive(
     if (signal.aborted) return []
   }
 
-  const stripped = stripPlacePrefix(query)
+  const cleanQuery = stripQuotes(query) || query.trim()
+  const isCjk = HAS_CJK_RE.test(cleanQuery)
+  const stripped = stripPlacePrefix(cleanQuery)
+  const michiAlt = buildMichiNoEkiAlternate(cleanQuery)
+  const bilingual = splitBilingualQuery(query)
+  const firstSegment = cleanQuery.includes(',')
+    ? cleanQuery.split(',')[0]?.trim() || ''
+    : ''
+  const firstSegStripped = firstSegment ? stripPlacePrefix(firstSegment) : null
+  const shouldRunNominatim =
+    cleanQuery.length >= 3 || (isCjk && cleanQuery.length >= 2)
 
   const tasks: Promise<LocationSuggestion[]>[] = [
-    fetchArcGisSuggest(query, biasCoords, countryCode, signal),
-    fetchPhotonPlaces(query, biasCoords, countryCode, signal),
+    fetchArcGisSuggest(cleanQuery, biasCoords, countryCode, signal),
+    fetchPhotonPlaces(cleanQuery, biasCoords, countryCode, signal),
   ]
+
+  if (shouldRunNominatim) {
+    tasks.push(fetchNominatimPlaces(cleanQuery, biasCoords, countryCode, signal))
+  }
 
   // Always run global ArcGIS suggest in parallel when country-scoped so overseas places (e.g. Changi Airport) work seamlessly
   if (countryCode) {
-    tasks.push(fetchArcGisSuggest(query, biasCoords, null, signal))
+    tasks.push(fetchArcGisSuggest(cleanQuery, biasCoords, null, signal))
   }
 
-  // If user typed a place-type prefix ("Road Station ...", "Michi-no-Eki ...", "道の駅 ..."),
+  // If user typed a place-type prefix ("Roadside Rest Area ...", "Road Station ...", "Michi-no-Eki ...", "道の駅 ..."),
   // also query the core place name in parallel so roadside stations & POIs always match!
-  if (stripped) {
+  if (stripped && !stripped.includes(',')) {
     tasks.push(fetchArcGisSuggest(stripped, biasCoords, countryCode, signal))
     tasks.push(fetchPhotonPlaces(stripped, biasCoords, countryCode, signal))
+    if (stripped.length >= 3 || (HAS_CJK_RE.test(stripped) && stripped.length >= 2)) {
+      tasks.push(fetchNominatimPlaces(stripped, biasCoords, countryCode, signal))
+    }
+  }
+
+  // For full "<Place Name>, <Street>, <City>, Japan" queries (e.g. coordinate-less Google Maps URLs),
+  // also query the place name segment so Photon/Nominatim find the exact POI
+  if (firstSegment && firstSegment.length >= 2) {
+    const targetSeg = firstSegStripped || firstSegment
+    if (targetSeg !== stripped && targetSeg !== cleanQuery) {
+      tasks.push(fetchArcGisSuggest(targetSeg, biasCoords, countryCode, signal))
+      tasks.push(fetchPhotonPlaces(targetSeg, biasCoords, countryCode, signal))
+      if (targetSeg.length >= 3 || HAS_CJK_RE.test(targetSeg)) {
+        tasks.push(
+          fetchNominatimPlaces(targetSeg, biasCoords, countryCode, signal),
+        )
+      }
+    }
+  }
+
+  // OSM tags Japanese 道の駅 inconsistently with or without a space ("道の駅 とようら" vs "道の駅とうや湖")
+  if (michiAlt) {
+    tasks.push(fetchPhotonPlaces(michiAlt, biasCoords, countryCode, signal))
+    tasks.push(fetchNominatimPlaces(michiAlt, biasCoords, countryCode, signal))
+  }
+
+  // Mobile Google Maps Share pastes both English + Japanese names together; search each script too
+  if (bilingual) {
+    tasks.push(fetchPhotonPlaces(bilingual.cjk, biasCoords, countryCode, signal))
+    tasks.push(
+      fetchNominatimPlaces(bilingual.cjk, biasCoords, countryCode, signal),
+    )
+    const cjkAlt = buildMichiNoEkiAlternate(bilingual.cjk)
+    if (cjkAlt) {
+      tasks.push(fetchPhotonPlaces(cjkAlt, biasCoords, countryCode, signal))
+    }
+    const strippedLatin = stripPlacePrefix(bilingual.latin)
+    if (strippedLatin) {
+      tasks.push(
+        fetchPhotonPlaces(strippedLatin, biasCoords, countryCode, signal),
+      )
+    }
   }
 
   const batches = await Promise.all(tasks)
@@ -512,37 +802,64 @@ async function searchPlacesLive(
   return combined
 }
 
+function getCategoryBucket(category: string): string {
+  const c = category.toLowerCase()
+  if (c === 'city') return 'city'
+  if (c === 'road station') return 'road-station'
+  if (c === 'station' || c === 'airport') return 'station'
+  return 'poi'
+}
+
 function scorePlace(
   place: LocationSuggestion,
   query: string,
   biasLower: string,
 ): number {
-  const qNorm = normalizeText(query)
-  const stripped = stripPlacePrefix(query)
+  const cleanQuery = stripQuotes(query)
+  const bilingual = splitBilingualQuery(query)
+  const cjkQuery = bilingual ? bilingual.cjk : cleanQuery
+  const latinQuery = bilingual ? bilingual.latin : cleanQuery
+  const primaryLatin = latinQuery.includes(',')
+    ? latinQuery.split(',')[0]?.trim() || latinQuery
+    : latinQuery
+  const qNorm = normalizeText(primaryLatin)
+  const stripped = stripPlacePrefix(primaryLatin)
   const coreNorm = stripped ? normalizeText(stripped) : qNorm
-  const distinctive = extractDistinctiveTokens(query)
+  const distinctive = extractDistinctiveTokens(primaryLatin)
   const nameNorm = normalizeText(place.name)
   const subNorm = normalizeText(place.subtitle)
   let score = 0
 
   if (place.source === 'curated') score += 35
+  if (place.source === 'nominatim') score += 22
   if (place.source === 'arcgis') score += 18
 
-  if (HAS_CJK_RE.test(query)) {
-    const cleanQ = query.trim().replace(/[市区町村都府県]$/u, '')
-    const coreJp = stripped ?? cleanQ
+  if (HAS_CJK_RE.test(cjkQuery)) {
+    const cleanQ = cjkQuery.trim().replace(/[市区町村都府県]$/u, '')
+    const coreJp = stripPlacePrefix(cleanQ) ?? cleanQ
+    const compactQ = cleanQ.replace(/[\s　]+/g, '')
+    const compactName = place.name.replace(/[\s　]+/g, '')
+    const compactJp = (place.jpName ?? '').replace(/[\s　]+/g, '')
+
     if (
       place.jpName &&
-      (place.jpName.includes(query.trim()) ||
+      (place.jpName.includes(cjkQuery.trim()) ||
         place.jpName.includes(cleanQ) ||
-        place.jpName.includes(coreJp))
+        place.jpName.includes(coreJp) ||
+        (compactJp && compactJp.includes(compactQ)))
     ) {
       score += 115
     }
-    if (place.name.includes(query.trim()) || place.name.includes(coreJp)) {
+    if (
+      place.name.includes(cjkQuery.trim()) ||
+      place.name.includes(coreJp) ||
+      (compactName && compactName.includes(compactQ))
+    ) {
       score += 95
     }
-  } else if (qNorm) {
+  }
+
+  if (!HAS_CJK_RE.test(primaryLatin) && qNorm) {
     if (nameNorm === qNorm || nameNorm === coreNorm) score += 115
     else if (nameNorm.startsWith(qNorm) || nameNorm.startsWith(coreNorm)) {
       score += 100
@@ -552,8 +869,20 @@ function scorePlace(
       const hitCount = distinctive.filter((t) =>
         `${nameNorm} ${subNorm}`.includes(t),
       ).length
-      score += hitCount > 0 ? hitCount * 42 : -40
+      if (hitCount > 0) {
+        score += hitCount * 42
+      } else if (place.source === 'nominatim') {
+        // Nominatim cross-script matches (e.g. English query -> Japanese POI name)
+        score += 38
+      } else {
+        score -= 40
+      }
     }
+  }
+
+  // Strongly prioritize actual roadside stations when the user explicitly searches for one
+  if (isRoadStationQuery(query) && isRoadStationPlace(place)) {
+    score += 85
   }
 
   if (biasLower && subNorm.includes(biasLower)) {
@@ -564,7 +893,9 @@ function scorePlace(
   if (
     subNorm.includes('japan') ||
     subNorm.includes('jpn') ||
-    subNorm.includes('hokkaido')
+    subNorm.includes('hokkaido') ||
+    place.subtitle.includes('北海道') ||
+    place.subtitle.includes('日本')
   ) {
     score += 16
   }
@@ -613,10 +944,16 @@ export function LocationAutocomplete({
     () => parseGoogleMapsUrlOrCoords(trimmed),
     [trimmed],
   )
-  const isPastedInput = parsedPaste !== null
+  const isDirectPaste =
+    parsedPaste?.kind === 'resolved' || parsedPaste?.kind === 'short-link'
+  const searchQuery =
+    parsedPaste?.kind === 'search-query' && parsedPaste.name
+      ? parsedPaste.name
+      : trimmed
   const shouldFetchRemote =
-    !isPastedInput &&
-    (trimmed.length >= 2 || (trimmed.length >= 1 && HAS_CJK_RE.test(trimmed)))
+    !isDirectPaste &&
+    (searchQuery.length >= 2 ||
+      (searchQuery.length >= 1 && HAS_CJK_RE.test(searchQuery)))
 
   const biasCityObj = useMemo(
     () => (biasCity ? findCuratedCityByName(biasCity) : null),
@@ -636,23 +973,24 @@ export function LocationAutocomplete({
   const biasLower = (biasCity ?? '').trim().toLowerCase()
 
   const localMatches = useMemo(() => {
-    if (isPastedInput) return []
-    const qNorm = normalizeText(trimmed)
-    const stripped = stripPlacePrefix(trimmed)
+    if (isDirectPaste) return []
+    const cleanQ = stripQuotes(searchQuery)
+    const qNorm = normalizeText(cleanQ)
+    const stripped = stripPlacePrefix(cleanQ)
     const coreNorm = stripped ? normalizeText(stripped) : qNorm
-    const distinctive = extractDistinctiveTokens(trimmed)
-    const isCjk = HAS_CJK_RE.test(trimmed)
-    const strippedJp = (stripped ?? trimmed).replace(/[市区町村都府県]$/u, '')
+    const distinctive = extractDistinctiveTokens(cleanQ)
+    const isCjk = HAS_CJK_RE.test(cleanQ)
+    const strippedJp = (stripped ?? cleanQ).replace(/[市区町村都府県]$/u, '')
 
-    const filtered = trimmed
+    const filtered = cleanQ
       ? CURATED_LOCATIONS.filter((loc) => {
           if (isCjk) {
             return (
               (loc.jpName
-                ? loc.jpName.includes(trimmed) || loc.jpName.includes(strippedJp)
+                ? loc.jpName.includes(cleanQ) || loc.jpName.includes(strippedJp)
                 : false) ||
-              loc.name.includes(trimmed) ||
-              loc.subtitle.includes(trimmed)
+              loc.name.includes(cleanQ) ||
+              loc.subtitle.includes(cleanQ)
             )
           }
           const hay = normalizeText(
@@ -671,10 +1009,11 @@ export function LocationAutocomplete({
     return filtered
       .sort(
         (a, b) =>
-          scorePlace(b, trimmed, biasLower) - scorePlace(a, trimmed, biasLower),
+          scorePlace(b, searchQuery, biasLower) -
+          scorePlace(a, searchQuery, biasLower),
       )
       .slice(0, 6)
-  }, [trimmed, biasLower, isPastedInput])
+  }, [searchQuery, biasLower, isDirectPaste])
 
   const suggestions = useMemo(() => {
     if (
@@ -700,7 +1039,8 @@ export function LocationAutocomplete({
     }
     if (parsedPaste?.kind === 'short-link') return []
 
-    const remoteItems = remoteState.query === trimmed ? remoteState.items : []
+    const remoteItems =
+      remoteState.query === searchQuery ? remoteState.items : []
 
     // When Google Maps API returned live suggestions, preserve Google's native relevance order directly!
     if (
@@ -711,39 +1051,114 @@ export function LocationAutocomplete({
       return remoteItems.slice(0, 8)
     }
 
-    const distinctive = extractDistinctiveTokens(trimmed)
-    const isCjk = HAS_CJK_RE.test(trimmed)
-    const seen = new Set<string>()
+    const distinctive = extractDistinctiveTokens(searchQuery)
+    const isCjk = HAS_CJK_RE.test(searchQuery)
+    const seen = new Map<string, number>()
     const merged: LocationSuggestion[] = []
     for (const item of [...localMatches, ...remoteItems]) {
-      if (!isCjk && distinctive.length > 0 && item.source !== 'curated') {
+      if (
+        !isCjk &&
+        distinctive.length > 0 &&
+        item.source !== 'curated' &&
+        item.source !== 'nominatim'
+      ) {
         const hay = normalizeText(`${item.name} ${item.subtitle}`)
         if (!distinctive.some((tok) => hay.includes(tok))) continue
       }
       const cleanName = normalizeText(item.name)
-        .replace(/^(?:roadside|road)\s+station\s+/i, '')
+        .replace(
+          /^(?:roadside\s+rest\s+area|roadside\s+station|road\s+station|rest\s+area|michi[- ]?no[- ]?eki)\s+/i,
+          '',
+        )
         .replace(/[-・_]+/g, ' ')
         .replace(/\s+/g, ' ')
         .trim()
-      const k = `${cleanName}|${normalizeText(item.subtitle).slice(0, 10)}`
-      if (seen.has(k)) continue
-      seen.add(k)
+      const bucket = getCategoryBucket(item.category)
+      const k = `${bucket}|${cleanName}|${normalizeText(item.subtitle).slice(0, 12)}`
+
+      // Also collapse duplicate geocoder hits at nearly identical coordinates for the same category bucket,
+      // or identical cleaned name at the same spot when one is a generic 'Place' tag (e.g. OSM way + node)
+      const nearIdx =
+        item.lat !== 0 || item.lng !== 0
+          ? merged.findIndex((m) => {
+              if (m.lat === 0 && m.lng === 0) return false
+              const sameSpot =
+                Math.abs(m.lat - item.lat) < 0.0025 &&
+                Math.abs(m.lng - item.lng) < 0.0025
+              if (!sameSpot) return false
+              if (getCategoryBucket(m.category) === bucket) return true
+              const mClean = normalizeText(m.name)
+                .replace(
+                  /^(?:roadside\s+rest\s+area|roadside\s+station|road\s+station|rest\s+area|michi[- ]?no[- ]?eki)\s+/i,
+                  '',
+                )
+                .replace(/[-・_]+/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim()
+              return (
+                mClean === cleanName &&
+                (m.category === 'Place' || item.category === 'Place')
+              )
+            })
+          : -1
+
+      const existingIdx = seen.get(k) ?? nearIdx
+      if (existingIdx !== undefined && existingIdx >= 0) {
+        // Enrich existing entry if the duplicate adds a jpName, specific category, or richer English display name
+        const existing = merged[existingIdx]
+        let next = existing
+        if (next.category === 'Place' && item.category !== 'Place') {
+          next = { ...next, category: item.category }
+        }
+        if (!next.jpName && item.jpName) {
+          next = { ...next, jpName: item.jpName }
+        } else if (
+          !next.jpName &&
+          HAS_CJK_RE.test(item.name) &&
+          !HAS_CJK_RE.test(next.name)
+        ) {
+          next = { ...next, jpName: item.name }
+        } else if (
+          HAS_CJK_RE.test(next.name) &&
+          !HAS_CJK_RE.test(item.name) &&
+          !isCjk
+        ) {
+          next = {
+            ...item,
+            category:
+              item.category === 'Place' ? next.category : item.category,
+            jpName: item.jpName ?? next.name,
+          }
+        }
+        merged[existingIdx] = next
+        continue
+      }
+
+      seen.set(k, merged.length)
       merged.push(item)
     }
 
     return merged
       .sort(
         (a, b) =>
-          scorePlace(b, trimmed, biasLower) - scorePlace(a, trimmed, biasLower),
+          scorePlace(b, searchQuery, biasLower) -
+          scorePlace(a, searchQuery, biasLower),
       )
       .slice(0, 8)
-  }, [localMatches, remoteState, trimmed, biasLower, googleActive, parsedPaste])
+  }, [
+    localMatches,
+    remoteState,
+    searchQuery,
+    biasLower,
+    googleActive,
+    parsedPaste,
+  ])
 
   const loading =
     resolving ||
     (open &&
       shouldFetchRemote &&
-      (remoteState.loading || remoteState.query !== trimmed))
+      (remoteState.loading || remoteState.query !== searchQuery))
 
   useEffect(() => {
     const onPointerDown = (e: MouseEvent | TouchEvent) => {
@@ -768,12 +1183,12 @@ export function LocationAutocomplete({
     const controller = new AbortController()
     const timer = window.setTimeout(() => {
       setRemoteState((prev) => ({
-        query: trimmed,
-        items: prev.query === trimmed ? prev.items : [],
+        query: searchQuery,
+        items: prev.query === searchQuery ? prev.items : [],
         loading: true,
       }))
       void searchPlacesLive(
-        trimmed,
+        searchQuery,
         biasCoords,
         countryCode,
         googleActive,
@@ -781,7 +1196,7 @@ export function LocationAutocomplete({
       )
         .then((items) => {
           if (!controller.signal.aborted) {
-            setRemoteState({ query: trimmed, items, loading: false })
+            setRemoteState({ query: searchQuery, items, loading: false })
             setHighlightedIdx(0)
           }
         })
@@ -790,17 +1205,29 @@ export function LocationAutocomplete({
             setRemoteState((prev) => ({ ...prev, loading: false }))
           }
         })
-    }, 200)
+    }, 260)
 
     return () => {
       window.clearTimeout(timer)
       controller.abort()
     }
-  }, [open, trimmed, biasCoords, countryCode, googleActive, shouldFetchRemote])
+  }, [
+    open,
+    searchQuery,
+    biasCoords,
+    countryCode,
+    googleActive,
+    shouldFetchRemote,
+  ])
 
   const commitPlace = (place: LocationSuggestion) => {
     setOpen(false)
     if (place.googlePlaceId) {
+      // Google Text Search results already include exact coordinates & formatted address
+      if (place.lat !== 0 || place.lng !== 0) {
+        onSelectLocation(place)
+        return
+      }
       onChangeText(place.fullLabel)
       setResolving(true)
       void googlePlaceDetails(place.googlePlaceId)
@@ -909,21 +1336,34 @@ export function LocationAutocomplete({
       {open && (
         <div className="absolute right-0 left-0 z-50 mt-1.5 max-h-64 overflow-y-auto rounded-xl border border-[#DCE2EC] bg-white p-1 shadow-2xl">
           {parsedPaste?.kind === 'short-link' ? (
-            <div className="space-y-1 px-3 py-2.5 text-xs text-[#475569]">
+            <div className="space-y-1.5 px-3 py-2.5 text-xs text-[#475569]">
               <div className="font-semibold text-[#111827]">
                 Google Maps short link detected
               </div>
               <p className="leading-relaxed text-[#64748B]">
-                Open the link in Chrome and copy the full{' '}
+                Open the short link and copy the expanded{' '}
                 <code className="rounded bg-slate-100 px-1 py-0.5 font-mono-code text-[10px]">
                   google.com/maps/...
                 </code>{' '}
-                URL, or paste coordinates like{' '}
+                URL, paste the place name + link together, or paste coordinates
+                like{' '}
                 <code className="rounded bg-slate-100 px-1 py-0.5 font-mono-code text-[10px]">
-                  41.9195, 140.6632
+                  42.5777, 140.7223
                 </code>
                 .
               </p>
+              {parsedPaste.shortUrl && (
+                <a
+                  href={parsedPaste.shortUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onMouseDown={(e) => e.stopPropagation()}
+                  className="inline-flex items-center gap-1 font-semibold text-[#1B365D] underline hover:text-[#1E7A6E]"
+                >
+                  <span>Open link in Google Maps</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
             </div>
           ) : suggestions.length === 0 ? (
             <div className="px-3 py-2.5 text-xs text-[#64748B]">
@@ -931,7 +1371,9 @@ export function LocationAutocomplete({
                 ? googleActive
                   ? 'Searching Google Maps...'
                   : 'Searching locations...'
-                : 'Type any place name, or paste a Google Maps URL / coordinates.'}
+                : googleActive
+                  ? 'No matching place found. Try another spelling, or paste a Google Maps URL / coordinates.'
+                  : 'No match in free map data. Paste a Google Maps URL / coordinates, or connect a Google Maps API key in Publish & Sync for full Google Maps search.'}
             </div>
           ) : (
             <>
@@ -996,6 +1438,14 @@ export function LocationAutocomplete({
                   )
                 })}
               </ul>
+              {!googleActive &&
+                searchQuery.length >= 2 &&
+                suggestions[0]?.source !== 'pasted' && (
+                  <div className="mt-1 border-t border-[#F1F5F9] px-2.5 pt-1.5 pb-1 text-[10px] text-[#94A3B8]">
+                    Free map search · Connect Google Maps API key in Publish &amp;
+                    Sync to search every Google Maps listing
+                  </div>
+                )}
             </>
           )}
         </div>
