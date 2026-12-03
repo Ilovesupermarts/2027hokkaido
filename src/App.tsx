@@ -201,7 +201,7 @@ export function App() {
       <main
         id="itinerary"
         ref={itinerarySectionRef}
-        className="relative z-10 flex h-[100dvh] flex-col overflow-hidden bg-transparent"
+        className="relative z-30 flex h-[100dvh] flex-col overflow-hidden bg-transparent"
       >
         <Header
           tripMetadata={bundle.tripMetadata}
