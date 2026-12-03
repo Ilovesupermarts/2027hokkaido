@@ -449,3 +449,181 @@
     transform: translateY(40%);
   }
 }
+
+/* Rich text styling for Overview panel (main site) and Admin rich text editor */
+.overview-richtext {
+  color: var(--wada-ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.72;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+}
+
+.overview-richtext > *:first-child {
+  margin-top: 0;
+}
+
+.overview-richtext > *:last-child {
+  margin-bottom: 0;
+}
+
+.overview-richtext p,
+.overview-richtext div {
+  margin: 0.55em 0;
+}
+
+.overview-richtext h2 {
+  font-family: var(--font-editorial);
+  font-size: 1.3rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--wada-ink);
+  margin: 1.15em 0 0.45em;
+}
+
+.overview-richtext h3 {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--wada-ink);
+  margin: 1.05em 0 0.4em;
+}
+
+.overview-richtext h4 {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--wada-ink);
+  margin: 0.9em 0 0.35em;
+}
+
+.overview-richtext strong,
+.overview-richtext b {
+  font-weight: 700;
+  color: var(--wada-ink);
+}
+
+.overview-richtext em,
+.overview-richtext i {
+  font-style: italic;
+}
+
+.overview-richtext u {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.overview-richtext s,
+.overview-richtext del,
+.overview-richtext strike {
+  text-decoration: line-through;
+  opacity: 0.78;
+}
+
+.overview-richtext ul {
+  list-style-type: disc;
+  padding-left: 1.45rem;
+  margin: 0.6em 0;
+}
+
+.overview-richtext ul ul {
+  list-style-type: circle;
+  margin: 0.25em 0;
+}
+
+.overview-richtext ol {
+  list-style-type: decimal;
+  padding-left: 1.55rem;
+  margin: 0.6em 0;
+}
+
+.overview-richtext ol ol {
+  list-style-type: lower-alpha;
+  margin: 0.25em 0;
+}
+
+.overview-richtext li {
+  margin: 0.3em 0;
+  padding-left: 0.15rem;
+}
+
+.overview-richtext li::marker {
+  color: var(--wada-primary);
+  font-weight: 600;
+}
+
+.overview-richtext ul[style*='text-align: center'],
+.overview-richtext ol[style*='text-align: center'],
+.overview-richtext ul[style*='text-align: right'],
+.overview-richtext ol[style*='text-align: right'] {
+  list-style-position: inside;
+  padding-left: 0;
+}
+
+.overview-richtext blockquote {
+  margin: 0.85em 0;
+  padding: 0.65rem 1rem;
+  border-left: 3px solid var(--wada-primary);
+  background-color: var(--wada-surface-subtle);
+  border-radius: 0 0.75rem 0.75rem 0;
+  color: var(--wada-ink);
+  font-style: italic;
+}
+
+.overview-richtext hr {
+  border: 0;
+  border-top: 1px solid var(--wada-border-strong);
+  margin: 1.15em 0;
+}
+
+.overview-richtext a {
+  color: var(--wada-secondary-deep);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  font-weight: 600;
+}
+
+.overview-richtext a:hover {
+  color: var(--wada-primary-deep);
+}
+
+/* Admin editor overrides for neutral Studio palette */
+.admin-richtext.overview-richtext {
+  color: #1e293b;
+  font-size: 0.875rem;
+  line-height: 1.68;
+}
+
+.admin-richtext.overview-richtext h2,
+.admin-richtext.overview-richtext h3,
+.admin-richtext.overview-richtext h4,
+.admin-richtext.overview-richtext strong,
+.admin-richtext.overview-richtext b {
+  color: #111827;
+}
+
+.admin-richtext.overview-richtext li::marker {
+  color: #1b365d;
+}
+
+.admin-richtext.overview-richtext blockquote {
+  border-left-color: #1b365d;
+  background-color: #f8fafc;
+  color: #334155;
+}
+
+.admin-richtext.overview-richtext hr {
+  border-top-color: #cbd5e1;
+}
+
+.admin-richtext.overview-richtext a {
+  color: #1b365d;
+}
+
+.admin-richtext[data-empty='true']::before {
+  content: attr(data-placeholder);
+  color: #94a3b8;
+  pointer-events: none;
+  display: block;
+}

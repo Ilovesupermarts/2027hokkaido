@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Calendar,
   Check,
   ChevronDown,
@@ -13,7 +14,7 @@ export type MobileViewMode = 'split' | 'timeline' | 'map'
 
 interface DaySelectorBarProps {
   days: ItineraryDay[]
-  selectedDayId: string // 'all' or day.id
+  selectedDayId: string // 'overview', 'all', or day.id
   onSelectDay: (dayId: string) => void
   activePalette: SeasonalPalette
   dayColorMap: Record<string, string>
@@ -33,20 +34,25 @@ export function DaySelectorBar({
   const [menuOpen, setMenuOpen] = useState(false)
 
   const totalStops = days.reduce((sum, d) => sum + d.stops.length, 0)
-  const orderedIds = ['all', ...days.map((d) => d.id)]
+  const orderedIds = ['overview', 'all', ...days.map((d) => d.id)]
   const currentIdx = Math.max(0, orderedIds.indexOf(selectedDayId))
   const activeColor =
-    selectedDayId === 'all'
-      ? activePalette.tokens.ink
-      : (dayColorMap[selectedDayId] ?? activePalette.tokens.ink)
+    selectedDayId === 'overview'
+      ? activePalette.tokens.primaryDeep
+      : selectedDayId === 'all'
+        ? activePalette.tokens.ink
+        : (dayColorMap[selectedDayId] ?? activePalette.tokens.ink)
   const selectedDay =
-    selectedDayId === 'all'
+    selectedDayId === 'overview' || selectedDayId === 'all'
       ? null
       : (days.find((d) => d.id === selectedDayId) ?? null)
 
-  const activeLabel = selectedDay
-    ? `Day ${selectedDay.dayNumber} · ${selectedDay.shortDate} — ${selectedDay.region}`
-    : `All ${days.length} ${days.length === 1 ? 'Day' : 'Days'} (${totalStops} stops)`
+  const activeLabel =
+    selectedDayId === 'overview'
+      ? 'Overview'
+      : selectedDay
+        ? `Day ${selectedDay.dayNumber} · ${selectedDay.shortDate} — ${selectedDay.region}`
+        : `All ${days.length} ${days.length === 1 ? 'Day' : 'Days'} (${totalStops} stops)`
 
   const handleStepDay = (delta: number) => {
     const nextIdx = (currentIdx + delta + orderedIds.length) % orderedIds.length
@@ -153,6 +159,42 @@ export function DaySelectorBar({
                 </div>
 
                 <div className="thin-scrollbar max-h-[min(68dvh,460px)] space-y-1 overflow-y-auto p-1.5">
+                  <button
+                    id="mobile-day-option-overview"
+                    type="button"
+                    role="option"
+                    aria-selected={selectedDayId === 'overview'}
+                    onClick={() => handleChooseDay('overview')}
+                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors ${
+                      selectedDayId === 'overview'
+                        ? 'text-white shadow-xs'
+                        : 'text-[var(--wada-ink)] hover:bg-black/5'
+                    }`}
+                    style={
+                      selectedDayId === 'overview'
+                        ? { backgroundColor: activePalette.tokens.primaryDeep }
+                        : undefined
+                    }
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <BookOpen
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          selectedDayId === 'overview'
+                            ? 'text-white/90'
+                            : 'text-[var(--wada-primary-deep)]'
+                        }`}
+                      />
+                      <span className="truncate text-xs font-bold">
+                        Overview
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {selectedDayId === 'overview' && (
+                        <Check className="h-3.5 w-3.5 text-white" />
+                      )}
+                    </div>
+                  </button>
+
                   <button
                     type="button"
                     role="option"
@@ -313,6 +355,30 @@ export function DaySelectorBar({
             aria-label="Itinerary days"
             className="no-scrollbar flex flex-1 items-center gap-1.5 overflow-x-auto py-0.5"
           >
+            <button
+              id="day-pill-overview"
+              role="tab"
+              aria-selected={selectedDayId === 'overview'}
+              type="button"
+              onClick={() => onSelectDay('overview')}
+              className={`group flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-left transition-all ${
+                selectedDayId === 'overview'
+                  ? 'border-transparent text-white shadow-sm'
+                  : 'border-[var(--wada-border)] bg-[var(--wada-surface)] text-[var(--wada-ink)] hover:border-[var(--wada-border-strong)] hover:bg-white/95'
+              }`}
+              style={
+                selectedDayId === 'overview'
+                  ? {
+                      backgroundColor: activePalette.tokens.primaryDeep,
+                      boxShadow: `0 6px 16px -6px ${activePalette.tokens.primaryDeep}80`,
+                    }
+                  : undefined
+              }
+            >
+              <BookOpen className="h-3.5 w-3.5 shrink-0 opacity-90" />
+              <span className="text-xs font-bold tracking-tight">Overview</span>
+            </button>
+
             <button
               id="day-pill-all"
               role="tab"
