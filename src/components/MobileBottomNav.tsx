@@ -68,7 +68,7 @@ export function MobileBottomNav({
               type="button"
               onClick={item.onClick}
               aria-current={item.active ? 'page' : undefined}
-              className="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[11px] font-semibold transition-all"
+              className="flex flex-col items-center justify-center gap-0.5 rounded-xl py-1.5 text-[0.6875rem] font-semibold transition-all"
               style={
                 item.active
                   ? {

@@ -225,7 +225,7 @@ export function DaySelectorBar({
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
                       <span
-                        className={`rounded-full px-1.5 py-0.5 font-mono-code text-[10px] font-semibold ${
+                        className={`rounded-full px-1.5 py-0.5 font-mono-code text-[0.625rem] font-semibold ${
                           selectedDayId === 'all'
                             ? 'bg-white/20 text-white'
                             : 'bg-black/6 text-[var(--wada-ink-muted)]'
@@ -279,7 +279,7 @@ export function DaySelectorBar({
                                 Day {day.dayNumber}
                               </span>
                               <span
-                                className={`font-mono-code text-[10px] ${
+                                className={`font-mono-code text-[0.625rem] ${
                                   isSelected
                                     ? 'text-white/85'
                                     : 'text-[var(--wada-ink-muted)]'
@@ -289,7 +289,7 @@ export function DaySelectorBar({
                               </span>
                             </div>
                             <div
-                              className={`truncate text-[11px] font-medium ${
+                              className={`truncate text-[0.6875rem] font-medium ${
                                 isSelected
                                   ? 'text-white/90'
                                   : 'text-[var(--wada-ink-soft)]'
@@ -302,7 +302,7 @@ export function DaySelectorBar({
 
                         <div className="flex shrink-0 items-center gap-1.5">
                           <span
-                            className={`rounded-full px-1.5 py-0.5 font-mono-code text-[10px] font-semibold ${
+                            className={`rounded-full px-1.5 py-0.5 font-mono-code text-[0.625rem] font-semibold ${
                               isSelected
                                 ? 'bg-white/20 text-white'
                                 : 'bg-black/6 text-[var(--wada-ink-muted)]'
@@ -402,7 +402,7 @@ export function DaySelectorBar({
                   All {days.length} {days.length === 1 ? 'Day' : 'Days'}
                 </span>
                 <span
-                  className={`rounded-full px-1.5 py-0.2 font-mono-code text-[10px] font-semibold ${
+                  className={`rounded-full px-1.5 py-0.2 font-mono-code text-[0.625rem] font-semibold ${
                     selectedDayId === 'all'
                       ? 'bg-white/20 text-white'
                       : 'bg-black/6 text-[var(--wada-ink-soft)]'
@@ -457,7 +457,7 @@ export function DaySelectorBar({
                         Day {day.dayNumber}
                       </span>
                       <span
-                        className={`font-mono-code text-[10px] ${
+                        className={`font-mono-code text-[0.625rem] ${
                           isSelected
                             ? 'text-white/85'
                             : 'text-[var(--wada-ink-muted)]'
@@ -467,7 +467,7 @@ export function DaySelectorBar({
                       </span>
                     </div>
                     <div
-                      className={`max-w-[100px] truncate text-[10px] font-medium ${
+                      className={`max-w-[7rem] truncate text-[0.625rem] font-medium ${
                         isSelected
                           ? 'text-white/90'
                           : 'text-[var(--wada-ink-muted)]'

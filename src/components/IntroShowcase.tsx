@@ -590,7 +590,7 @@ export function IntroShowcase({
         >
           <h1
             id="intro-main-title"
-            className="intro-title-shadow font-display max-w-5xl text-[clamp(1.5rem,6.3vw,3.75rem)] leading-[1.08] font-extrabold tracking-[0.06em] text-[#FFFDF9] uppercase sm:tracking-[0.1em]"
+            className="intro-title-shadow font-display max-w-5xl text-[clamp(24px,6.3vw,60px)] leading-[1.08] font-extrabold tracking-[0.06em] text-[#FFFDF9] uppercase sm:tracking-[0.1em]"
           >
             {titleLineEntries.map((line) => (
               <span key={line.key} className="block">
@@ -620,7 +620,7 @@ export function IntroShowcase({
           {/* Generous Sub-text fading in smoothly on scroll (read from public/intro-subtext.txt) */}
           <p
             id="intro-subtext"
-            className="intro-subtext-shadow font-editorial mt-4 max-w-4xl px-1 text-[clamp(1.38rem,5.5vw,2.25rem)] leading-[1.34] font-semibold text-[#FFFDF9] sm:mt-5 sm:leading-[1.36]"
+            className="intro-subtext-shadow font-editorial mt-4 max-w-4xl px-1 text-[clamp(22px,5.5vw,36px)] leading-[1.34] font-semibold text-[#FFFDF9] sm:mt-5 sm:leading-[1.36]"
           >
             {subtextSegments.map((segment, idx) => (
               <span
@@ -701,7 +701,7 @@ export function IntroShowcase({
                 {descriptionWordEntries.structured.map((words, pIdx) => (
                   <p
                     key={pIdx}
-                    className="text-[12.5px] leading-[1.62] font-normal tracking-[0.005em] text-[#FFFDF9] sm:text-[14.5px] sm:leading-[1.72]"
+                    className="text-[0.78125rem] leading-[1.62] font-normal tracking-[0.005em] text-[#FFFDF9] sm:text-[0.90625rem] sm:leading-[1.72]"
                   >
                     {words.map(({ word, globalIndex }) => (
                       <span

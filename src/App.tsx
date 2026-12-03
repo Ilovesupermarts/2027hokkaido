@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { DaySelectorBar, type MobileViewMode } from './components/DaySelectorBar'
 import { Header } from './components/Header'
 import { InkWashBackground } from './components/InkWashBackground'
@@ -10,11 +17,16 @@ import { TimelinePanel } from './components/TimelinePanel'
 import { INTRO_PHOTOS } from './data/introContent'
 import { deriveShortDateRange, useItineraryBundle } from './data/store'
 import {
+  applyReaderFontSizeToDocument,
+  loadReaderFontSize,
+  saveReaderFontSize,
+  type ReaderFontSize,
+} from './theme/fontSize'
+import {
   applySeasonalThemeToDocument,
   detectSeasonFromBundle,
   getSeasonalDayColor,
   SEASONAL_PALETTES,
-  type SeasonMode,
 } from './theme/haishokuTheme'
 import { createInkScrollBridge } from './theme/inkScrollBridge'
 import type { ItineraryStop } from './types/itinerary'
@@ -28,14 +40,25 @@ export function App() {
 
   // Sanzo Wada seasonal color theme auto-matched to travel dates
   const detectedSeason = useMemo(() => detectSeasonFromBundle(bundle), [bundle])
-  const [seasonMode, setSeasonMode] = useState<SeasonMode>('auto')
-  const activeSeasonId =
-    seasonMode === 'auto' ? detectedSeason.season : seasonMode
-  const activePalette = SEASONAL_PALETTES[activeSeasonId]
+  const activePalette = SEASONAL_PALETTES[detectedSeason.season]
 
   useEffect(() => {
     applySeasonalThemeToDocument(activePalette)
   }, [activePalette])
+
+  // Reader font size preference for easy reading
+  const [fontSize, setFontSize] = useState<ReaderFontSize>(() =>
+    loadReaderFontSize(),
+  )
+
+  useLayoutEffect(() => {
+    applyReaderFontSizeToDocument(fontSize)
+    saveReaderFontSize(fontSize)
+    const rafId = window.requestAnimationFrame(() => {
+      window.dispatchEvent(new Event('resize'))
+    })
+    return () => window.cancelAnimationFrame(rafId)
+  }, [fontSize])
 
   const [scrollBridge] = useState(() => createInkScrollBridge())
 
@@ -172,10 +195,6 @@ export function App() {
     }
   }, [hasIntroPhotos])
 
-  const handleBackToIntro = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }, [])
-
   const effectiveSelectedDayId = useMemo(() => {
     if (selectedDayId === 'overview') return 'overview'
     if (selectedDayId === 'all') return 'all'
@@ -303,10 +322,8 @@ export function App() {
           tripMetadata={bundle.tripMetadata}
           shortDateRange={shortDateRange}
           activePalette={activePalette}
-          detectedSeason={detectedSeason}
-          seasonMode={seasonMode}
-          onSeasonModeChange={setSeasonMode}
-          onBackToIntro={hasIntroPhotos ? handleBackToIntro : undefined}
+          fontSize={fontSize}
+          onFontSizeChange={setFontSize}
         />
 
         <DaySelectorBar

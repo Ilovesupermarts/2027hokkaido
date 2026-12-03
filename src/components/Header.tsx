@@ -1,30 +1,23 @@
-import { Image as ImageIcon, Mountain } from 'lucide-react'
-import type {
-  DetectedSeasonInfo,
-  SeasonalPalette,
-  SeasonMode,
-} from '../theme/haishokuTheme'
+import { Mountain } from 'lucide-react'
+import type { ReaderFontSize } from '../theme/fontSize'
+import type { SeasonalPalette } from '../theme/haishokuTheme'
 import type { TripMetadata } from '../types/itinerary'
-import { PalettePopover } from './PalettePopover'
+import { FontSizePopover } from './FontSizePopover'
 
 interface HeaderProps {
   tripMetadata: TripMetadata
   shortDateRange: string
   activePalette: SeasonalPalette
-  detectedSeason: DetectedSeasonInfo
-  seasonMode: SeasonMode
-  onSeasonModeChange: (mode: SeasonMode) => void
-  onBackToIntro?: () => void
+  fontSize: ReaderFontSize
+  onFontSizeChange: (size: ReaderFontSize) => void
 }
 
 export function Header({
   tripMetadata,
   shortDateRange,
   activePalette,
-  detectedSeason,
-  seasonMode,
-  onSeasonModeChange,
-  onBackToIntro,
+  fontSize,
+  onFontSizeChange,
 }: HeaderProps) {
   const { tokens } = activePalette
 
@@ -62,12 +55,12 @@ export function Header({
           </div>
 
           <div className="flex min-w-0 items-center gap-2">
-            <h2 className="font-editorial truncate text-[16px] font-bold tracking-tight text-[var(--wada-ink)] lg:text-xl">
+            <h2 className="font-editorial truncate text-base font-bold tracking-tight text-[var(--wada-ink)] lg:text-xl">
               {tripMetadata.title}
             </h2>
             {shortDateRange && (
               <span
-                className="hidden shrink-0 rounded-full border px-2 py-0.5 font-mono-code text-[10px] font-semibold min-[420px]:inline-flex lg:px-2.5 lg:text-[11px]"
+                className="hidden shrink-0 rounded-full border px-2 py-0.5 font-mono-code text-[0.625rem] font-semibold min-[420px]:inline-flex lg:px-2.5 lg:text-[0.6875rem]"
                 style={{
                   backgroundColor: tokens.primarySoft,
                   borderColor: `${tokens.primary}38`,
@@ -80,25 +73,12 @@ export function Header({
           </div>
         </div>
 
-        {/* Right Controls: Back to Intro & Seasonal Palette Picker */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          {onBackToIntro && (
-            <button
-              id="header-back-to-intro-btn"
-              type="button"
-              onClick={onBackToIntro}
-              title="Scroll back to photo intro"
-              className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--wada-border)] bg-[var(--wada-surface)] px-2.5 text-xs font-semibold text-[var(--wada-ink)] transition-colors hover:border-[var(--wada-border-strong)] hover:bg-white lg:h-9 lg:px-3"
-            >
-              <ImageIcon className="h-3.5 w-3.5 text-[var(--wada-secondary-deep)]" />
-              <span className="hidden sm:inline">Intro</span>
-            </button>
-          )}
-          <PalettePopover
+        {/* Right Control: Font Size Adjuster for Easy Reading */}
+        <div className="flex items-center">
+          <FontSizePopover
+            fontSize={fontSize}
+            onFontSizeChange={onFontSizeChange}
             activePalette={activePalette}
-            detectedSeason={detectedSeason}
-            seasonMode={seasonMode}
-            onSeasonModeChange={onSeasonModeChange}
           />
         </div>
       </div>
