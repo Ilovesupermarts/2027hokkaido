@@ -5,6 +5,7 @@ import { InkWashBackground } from './components/InkWashBackground'
 import { IntroShowcase } from './components/IntroShowcase'
 import { ItineraryMap } from './components/ItineraryMap'
 import { MobileBottomNav } from './components/MobileBottomNav'
+import { OverviewPanel } from './components/OverviewPanel'
 import { TimelinePanel } from './components/TimelinePanel'
 import { INTRO_PHOTOS } from './data/introContent'
 import { deriveShortDateRange, useItineraryBundle } from './data/store'
@@ -38,15 +39,13 @@ export function App() {
 
   const [scrollBridge] = useState(() => createInkScrollBridge())
 
-  const [selectedDayId, setSelectedDayId] = useState<string>(
-    () => itineraryDays[0]?.id ?? 'all',
-  )
+  const [selectedDayId, setSelectedDayId] = useState<string>('overview')
   const [selectedStopId, setSelectedStopId] = useState<string | null>(null)
   const [hoveredStopId, setHoveredStopId] = useState<string | null>(null)
   const [selectionSource, setSelectionSource] = useState<'timeline' | 'map'>(
     'timeline',
   )
-  const [mobileView, setMobileView] = useState<MobileViewMode>('split')
+  const [mobileView, setMobileView] = useState<MobileViewMode>('timeline')
   const [fitTrigger, setFitTrigger] = useState(0)
   const [locateTrigger, setLocateTrigger] = useState(0)
   const [isIntroCovering, setIsIntroCovering] = useState(hasIntroPhotos)
@@ -90,10 +89,14 @@ export function App() {
   }, [])
 
   const effectiveSelectedDayId = useMemo(() => {
+    if (selectedDayId === 'overview') return 'overview'
     if (selectedDayId === 'all') return 'all'
     if (itineraryDays.some((d) => d.id === selectedDayId)) return selectedDayId
-    return itineraryDays[0]?.id ?? 'all'
+    return 'overview'
   }, [selectedDayId, itineraryDays])
+
+  const isFullTripScope =
+    effectiveSelectedDayId === 'overview' || effectiveSelectedDayId === 'all'
 
   const dayColorMap = useMemo(() => {
     const map: Record<string, string> = {}
@@ -104,28 +107,27 @@ export function App() {
   }, [itineraryDays, activePalette])
 
   const activeDayBiasIndex = useMemo(() => {
-    if (effectiveSelectedDayId === 'all') return 0
+    if (isFullTripScope) return 0
     const idx = itineraryDays.findIndex((d) => d.id === effectiveSelectedDayId)
     return idx >= 0 ? idx + 1 : 0
-  }, [effectiveSelectedDayId, itineraryDays])
+  }, [isFullTripScope, effectiveSelectedDayId, itineraryDays])
 
   const visibleDays = useMemo(() => {
-    const scopedDays =
-      effectiveSelectedDayId === 'all'
-        ? itineraryDays
-        : itineraryDays.filter((d) => d.id === effectiveSelectedDayId)
+    const scopedDays = isFullTripScope
+      ? itineraryDays
+      : itineraryDays.filter((d) => d.id === effectiveSelectedDayId)
 
     return scopedDays.map((day) => ({
       day,
       stops: day.stops,
     }))
-  }, [itineraryDays, effectiveSelectedDayId])
+  }, [itineraryDays, isFullTripScope, effectiveSelectedDayId])
 
   const { pinNumberMap, pinColorMap } = useMemo(() => {
     const numbers: Record<string, number> = {}
     const colors: Record<string, string> = {}
 
-    if (effectiveSelectedDayId === 'all') {
+    if (isFullTripScope) {
       let running = 1
       for (const day of itineraryDays) {
         const dayColor = dayColorMap[day.id] ?? day.accentColor
@@ -144,12 +146,15 @@ export function App() {
       }
     }
     return { pinNumberMap: numbers, pinColorMap: colors }
-  }, [itineraryDays, effectiveSelectedDayId, dayColorMap])
+  }, [itineraryDays, isFullTripScope, dayColorMap])
 
   const handleSelectDay = useCallback(
     (dayId: string) => {
       setSelectedDayId(dayId)
       setSelectedStopId(null)
+      if (dayId === 'overview') {
+        setMobileView((prev) => (prev === 'map' ? 'timeline' : prev))
+      }
       setFitTrigger((n) => n + 1)
       scrollBridge.nudgeSwirl(0.75)
     },
@@ -257,22 +262,31 @@ export function App() {
               showMobileTimeline ? 'flex flex-1' : 'hidden'
             }`}
           >
-            <TimelinePanel
-              visibleDays={visibleDays}
-              selectedDayId={effectiveSelectedDayId}
-              selectedStopId={selectedStopId}
-              hoveredStopId={hoveredStopId}
-              selectionSource={selectionSource}
-              pinNumberMap={pinNumberMap}
-              pinColorMap={pinColorMap}
-              dayColorMap={dayColorMap}
-              activePalette={activePalette}
-              scrollBridge={scrollBridge}
-              onSelectStop={handleSelectStopFromTimeline}
-              onLocateStopOnMap={handleLocateStopOnMap}
-              onHoverStop={setHoveredStopId}
-              onFocusDayOnMap={handleSelectDay}
-            />
+            {effectiveSelectedDayId === 'overview' ? (
+              <OverviewPanel
+                bundle={bundle}
+                activePalette={activePalette}
+                scrollBridge={scrollBridge}
+                onSelectDay={handleSelectDay}
+              />
+            ) : (
+              <TimelinePanel
+                visibleDays={visibleDays}
+                selectedDayId={effectiveSelectedDayId}
+                selectedStopId={selectedStopId}
+                hoveredStopId={hoveredStopId}
+                selectionSource={selectionSource}
+                pinNumberMap={pinNumberMap}
+                pinColorMap={pinColorMap}
+                dayColorMap={dayColorMap}
+                activePalette={activePalette}
+                scrollBridge={scrollBridge}
+                onSelectStop={handleSelectStopFromTimeline}
+                onLocateStopOnMap={handleLocateStopOnMap}
+                onHoverStop={setHoveredStopId}
+                onFocusDayOnMap={handleSelectDay}
+              />
+            )}
           </aside>
         </div>
 

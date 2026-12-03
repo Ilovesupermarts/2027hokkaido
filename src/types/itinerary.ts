@@ -150,6 +150,8 @@ export interface TripMetadata {
 export interface ItineraryBundle {
   version: number;
   updatedAt: string;
+  overviewTitle?: string;
+  overviewContent?: string;
   tripMetadata: TripMetadata;
   days: ItineraryDay[];
   flights: FlightInfo[];

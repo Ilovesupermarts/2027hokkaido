@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  BookOpen,
   CheckCircle2,
   CloudUpload,
   ExternalLink,
@@ -26,10 +27,12 @@ import {
   type GithubPublishConfig,
   type GithubPublishResult,
 } from '../utils/githubPublish'
+import { countRichTextWords } from '../utils/sanitizeHtml'
 import { DaysStopsSection } from './sections/DaysStopsSection'
+import { OverviewSection } from './sections/OverviewSection'
 import { PublishSettingsSection } from './sections/PublishSettingsSection'
 
-type AdminSection = 'days' | 'publish'
+type AdminSection = 'overview' | 'days' | 'publish'
 
 interface StatusBanner {
   tone: 'success' | 'info' | 'error'
@@ -48,7 +51,7 @@ export function AdminApp() {
   const [savedSnapshot, setSavedSnapshot] = useState<string>(() =>
     JSON.stringify(initialLoaded.bundle),
   )
-  const [activeSection, setActiveSection] = useState<AdminSection>('days')
+  const [activeSection, setActiveSection] = useState<AdminSection>('overview')
   const [githubConfig, setGithubConfig] = useState<GithubPublishConfig>(() =>
     loadGithubConfig(),
   )
@@ -64,6 +67,10 @@ export function AdminApp() {
   const totalStops = useMemo(
     () => draft.days.reduce((sum, d) => sum + d.stops.length, 0),
     [draft.days],
+  )
+  const overviewWordCount = useMemo(
+    () => countRichTextWords(draft.overviewContent),
+    [draft.overviewContent],
   )
 
   useEffect(() => {
@@ -166,6 +173,12 @@ export function AdminApp() {
     icon: typeof MapPinned
   }[] = [
     {
+      id: 'overview',
+      label: 'Overview',
+      badge: overviewWordCount > 0 ? `${overviewWordCount}w` : 'Empty',
+      icon: BookOpen,
+    },
+    {
       id: 'days',
       label: 'Days & Stops',
       badge: `${draft.days.length}d · ${totalStops}`,
@@ -209,7 +222,7 @@ export function AdminApp() {
                 )}
               </div>
               <p className="hidden text-xs text-[#64748B] sm:block">
-                Edit days, stops & transit — then click Update Main Site.
+                Edit overview, days, stops &amp; transit — then click Update Main Site.
               </p>
             </div>
           </div>
@@ -413,6 +426,10 @@ export function AdminApp() {
                 <X className="h-4 w-4" />
               </button>
             </div>
+          )}
+
+          {activeSection === 'overview' && (
+            <OverviewSection bundle={draft} onChange={handleDraftChange} />
           )}
 
           {activeSection === 'days' && (

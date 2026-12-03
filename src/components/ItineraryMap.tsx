@@ -327,7 +327,7 @@ export function ItineraryMap({
     }
 
     const legs: LegSpec[] = []
-    const isOverview = selectedDayId === 'all'
+    const isOverview = (selectedDayId === 'all' || selectedDayId === 'overview')
     const nonEmptyDays = visibleDays.filter((entry) => entry.stops.length > 0)
 
     nonEmptyDays.forEach(({ day, stops }, dayIdx) => {
@@ -532,7 +532,7 @@ export function ItineraryMap({
     markerLayer.clearLayers()
     markersByIdRef.current = {}
 
-    const isOverview = selectedDayId === 'all'
+    const isOverview = (selectedDayId === 'all' || selectedDayId === 'overview')
     visibleDays.forEach(({ day, stops }) => {
       const dayColor = dayColorMap[day.id] ?? day.accentColor
       stops.forEach((stop, idx) => {
@@ -656,7 +656,7 @@ export function ItineraryMap({
 
     pendingFitRef.current = false
     const targetLatLng: [number, number] = [entry.stop.lat, entry.stop.lng]
-    const minZoom = selectedDayId === 'all' ? 12 : 14
+    const minZoom = (selectedDayId === 'all' || selectedDayId === 'overview') ? 12 : 14
 
     const applyInstantFocus = () => {
       if (el.clientWidth <= 0 || el.clientHeight <= 0) return
@@ -737,7 +737,7 @@ export function ItineraryMap({
   const hasStops = flatVisibleStops.length > 0
   const { tokens } = activePalette
   const activeDayColor =
-    selectedDayId === 'all'
+    (selectedDayId === 'all' || selectedDayId === 'overview')
       ? tokens.ink
       : (dayColorMap[selectedDayId] ?? tokens.ink)
 
@@ -767,7 +767,7 @@ export function ItineraryMap({
             className="truncate font-display text-[11px] font-bold sm:text-xs"
             style={{ color: tokens.ink }}
           >
-            {selectedDayId === 'all'
+            {(selectedDayId === 'all' || selectedDayId === 'overview')
               ? 'Full Trip'
               : visibleDays[0]?.day
                 ? `Day ${visibleDays[0].day.dayNumber} · ${visibleDays[0].day.region}`
