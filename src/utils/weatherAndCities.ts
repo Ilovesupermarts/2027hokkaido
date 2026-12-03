@@ -58,6 +58,10 @@ export const CURATED_CITIES: CitySuggestion[] = [
   { id: 'c-kitami', name: 'Kitami', jpName: '北見市', admin: 'Hokkaido', country: 'Japan', lat: 43.8079, lng: 143.8942, population: 115000, source: 'curated' },
   { id: 'c-tomakomai', name: 'Tomakomai', jpName: '苫小牧市', admin: 'Hokkaido', country: 'Japan', lat: 42.6343, lng: 141.6054, population: 170000, source: 'curated' },
   { id: 'c-muroran', name: 'Muroran', jpName: '室蘭市', admin: 'Hokkaido', country: 'Japan', lat: 42.3152, lng: 140.9738, population: 82000, source: 'curated' },
+  { id: 'c-date', name: 'Date', jpName: '伊達市', admin: 'Hokkaido', country: 'Japan', lat: 42.4733, lng: 140.8644, population: 32000, source: 'curated' },
+  { id: 'c-toyoura', name: 'Toyoura', jpName: '豊浦町', admin: 'Hokkaido', country: 'Japan', lat: 42.5835, lng: 140.7119, population: 3800, source: 'curated' },
+  { id: 'c-oshamambe', name: 'Oshamambe', jpName: '長万部町', admin: 'Hokkaido', country: 'Japan', lat: 42.5127, lng: 140.3742, population: 5000, source: 'curated' },
+  { id: 'c-yakumo', name: 'Yakumo', jpName: '八雲町', admin: 'Hokkaido', country: 'Japan', lat: 42.2535, lng: 140.2704, population: 15000, source: 'curated' },
 
   // Major Japan Cities
   { id: 'c-tokyo', name: 'Tokyo', jpName: '東京都', admin: 'Tokyo', country: 'Japan', lat: 35.6762, lng: 139.6503, population: 13960000, source: 'curated' },
