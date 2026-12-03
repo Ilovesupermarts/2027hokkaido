@@ -1,8 +1,13 @@
-import type { ItineraryBundle, ItineraryDay, StopCategory } from '../types/itinerary'
+import type {
+  ItineraryBundle,
+  ItineraryDay,
+  StopCategory,
+  ThemeSeasonMode,
+} from '../types/itinerary'
 import { parseDisplayDateToIso, parseIsoParts } from '../utils/dates'
 
 export type SeasonId = 'winter' | 'spring' | 'summer' | 'autumn'
-export type SeasonMode = 'auto' | SeasonId
+export type SeasonMode = ThemeSeasonMode
 
 export interface WadaSwatch {
   name: string
@@ -638,6 +643,45 @@ export function detectSeasonFromBundle(bundle: ItineraryBundle): DetectedSeasonI
     season: 'winter',
     month: 2,
     dateSummary: bundle.tripMetadata.dateRange,
+  }
+}
+
+export function normalizeSeasonMode(value: unknown): SeasonMode {
+  if (
+    value === 'auto' ||
+    value === 'winter' ||
+    value === 'spring' ||
+    value === 'summer' ||
+    value === 'autumn'
+  ) {
+    return value
+  }
+  return 'auto'
+}
+
+export interface ResolvedPaletteInfo {
+  seasonMode: SeasonMode
+  detectedSeason: DetectedSeasonInfo
+  activeSeasonId: SeasonId
+  activePalette: SeasonalPalette
+}
+
+/**
+ * Resolves the active Sanzo Wada palette from the admin-configured themeSeasonMode
+ * (defaulting to 'auto', which matches the itinerary's travel dates).
+ */
+export function resolveActivePalette(
+  bundle: ItineraryBundle,
+): ResolvedPaletteInfo {
+  const detectedSeason = detectSeasonFromBundle(bundle)
+  const seasonMode = normalizeSeasonMode(bundle.themeSeasonMode)
+  const activeSeasonId: SeasonId =
+    seasonMode === 'auto' ? detectedSeason.season : seasonMode
+  return {
+    seasonMode,
+    detectedSeason,
+    activeSeasonId,
+    activePalette: SEASONAL_PALETTES[activeSeasonId],
   }
 }
 

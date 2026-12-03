@@ -24,9 +24,8 @@ import {
 } from './theme/fontSize'
 import {
   applySeasonalThemeToDocument,
-  detectSeasonFromBundle,
   getSeasonalDayColor,
-  SEASONAL_PALETTES,
+  resolveActivePalette,
 } from './theme/haishokuTheme'
 import { createInkScrollBridge } from './theme/inkScrollBridge'
 import type { ItineraryStop } from './types/itinerary'
@@ -38,9 +37,11 @@ export function App() {
   const itinerarySectionRef = useRef<HTMLElement>(null)
   const hasIntroPhotos = INTRO_PHOTOS.length > 0
 
-  // Sanzo Wada seasonal color theme auto-matched to travel dates
-  const detectedSeason = useMemo(() => detectSeasonFromBundle(bundle), [bundle])
-  const activePalette = SEASONAL_PALETTES[detectedSeason.season]
+  // Sanzo Wada seasonal color theme configured in Admin Studio (or auto-matched to travel dates)
+  const { activePalette } = useMemo(
+    () => resolveActivePalette(bundle),
+    [bundle],
+  )
 
   useEffect(() => {
     applySeasonalThemeToDocument(activePalette)
