@@ -12,10 +12,18 @@ import { TRANSIT_MODE_LABEL } from '../data/categories'
 import type { PrecomputedRoadLeg } from '../data/routes'
 import type { SeasonalPalette } from '../theme/haishokuTheme'
 import type {
+  AccommodationInfo,
   ItineraryDay,
   ItineraryStop,
   TransitMode,
 } from '../types/itinerary'
+import {
+  accommodationToVirtualStop,
+  getAccommodationCoords,
+  getAccommodationLocationLabel,
+  normalizeSimpleTransitMode,
+  resolveDayAccommodations,
+} from '../utils/accommodations'
 import { subscribeGoogleMapsKeyChange } from '../utils/googleMaps'
 import {
   buildGoogleMapsPlaceUrl,
@@ -23,6 +31,7 @@ import {
   fetchRoadRoute,
   getCachedRoadRoute,
   getStopLocationLabel,
+  haversineKm,
 } from '../utils/routing'
 import { isRichTextEmpty, sanitizeRichTextHtml } from '../utils/sanitizeHtml'
 
@@ -54,6 +63,8 @@ const TILE_STYLES: Record<
 
 interface ItineraryMapProps {
   visibleDays: { day: ItineraryDay; stops: ItineraryStop[] }[]
+  allDays: ItineraryDay[]
+  accommodations: AccommodationInfo[]
   selectedDayId: string
   selectedStopId: string | null
   hoveredStopId: string | null
@@ -124,8 +135,48 @@ function buildPopupHtml(
   `
 }
 
+function buildAccommodationPopupHtml(
+  acc: AccommodationInfo,
+  accStop: ItineraryStop,
+  roleLabel: string,
+  pinColor: string,
+  palette: SeasonalPalette,
+): string {
+  const t = palette.tokens
+  const mapsUrl = buildGoogleMapsPlaceUrl(accStop)
+  const loc = getAccommodationLocationLabel(acc)
+
+  return `
+    <div style="padding: 12px 14px; font-family: Inter, sans-serif; border-top: 3px solid ${pinColor};">
+      <div style="font-size:0.65rem; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:${pinColor}; margin-bottom:4px;">
+        ${escapeHtml(roleLabel)}
+      </div>
+      <div style="font-weight:700; font-size:0.875rem; color:${t.ink}; line-height:1.3;">
+        ${escapeHtml(acc.name)}
+      </div>
+      ${
+        acc.dates
+          ? `<div style="font-size:0.6875rem; font-weight:600; color:${t.inkSoft}; margin-top:3px;">${escapeHtml(acc.dates)}${acc.nights ? ` · ${escapeHtml(acc.nights)}` : ''}</div>`
+          : ''
+      }
+      ${
+        loc
+          ? `<div style="font-size:0.6875rem; color:${t.inkMuted}; margin-top:2px;">${escapeHtml(loc)}</div>`
+          : ''
+      }
+      <div style="display:flex; align-items:center; justify-content:flex-end; border-top:1px solid ${t.border}; padding-top:8px; margin-top:8px;">
+        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="font-size:0.6875rem; font-weight:700; color:${t.secondaryDeep}; text-decoration:none;">
+          Open Google Maps ↗
+        </a>
+      </div>
+    </div>
+  `
+}
+
 export function ItineraryMap({
   visibleDays,
+  allDays,
+  accommodations,
   selectedDayId,
   selectedStopId,
   hoveredStopId,
@@ -278,6 +329,24 @@ export function ItineraryMap({
         )
         .map(({ stop }) => [stop.lat, stop.lng] as [number, number])
 
+      const isOverview =
+        selectedDayId === 'all' || selectedDayId === 'overview'
+      if (!isOverview) {
+        for (const { day } of visibleDays) {
+          const dayAcc = resolveDayAccommodations(day, accommodations, allDays)
+          for (const acc of [
+            dayAcc.startAccommodation,
+            dayAcc.endAccommodation,
+          ]) {
+            if (!acc) continue
+            const coords = getAccommodationCoords(acc, allDays)
+            if (coords) {
+              pts.push([coords.lat, coords.lng])
+            }
+          }
+        }
+      }
+
       if (pts.length === 0) return
 
       if (el.clientWidth <= 0 || el.clientHeight <= 0) {
@@ -308,7 +377,7 @@ export function ItineraryMap({
         animate: canAnimate,
       })
     },
-    [flatVisibleStops],
+    [flatVisibleStops, visibleDays, accommodations, allDays, selectedDayId],
   )
 
   // Draw transit-mode route polylines between consecutive stops
@@ -336,6 +405,42 @@ export function ItineraryMap({
 
     nonEmptyDays.forEach(({ day, stops }, dayIdx) => {
       const dayColor = dayColorMap[day.id] ?? day.accentColor
+
+      // In single-day view, connect start accommodation -> first stop and last stop -> end accommodation
+      if (!isOverview && stops.length > 0) {
+        const dayAcc = resolveDayAccommodations(day, accommodations, allDays)
+        if (
+          dayAcc.startAccommodation &&
+          getAccommodationCoords(dayAcc.startAccommodation, allDays)
+        ) {
+          const startAccStop = accommodationToVirtualStop(
+            dayAcc.startAccommodation,
+            day.id,
+            allDays,
+          )
+          if (
+            haversineKm(
+              startAccStop.lat,
+              startAccStop.lng,
+              stops[0].lat,
+              stops[0].lng,
+            ) >= 0.05
+          ) {
+            legs.push({
+              from: startAccStop,
+              to: stops[0],
+              mode:
+                day.startAccommodationTransit?.mode ??
+                normalizeSimpleTransitMode(
+                  dayAcc.startAccommodation.defaultTransitMode,
+                ),
+              color: dayColor,
+              dayLabel: `Day ${day.dayNumber} · Start`,
+            })
+          }
+        }
+      }
+
       for (let i = 0; i < stops.length - 1; i++) {
         legs.push({
           from: stops[i],
@@ -344,6 +449,41 @@ export function ItineraryMap({
           color: dayColor,
           dayLabel: `Day ${day.dayNumber}`,
         })
+      }
+
+      if (!isOverview && stops.length > 0) {
+        const dayAcc = resolveDayAccommodations(day, accommodations, allDays)
+        const lastStop = stops[stops.length - 1]
+        if (
+          dayAcc.endAccommodation &&
+          getAccommodationCoords(dayAcc.endAccommodation, allDays)
+        ) {
+          const endAccStop = accommodationToVirtualStop(
+            dayAcc.endAccommodation,
+            day.id,
+            allDays,
+          )
+          if (
+            haversineKm(
+              lastStop.lat,
+              lastStop.lng,
+              endAccStop.lat,
+              endAccStop.lng,
+            ) >= 0.05
+          ) {
+            legs.push({
+              from: lastStop,
+              to: endAccStop,
+              mode:
+                day.endAccommodationTransit?.mode ??
+                normalizeSimpleTransitMode(
+                  dayAcc.endAccommodation.defaultTransitMode,
+                ),
+              color: dayColor,
+              dayLabel: `Day ${day.dayNumber} · End`,
+            })
+          }
+        }
       }
 
       if (isOverview && dayIdx < nonEmptyDays.length - 1) {
@@ -525,9 +665,17 @@ export function ItineraryMap({
     return () => {
       cancelled = true
     }
-  }, [visibleDays, selectedDayId, showRoutes, dayColorMap, gmapsKeyRev])
+  }, [
+    visibleDays,
+    allDays,
+    accommodations,
+    selectedDayId,
+    showRoutes,
+    dayColorMap,
+    gmapsKeyRev,
+  ])
 
-  // Draw numbered markers
+  // Draw numbered markers & day accommodation markers
   useEffect(() => {
     const map = mapRef.current
     const markerLayer = markerLayerRef.current
@@ -594,9 +742,98 @@ export function ItineraryMap({
         marker.addTo(markerLayer)
         markersByIdRef.current[stop.id] = marker
       })
+
+      // Render distinct accommodation pins in single-day view
+      if (!isOverview) {
+        const dayAcc = resolveDayAccommodations(day, accommodations, allDays)
+        const accEntries: {
+          acc: AccommodationInfo
+          roleLabel: string
+          color: string
+        }[] = []
+        if (dayAcc.startAccommodation) {
+          const sameAsEnd =
+            dayAcc.endAccommodation?.id === dayAcc.startAccommodation.id
+          accEntries.push({
+            acc: dayAcc.startAccommodation,
+            roleLabel: sameAsEnd
+              ? `Day ${day.dayNumber} Accommodation`
+              : dayAcc.isStartCheckout
+                ? `Day ${day.dayNumber} · Check-out Stay`
+                : `Day ${day.dayNumber} · Start Stay`,
+            color: dayColor,
+          })
+        }
+        if (
+          dayAcc.endAccommodation &&
+          dayAcc.endAccommodation.id !== dayAcc.startAccommodation?.id
+        ) {
+          accEntries.push({
+            acc: dayAcc.endAccommodation,
+            roleLabel: dayAcc.isEndCheckin
+              ? `Day ${day.dayNumber} · Check-in Stay`
+              : `Day ${day.dayNumber} · End Stay`,
+            color: activePalette.tokens.botanical,
+          })
+        }
+
+        for (const entry of accEntries) {
+          const coords = getAccommodationCoords(entry.acc, allDays)
+          if (!coords) continue
+          const overlapsStop = stops.some(
+            (s) => haversineKm(s.lat, s.lng, coords.lat, coords.lng) < 0.04,
+          )
+          if (overlapsStop) continue
+
+          const accStop = accommodationToVirtualStop(
+            entry.acc,
+            day.id,
+            allDays,
+          )
+          const bedSvg =
+            '<svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M12 4v6"/><path d="M2 18h20"/></svg>'
+          const icon = L.divIcon({
+            className: 'hokkaido-pin-wrapper',
+            html: `<div class="hokkaido-hotel-pin" style="background:${entry.color}; --pin-color:${entry.color};">${bedSvg}</div>`,
+            iconSize: [32, 38],
+            iconAnchor: [16, 38],
+            popupAnchor: [0, -36],
+          })
+
+          const marker = L.marker([coords.lat, coords.lng], {
+            icon,
+            zIndexOffset: 50,
+          })
+          marker.bindTooltip(
+            `<strong>Stay: ${escapeHtml(entry.acc.name)}</strong>`,
+            {
+              direction: 'top',
+              offset: [0, -34],
+              opacity: 0.96,
+            },
+          )
+          marker.bindPopup(
+            buildAccommodationPopupHtml(
+              entry.acc,
+              accStop,
+              entry.roleLabel,
+              entry.color,
+              activePalette,
+            ),
+            {
+              closeButton: true,
+              autoPanPaddingTopLeft: L.point(24, 68),
+              autoPanPaddingBottomRight: L.point(24, 90),
+            },
+          )
+          marker.addTo(markerLayer)
+        }
+      }
     })
   }, [
     visibleDays,
+    allDays,
+    accommodations,
     selectedDayId,
     pinNumberMap,
     pinColorMap,

@@ -584,7 +584,7 @@ export function buildGoogleMapsDirectionsUrl(
   return url
 }
 
-function haversineKm(
+export function haversineKm(
   lat1: number,
   lng1: number,
   lat2: number,
@@ -770,6 +770,18 @@ export async function calculateTransitDuration(
   to: ItineraryStop,
   mode: SimpleTransitMode,
 ): Promise<CalculatedTransit> {
+  const initialStraightKm = haversineKm(from.lat, from.lng, to.lat, to.lng)
+  if (initialStraightKm < 0.05) {
+    const modeWord =
+      mode === 'train' ? 'Train' : mode === 'drive' ? 'Car' : 'Walk'
+    return {
+      mode,
+      duration: '1 min',
+      distanceKm: 0,
+      label: `${modeWord} · 0 m`,
+    }
+  }
+
   if (hasGoogleMapsApiKey()) {
     const gRoute = await googleComputeRoute(
       { lat: from.lat, lng: from.lng },

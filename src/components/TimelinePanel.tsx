@@ -1,4 +1,5 @@
 import {
+  BedDouble,
   Bus,
   CableCar,
   Car,
@@ -10,16 +11,26 @@ import {
   SearchX,
   TrainFront,
 } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { TRANSIT_MODE_LABEL } from '../data/categories'
 import { getStopPurpose } from '../data/purposes'
 import type { SeasonalPalette } from '../theme/haishokuTheme'
 import type { InkScrollBridge } from '../theme/inkScrollBridge'
 import type {
+  AccommodationInfo,
   ItineraryDay,
   ItineraryStop,
+  TransitLeg,
   TransitMode,
 } from '../types/itinerary'
+import {
+  accommodationToVirtualStop,
+  calculateAccommodationTransitLeg,
+  getAccommodationCoords,
+  getAccommodationLocationLabel,
+  normalizeSimpleTransitMode,
+  resolveDayAccommodations,
+} from '../utils/accommodations'
 import { formatDayDisplayDate } from '../utils/dates'
 import {
   buildGoogleMapsDirectionsUrl,
@@ -30,6 +41,8 @@ import { isRichTextEmpty, sanitizeRichTextHtml } from '../utils/sanitizeHtml'
 
 interface TimelinePanelProps {
   visibleDays: { day: ItineraryDay; stops: ItineraryStop[] }[]
+  allDays: ItineraryDay[]
+  accommodations: AccommodationInfo[]
   selectedDayId: string
   selectedStopId: string | null
   hoveredStopId: string | null
@@ -64,6 +77,8 @@ function TransitIcon({ mode }: { mode: TransitMode }) {
 
 export function TimelinePanel({
   visibleDays,
+  allDays,
+  accommodations,
   selectedDayId,
   selectedStopId,
   hoveredStopId,
@@ -80,6 +95,10 @@ export function TimelinePanel({
   scrollLocked = false,
 }: TimelinePanelProps) {
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({})
+  const [fallbackTransits, setFallbackTransits] = useState<
+    Record<string, TransitLeg>
+  >({})
+  const requestedKeysRef = useRef<Set<string>>(new Set())
   const { tokens } = activePalette
 
   useEffect(() => {
@@ -89,6 +108,71 @@ export function TimelinePanel({
       el.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
   }, [selectedStopId, selectionSource])
+
+  // Compute fallback transit times for visible days if accommodation transit wasn't pre-saved yet
+  useEffect(() => {
+    let cancelled = false
+
+    for (const { day, stops } of visibleDays) {
+      if (stops.length === 0) continue
+      const dayAcc = resolveDayAccommodations(day, accommodations, allDays)
+
+      if (
+        dayAcc.startAccommodation &&
+        !day.startAccommodationTransit &&
+        getAccommodationCoords(dayAcc.startAccommodation, allDays)
+      ) {
+        const mode = normalizeSimpleTransitMode(
+          dayAcc.startAccommodation.defaultTransitMode,
+        )
+        const key = `start:${day.id}:${dayAcc.startAccommodation.id}:${stops[0].id}:${mode}`
+        if (!requestedKeysRef.current.has(key)) {
+          requestedKeysRef.current.add(key)
+          void calculateAccommodationTransitLeg(
+            dayAcc.startAccommodation,
+            stops[0],
+            'from-acc',
+            mode,
+            allDays,
+          ).then((leg) => {
+            if (!cancelled && leg) {
+              setFallbackTransits((prev) => ({ ...prev, [key]: leg }))
+            }
+          })
+        }
+      }
+
+      if (
+        dayAcc.endAccommodation &&
+        !day.endAccommodationTransit &&
+        getAccommodationCoords(dayAcc.endAccommodation, allDays)
+      ) {
+        const lastStop = stops[stops.length - 1]
+        const mode = normalizeSimpleTransitMode(
+          dayAcc.endAccommodation.defaultTransitMode,
+        )
+        const key = `end:${day.id}:${dayAcc.endAccommodation.id}:${lastStop.id}:${mode}`
+        if (!requestedKeysRef.current.has(key)) {
+          requestedKeysRef.current.add(key)
+          void calculateAccommodationTransitLeg(
+            dayAcc.endAccommodation,
+            lastStop,
+            'to-acc',
+            mode,
+            allDays,
+          ).then((leg) => {
+            if (!cancelled && leg) {
+              setFallbackTransits((prev) => ({ ...prev, [key]: leg }))
+            }
+          })
+        }
+      }
+    }
+
+    return () => {
+      cancelled = true
+    }
+  }, [visibleDays, accommodations, allDays])
 
   if (visibleDays.length === 0) {
     return (
@@ -129,6 +213,38 @@ export function TimelinePanel({
       <div className="space-y-6 pb-6 sm:space-y-8 sm:pb-8">
         {visibleDays.map(({ day, stops }) => {
           const dayColor = dayColorMap[day.id] ?? day.accentColor
+          const dayAcc = resolveDayAccommodations(day, accommodations, allDays)
+
+          const startAcc = dayAcc.startAccommodation
+          const startAccStop = startAcc
+            ? accommodationToVirtualStop(startAcc, day.id, allDays)
+            : null
+          const startDefaultMode = startAcc
+            ? normalizeSimpleTransitMode(startAcc.defaultTransitMode)
+            : 'train'
+          const startFallbackKey =
+            startAcc && stops[0]
+              ? `start:${day.id}:${startAcc.id}:${stops[0].id}:${startDefaultMode}`
+              : ''
+          const startTransitLeg =
+            day.startAccommodationTransit ??
+            (startFallbackKey ? fallbackTransits[startFallbackKey] : undefined)
+
+          const endAcc = dayAcc.endAccommodation
+          const endAccStop = endAcc
+            ? accommodationToVirtualStop(endAcc, day.id, allDays)
+            : null
+          const endDefaultMode = endAcc
+            ? normalizeSimpleTransitMode(endAcc.defaultTransitMode)
+            : 'train'
+          const lastStop = stops[stops.length - 1]
+          const endFallbackKey =
+            endAcc && lastStop
+              ? `end:${day.id}:${endAcc.id}:${lastStop.id}:${endDefaultMode}`
+              : ''
+          const endTransitLeg =
+            day.endAccommodationTransit ??
+            (endFallbackKey ? fallbackTransits[endFallbackKey] : undefined)
 
           return (
             <section
@@ -136,7 +252,7 @@ export function TimelinePanel({
               aria-labelledby={`day-heading-${day.id}`}
               className="space-y-2.5 sm:space-y-3"
             >
-              {/* Day Header Card: Date, Region/City, Day Title, Weather Hint */}
+              {/* Day Header Card: Date, Region/City, Day Title, Accommodation, Weather Hint */}
               <div
                 className="washi-card relative overflow-hidden rounded-2xl border p-3.5 sm:p-4"
                 style={{
@@ -190,6 +306,20 @@ export function TimelinePanel({
                     >
                       {day.title}
                     </h2>
+                    {dayAcc.headerAccommodation && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[var(--wada-ink-soft)]">
+                        <BedDouble
+                          className="h-3.5 w-3.5 shrink-0"
+                          style={{ color: dayColor }}
+                        />
+                        <span>{dayAcc.headerAccommodation.name}</span>
+                        {dayAcc.isCheckoutOnlyDay && (
+                          <span className="rounded-md bg-black/5 px-1.5 py-0.5 text-[0.625rem] font-semibold text-[var(--wada-ink-muted)]">
+                            Check-out
+                          </span>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {selectedDayId === 'all' && (
@@ -235,6 +365,134 @@ export function TimelinePanel({
                 </div>
               ) : (
                 <div className="relative space-y-0">
+                  {/* Start of Day: Accommodation + Transit to First Stop */}
+                  {startAcc && startAccStop && stops[0] && (
+                    <div>
+                      <div className="washi-card relative overflow-hidden rounded-2xl border p-3 sm:p-3.5">
+                        <span
+                          className="absolute inset-y-3 left-0 w-[3px] rounded-r-full"
+                          style={{
+                            backgroundColor: dayColor,
+                            opacity: 0.55,
+                          }}
+                          aria-hidden="true"
+                        />
+                        <div className="flex items-center justify-between gap-2 pl-1.5">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span
+                              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-white shadow-xs ring-2 ring-[#FFFDF9] sm:h-8 sm:w-8"
+                              style={{ backgroundColor: dayColor }}
+                              aria-label="Start accommodation"
+                            >
+                              <BedDouble className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-[0.625rem] font-bold tracking-wider text-[var(--wada-ink-muted)] uppercase">
+                                {dayAcc.isStartCheckout
+                                  ? 'Start · Check-out Accommodation'
+                                  : 'Start · Accommodation'}
+                              </div>
+                              <div className="truncate text-[0.875rem] font-bold text-[var(--wada-ink)]">
+                                {startAcc.name}
+                              </div>
+                              {getAccommodationLocationLabel(startAcc) && (
+                                <div className="mt-0.5 flex items-center gap-1 text-[0.6875rem] text-[var(--wada-ink-muted)]">
+                                  <MapPin className="h-2.5 w-2.5 shrink-0" />
+                                  <span className="truncate">
+                                    {getAccommodationLocationLabel(startAcc)}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <a
+                            href={buildGoogleMapsPlaceUrl(startAccStop)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[0.6875rem] font-semibold transition-colors hover:bg-black/5"
+                            style={{ color: tokens.secondaryDeep }}
+                          >
+                            <span>Maps</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        </div>
+                      </div>
+
+                      {/* Transit Connector: Start Accommodation -> First Stop */}
+                      <div className="relative flex items-center gap-3 py-2 pl-7">
+                        <div
+                          className="absolute top-0 bottom-0 left-[2.0625rem] w-0.5 border-l-2 border-dashed sm:left-[2.3125rem]"
+                          style={{
+                            borderColor: 'rgba(255, 253, 249, 0.88)',
+                            filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.22))',
+                          }}
+                          aria-hidden="true"
+                        />
+                        {startTransitLeg ? (
+                          <a
+                            href={buildGoogleMapsDirectionsUrl(
+                              startAccStop,
+                              stops[0],
+                              startTransitLeg.mode,
+                            )}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="washi-card relative z-10 ml-3 inline-flex flex-wrap items-center gap-2 rounded-xl border px-2.5 py-1 text-[0.6875rem] text-[var(--wada-ink-soft)] transition-transform hover:scale-[1.01]"
+                            title="Open directions from accommodation to first stop in Google Maps"
+                          >
+                            <span
+                              className="inline-flex items-center gap-1 font-bold"
+                              style={{ color: dayColor }}
+                            >
+                              <TransitIcon mode={startTransitLeg.mode} />
+                              {TRANSIT_MODE_LABEL[startTransitLeg.mode]}
+                            </span>
+                            <span className="font-mono-code text-[0.6875rem] font-semibold text-[var(--wada-ink)]">
+                              {startTransitLeg.duration}
+                            </span>
+                            {startTransitLeg.label &&
+                              !/^(Train|Car|Walk)\s*·/.test(
+                                startTransitLeg.label,
+                              ) && (
+                                <span className="text-[0.6875rem] text-[var(--wada-ink-soft)]">
+                                  · {startTransitLeg.label}
+                                </span>
+                              )}
+                            {typeof startTransitLeg.distanceKm === 'number' &&
+                              startTransitLeg.distanceKm > 0 && (
+                                <span className="text-[0.65625rem] text-[var(--wada-ink-muted)]">
+                                  · {startTransitLeg.distanceKm.toFixed(0)} km
+                                </span>
+                              )}
+                            <ExternalLink
+                              className="h-3 w-3 opacity-70"
+                              style={{ color: tokens.secondaryDeep }}
+                            />
+                          </a>
+                        ) : (
+                          <a
+                            href={buildGoogleMapsDirectionsUrl(
+                              startAccStop,
+                              stops[0],
+                              startDefaultMode,
+                            )}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="washi-card relative z-10 ml-3 inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[0.6875rem] font-semibold text-[var(--wada-ink-soft)]"
+                          >
+                            <TransitIcon mode={startDefaultMode} />
+                            <span>{TRANSIT_MODE_LABEL[startDefaultMode]}</span>
+                            <ExternalLink
+                              className="h-3 w-3 opacity-70"
+                              style={{ color: tokens.secondaryDeep }}
+                            />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
                   {stops.map((stop, idx) => {
                     const isSelected = selectedStopId === stop.id
                     const isHovered = hoveredStopId === stop.id
@@ -454,6 +712,134 @@ export function TimelinePanel({
                       </div>
                     )
                   })}
+
+                  {/* End of Day: Transit from Last Stop + Accommodation */}
+                  {endAcc && endAccStop && lastStop && (
+                    <div>
+                      {/* Transit Connector: Last Stop -> End Accommodation */}
+                      <div className="relative flex items-center gap-3 py-2 pl-7">
+                        <div
+                          className="absolute top-0 bottom-0 left-[2.0625rem] w-0.5 border-l-2 border-dashed sm:left-[2.3125rem]"
+                          style={{
+                            borderColor: 'rgba(255, 253, 249, 0.88)',
+                            filter: 'drop-shadow(0 1px 2px rgba(0,0,0,0.22))',
+                          }}
+                          aria-hidden="true"
+                        />
+                        {endTransitLeg ? (
+                          <a
+                            href={buildGoogleMapsDirectionsUrl(
+                              lastStop,
+                              endAccStop,
+                              endTransitLeg.mode,
+                            )}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="washi-card relative z-10 ml-3 inline-flex flex-wrap items-center gap-2 rounded-xl border px-2.5 py-1 text-[0.6875rem] text-[var(--wada-ink-soft)] transition-transform hover:scale-[1.01]"
+                            title="Open directions from last stop to accommodation in Google Maps"
+                          >
+                            <span
+                              className="inline-flex items-center gap-1 font-bold"
+                              style={{ color: dayColor }}
+                            >
+                              <TransitIcon mode={endTransitLeg.mode} />
+                              {TRANSIT_MODE_LABEL[endTransitLeg.mode]}
+                            </span>
+                            <span className="font-mono-code text-[0.6875rem] font-semibold text-[var(--wada-ink)]">
+                              {endTransitLeg.duration}
+                            </span>
+                            {endTransitLeg.label &&
+                              !/^(Train|Car|Walk)\s*·/.test(
+                                endTransitLeg.label,
+                              ) && (
+                                <span className="text-[0.6875rem] text-[var(--wada-ink-soft)]">
+                                  · {endTransitLeg.label}
+                                </span>
+                              )}
+                            {typeof endTransitLeg.distanceKm === 'number' &&
+                              endTransitLeg.distanceKm > 0 && (
+                                <span className="text-[0.65625rem] text-[var(--wada-ink-muted)]">
+                                  · {endTransitLeg.distanceKm.toFixed(0)} km
+                                </span>
+                              )}
+                            <ExternalLink
+                              className="h-3 w-3 opacity-70"
+                              style={{ color: tokens.secondaryDeep }}
+                            />
+                          </a>
+                        ) : (
+                          <a
+                            href={buildGoogleMapsDirectionsUrl(
+                              lastStop,
+                              endAccStop,
+                              endDefaultMode,
+                            )}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="washi-card relative z-10 ml-3 inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[0.6875rem] font-semibold text-[var(--wada-ink-soft)]"
+                          >
+                            <TransitIcon mode={endDefaultMode} />
+                            <span>{TRANSIT_MODE_LABEL[endDefaultMode]}</span>
+                            <ExternalLink
+                              className="h-3 w-3 opacity-70"
+                              style={{ color: tokens.secondaryDeep }}
+                            />
+                          </a>
+                        )}
+                      </div>
+
+                      <div className="washi-card relative overflow-hidden rounded-2xl border p-3 sm:p-3.5">
+                        <span
+                          className="absolute inset-y-3 left-0 w-[3px] rounded-r-full"
+                          style={{
+                            backgroundColor: tokens.botanical,
+                            opacity: 0.65,
+                          }}
+                          aria-hidden="true"
+                        />
+                        <div className="flex items-center justify-between gap-2 pl-1.5">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span
+                              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-white shadow-xs ring-2 ring-[#FFFDF9] sm:h-8 sm:w-8"
+                              style={{ backgroundColor: tokens.botanical }}
+                              aria-label="End accommodation"
+                            >
+                              <BedDouble className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-[0.625rem] font-bold tracking-wider text-[var(--wada-ink-muted)] uppercase">
+                                {dayAcc.isEndCheckin
+                                  ? 'End · Check-in Accommodation'
+                                  : 'End · Accommodation'}
+                              </div>
+                              <div className="truncate text-[0.875rem] font-bold text-[var(--wada-ink)]">
+                                {endAcc.name}
+                              </div>
+                              {getAccommodationLocationLabel(endAcc) && (
+                                <div className="mt-0.5 flex items-center gap-1 text-[0.6875rem] text-[var(--wada-ink-muted)]">
+                                  <MapPin className="h-2.5 w-2.5 shrink-0" />
+                                  <span className="truncate">
+                                    {getAccommodationLocationLabel(endAcc)}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          <a
+                            href={buildGoogleMapsPlaceUrl(endAccStop)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[0.6875rem] font-semibold transition-colors hover:bg-black/5"
+                            style={{ color: tokens.secondaryDeep }}
+                          >
+                            <span>Maps</span>
+                            <ExternalLink className="h-3 w-3" />
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </section>

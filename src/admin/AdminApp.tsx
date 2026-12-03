@@ -1,5 +1,6 @@
 import {
   AlertCircle,
+  BedDouble,
   BookOpen,
   CheckCircle2,
   CloudUpload,
@@ -30,12 +31,13 @@ import {
   type GithubPublishResult,
 } from '../utils/githubPublish'
 import { countRichTextWords } from '../utils/sanitizeHtml'
+import { AccommodationsSection } from './sections/AccommodationsSection'
 import { DaysStopsSection } from './sections/DaysStopsSection'
 import { OverviewSection } from './sections/OverviewSection'
 import { PublishSettingsSection } from './sections/PublishSettingsSection'
 import { ThemeSection } from './sections/ThemeSection'
 
-type AdminSection = 'overview' | 'days' | 'theme' | 'publish'
+type AdminSection = 'overview' | 'accommodations' | 'days' | 'theme' | 'publish'
 
 interface StatusBanner {
   tone: 'success' | 'info' | 'error'
@@ -190,6 +192,12 @@ export function AdminApp() {
       icon: BookOpen,
     },
     {
+      id: 'accommodations',
+      label: 'Accommodations',
+      badge: `${draft.accommodations.length}`,
+      icon: BedDouble,
+    },
+    {
       id: 'days',
       label: 'Days & Stops',
       badge: `${draft.days.length}d · ${totalStops}`,
@@ -239,7 +247,7 @@ export function AdminApp() {
                 )}
               </div>
               <p className="hidden text-xs text-[#64748B] sm:block">
-                Edit overview, days, stops &amp; theme color — then click Update Main Site.
+                Edit overview, accommodations, days, stops &amp; theme color — then click Update Main Site.
               </p>
             </div>
           </div>
@@ -293,7 +301,7 @@ export function AdminApp() {
           <div className="lg:sticky lg:top-24 lg:space-y-4">
             <nav
               aria-label="Admin editor sections"
-              className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:flex lg:flex-col lg:gap-1.5 lg:rounded-2xl lg:border lg:border-[#E5E9F0] lg:bg-white lg:p-2 lg:shadow-2xs"
+              className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-5 lg:flex lg:flex-col lg:gap-1.5 lg:rounded-2xl lg:border lg:border-[#E5E9F0] lg:bg-white lg:p-2 lg:shadow-2xs"
             >
               {navItems.map((item) => {
                 const Icon = item.icon
@@ -449,8 +457,16 @@ export function AdminApp() {
             <OverviewSection bundle={draft} onChange={handleDraftChange} />
           )}
 
+          {activeSection === 'accommodations' && (
+            <AccommodationsSection bundle={draft} onChange={handleDraftChange} />
+          )}
+
           {activeSection === 'days' && (
-            <DaysStopsSection bundle={draft} onChange={handleDraftChange} />
+            <DaysStopsSection
+              bundle={draft}
+              onChange={handleDraftChange}
+              onOpenAccommodations={() => setActiveSection('accommodations')}
+            />
           )}
 
           {activeSection === 'theme' && (
