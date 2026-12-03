@@ -49,11 +49,46 @@ export function App() {
   const [fitTrigger, setFitTrigger] = useState(0)
   const [locateTrigger, setLocateTrigger] = useState(0)
   const [isIntroCovering, setIsIntroCovering] = useState(hasIntroPhotos)
+  const [isItineraryDocked, setIsItineraryDocked] = useState(!hasIntroPhotos)
+  const isItineraryDockedRef = useRef(!hasIntroPhotos)
+  const itineraryTouchStartYRef = useRef<number | null>(null)
+  const itineraryTouchWasPartialRef = useRef(false)
   const hasFittedOnEnterRef = useRef(false)
 
   useEffect(() => {
     document.title = `${bundle.tripMetadata.title} — Travel Itinerary & Map`
   }, [bundle.tripMetadata.title])
+
+  // Track whether the itinerary page is fully docked at the top of the viewport.
+  // Until docked, internal scrolling on OverviewPanel / TimelinePanel stays disabled
+  // so upward swipes scroll the itinerary page itself to the top.
+  useEffect(() => {
+    if (!hasIntroPhotos) return
+    const updateDocked = () => {
+      const el = itinerarySectionRef.current
+      if (!el) return
+      const rect = el.getBoundingClientRect()
+      const atDocumentBottom =
+        window.scrollY + window.innerHeight >=
+        document.documentElement.scrollHeight - 4
+      const prev = isItineraryDockedRef.current
+      const next = prev
+        ? rect.top <= 20 || atDocumentBottom
+        : rect.top <= 4 || atDocumentBottom
+      if (next !== prev) {
+        isItineraryDockedRef.current = next
+        setIsItineraryDocked(next)
+      }
+    }
+
+    updateDocked()
+    window.addEventListener('scroll', updateDocked, { passive: true })
+    window.addEventListener('resize', updateDocked, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', updateDocked)
+      window.removeEventListener('resize', updateDocked)
+    }
+  }, [hasIntroPhotos])
 
   // Ensure Leaflet map invalidates & fits cleanly the first time the user scrolls into the itinerary
   useEffect(() => {
@@ -83,6 +118,59 @@ export function App() {
       block: 'start',
     })
   }, [])
+
+  // When the itinerary page is partially on screen (not yet docked at the top),
+  // any upward swipe anywhere on the screen smoothly scrolls the itinerary page to the top.
+  useEffect(() => {
+    if (!hasIntroPhotos) return
+
+    const onTouchStart = (e: globalThis.TouchEvent) => {
+      if (isItineraryDockedRef.current || e.touches.length !== 1) {
+        itineraryTouchStartYRef.current = null
+        itineraryTouchWasPartialRef.current = false
+        return
+      }
+      const el = itinerarySectionRef.current
+      if (!el) return
+      const rect = el.getBoundingClientRect()
+      if (rect.top > 4 && rect.top < window.innerHeight - 24) {
+        itineraryTouchStartYRef.current = e.touches[0].clientY
+        itineraryTouchWasPartialRef.current = true
+      } else {
+        itineraryTouchStartYRef.current = null
+        itineraryTouchWasPartialRef.current = false
+      }
+    }
+
+    const onTouchEnd = (e: globalThis.TouchEvent) => {
+      const startY = itineraryTouchStartYRef.current
+      const wasPartial = itineraryTouchWasPartialRef.current
+      itineraryTouchStartYRef.current = null
+      itineraryTouchWasPartialRef.current = false
+
+      if (!wasPartial || startY === null || e.changedTouches.length === 0) {
+        return
+      }
+
+      const endY = e.changedTouches[0].clientY
+      const swipedUp = startY - endY > 18
+      if (!swipedUp) return
+
+      const el = itinerarySectionRef.current
+      if (!el) return
+      const rect = el.getBoundingClientRect()
+      if (rect.top > 4) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    }
+
+    window.addEventListener('touchstart', onTouchStart, { passive: true })
+    window.addEventListener('touchend', onTouchEnd, { passive: true })
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchend', onTouchEnd)
+    }
+  }, [hasIntroPhotos])
 
   const handleBackToIntro = useCallback(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -268,6 +356,7 @@ export function App() {
                 activePalette={activePalette}
                 scrollBridge={scrollBridge}
                 onSelectDay={handleSelectDay}
+                scrollLocked={!isItineraryDocked}
               />
             ) : (
               <TimelinePanel
@@ -285,6 +374,7 @@ export function App() {
                 onLocateStopOnMap={handleLocateStopOnMap}
                 onHoverStop={setHoveredStopId}
                 onFocusDayOnMap={handleSelectDay}
+                scrollLocked={!isItineraryDocked}
               />
             )}
           </aside>

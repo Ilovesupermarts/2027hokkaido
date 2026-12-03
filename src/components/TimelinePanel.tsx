@@ -42,6 +42,7 @@ interface TimelinePanelProps {
   onLocateStopOnMap?: (stop: ItineraryStop) => void
   onHoverStop: (stopId: string | null) => void
   onFocusDayOnMap: (dayId: string) => void
+  scrollLocked?: boolean
 }
 
 function TransitIcon({ mode }: { mode: TransitMode }) {
@@ -75,6 +76,7 @@ export function TimelinePanel({
   onLocateStopOnMap,
   onHoverStop,
   onFocusDayOnMap,
+  scrollLocked = false,
 }: TimelinePanelProps) {
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({})
   const { tokens } = activePalette
@@ -115,10 +117,13 @@ export function TimelinePanel({
   return (
     <div
       onScroll={(e) => {
+        if (scrollLocked) return
         const el = e.currentTarget
         scrollBridge.notifyScroll(el.scrollTop, el.scrollHeight, el.clientHeight)
       }}
-      className="thin-scrollbar flex-1 overflow-y-auto px-3 py-3 sm:px-5 sm:py-5"
+      className={`thin-scrollbar flex-1 px-3 py-3 sm:px-5 sm:py-5 ${
+        scrollLocked ? 'overflow-y-hidden touch-pan-y' : 'overflow-y-auto'
+      }`}
     >
       <div className="space-y-6 pb-6 sm:space-y-8 sm:pb-8">
         {visibleDays.map(({ day, stops }) => {
