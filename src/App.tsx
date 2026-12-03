@@ -49,6 +49,7 @@ export function App() {
   const [mobileView, setMobileView] = useState<MobileViewMode>('split')
   const [fitTrigger, setFitTrigger] = useState(0)
   const [locateTrigger, setLocateTrigger] = useState(0)
+  const [isIntroCovering, setIsIntroCovering] = useState(hasIntroPhotos)
   const hasFittedOnEnterRef = useRef(false)
 
   useEffect(() => {
@@ -189,12 +190,14 @@ export function App() {
         palette={activePalette}
         scrollBridge={scrollBridge}
         dayBiasIndex={activeDayBiasIndex}
+        paused={isIntroCovering}
       />
 
       {hasIntroPhotos && (
         <IntroShowcase
           scrollBridge={scrollBridge}
           onEnterItinerary={handleEnterItinerary}
+          onIntroCoverChange={setIsIntroCovering}
         />
       )}
 

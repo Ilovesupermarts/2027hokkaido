@@ -6,6 +6,7 @@ interface InkWashBackgroundProps {
   palette: SeasonalPalette
   scrollBridge: InkScrollBridge
   dayBiasIndex: number
+  paused?: boolean
 }
 
 function hexToVec3(hex: string): [number, number, number] {
@@ -187,8 +188,13 @@ export function InkWashBackground({
   palette,
   scrollBridge,
   dayBiasIndex,
+  paused = false,
 }: InkWashBackgroundProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const pausedRef = useRef(paused)
+  useEffect(() => {
+    pausedRef.current = paused
+  }, [paused])
   const initialHexes = getFiveSwatchHexes(palette)
   const targetColorsRef = useRef({
     c0: hexToVec3(initialHexes[0]),
@@ -314,9 +320,16 @@ export function InkWashBackground({
           const uC4 = gl.getUniformLocation(program, 'uC4')
 
           const startTime = performance.now()
+          let hasPaintedInitial = false
 
           const renderWebGL = (now: number) => {
             if (disposed) return
+
+            if (hasPaintedInitial && pausedRef.current) {
+              rafId = window.requestAnimationFrame(renderWebGL)
+              return
+            }
+            hasPaintedInitial = true
 
             const elapsed = prefersReducedMotion ? 0 : (now - startTime) * 0.001
 
@@ -374,8 +387,14 @@ export function InkWashBackground({
     }
 
     const startTime = performance.now()
+    let hasPaintedInitial2D = false
     const render2D = (now: number) => {
       if (disposed) return
+      if (hasPaintedInitial2D && pausedRef.current) {
+        rafId = window.requestAnimationFrame(render2D)
+        return
+      }
+      hasPaintedInitial2D = true
       const t = prefersReducedMotion ? 0 : (now - startTime) * 0.0003
 
       smoothScroll += (scrollBridge.targetDistance - smoothScroll) * 0.075
