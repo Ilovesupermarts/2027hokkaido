@@ -414,8 +414,8 @@ export async function fetchRoadRoute(
       // 1. Official Google Maps Routes API polyline when API key is configured
       if (hasGoogleMapsApiKey() && effectiveMode !== 'ropeway') {
         const gRoute = await googleComputeRoute(
-          { lat: from.lat, lng: from.lng },
-          { lat: to.lat, lng: to.lng },
+          { lat: from.lat, lng: from.lng, placeId: from.googlePlaceId },
+          { lat: to.lat, lng: to.lng, placeId: to.googlePlaceId },
           effectiveMode,
         )
         if (gRoute?.coordinates && gRoute.coordinates.length >= 2) {
@@ -608,6 +608,16 @@ export function formatMinutesDuration(totalMinutes: number): string {
   return m === 0 ? `${h} hr` : `${h} hr ${m} min`
 }
 
+export function formatDistanceKm(distanceKm: number): string {
+  if (distanceKm < 1) {
+    return `${Math.max(50, Math.round((distanceKm * 1000) / 10) * 10)} m`
+  }
+  if (distanceKm < 10) {
+    return `${distanceKm.toFixed(1)} km`
+  }
+  return `${Math.round(distanceKm)} km`
+}
+
 export interface CalculatedTransit {
   mode: SimpleTransitMode
   duration: string
@@ -784,16 +794,13 @@ export async function calculateTransitDuration(
 
   if (hasGoogleMapsApiKey()) {
     const gRoute = await googleComputeRoute(
-      { lat: from.lat, lng: from.lng },
-      { lat: to.lat, lng: to.lng },
+      { lat: from.lat, lng: from.lng, placeId: from.googlePlaceId },
+      { lat: to.lat, lng: to.lng, placeId: to.googlePlaceId },
       mode,
     )
     if (gRoute && gRoute.durationSec > 0) {
       const duration = formatMinutesDuration(gRoute.durationSec / 60)
-      const distText =
-        gRoute.distanceKm >= 1
-          ? `${gRoute.distanceKm.toFixed(1)} km`
-          : `${Math.max(50, Math.round(gRoute.distanceKm * 1000))} m`
+      const distText = formatDistanceKm(gRoute.distanceKm)
       const modeWord =
         mode === 'train' ? 'Train' : mode === 'drive' ? 'Car' : 'Walk'
       return {
@@ -813,12 +820,21 @@ export async function calculateTransitDuration(
   }
 
   const straightKm = haversineKm(from.lat, from.lng, to.lat, to.lng)
-  let distanceKm = Math.round(straightKm * 1.28 * 10) / 10
+  const fallbackFactor = mode === 'walk' ? 1.2 : 1.28
+  const roundKm = (km: number) =>
+    km < 1 ? Math.round(km * 100) / 100 : Math.round(km * 10) / 10
+
+  let distanceKm = roundKm(straightKm * fallbackFactor)
   let osrmDurationSec: number | null = null
 
-  const profile = mode === 'walk' ? 'foot' : 'driving'
+  // Use a real pedestrian OSRM server for walk mode; router.project-osrm.org only runs a car profile
+  const osrmBaseUrl =
+    mode === 'walk'
+      ? 'https://routing.openstreetmap.de/routed-foot/route/v1/foot'
+      : 'https://router.project-osrm.org/route/v1/driving'
+
   try {
-    const url = `https://router.project-osrm.org/route/v1/${profile}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=false`
+    const url = `${osrmBaseUrl}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=false`
     const res = await fetch(url)
     if (res.ok) {
       const data = (await res.json()) as {
@@ -827,8 +843,14 @@ export async function calculateTransitDuration(
       }
       const route = data.routes?.[0]
       if (data.code === 'Ok' && route && route.distance > 0) {
-        distanceKm = Math.round((route.distance / 1000) * 10) / 10
-        osrmDurationSec = route.duration
+        const rawKm = route.distance / 1000
+        // Guard against station-track / viaduct detours when a station pin is on the far side of tracks
+        const isUnrealisticWalkDetour =
+          mode === 'walk' && rawKm > Math.max(straightKm * 1.9, straightKm + 0.45)
+        if (!isUnrealisticWalkDetour) {
+          distanceKm = roundKm(rawKm)
+          osrmDurationSec = route.duration
+        }
       }
     }
   } catch {
@@ -837,7 +859,7 @@ export async function calculateTransitDuration(
 
   let minutes: number
   if (mode === 'walk') {
-    // Public OSRM demo server often uses car speeds even for /foot/; verify implied speed
+    // Verify implied walking speed is realistic (2.5–7.5 km/h); otherwise use ~4.8 km/h
     const impliedKmh =
       osrmDurationSec && osrmDurationSec > 0
         ? distanceKm / (osrmDurationSec / 3600)
@@ -845,7 +867,6 @@ export async function calculateTransitDuration(
     if (osrmDurationSec && impliedKmh <= 7.5 && impliedKmh >= 2.5) {
       minutes = osrmDurationSec / 60
     } else {
-      // Realistic walking pace ~4.8 km/h (12.5 min per km)
       minutes = (distanceKm / 4.8) * 60
     }
   } else if (mode === 'drive') {
@@ -876,10 +897,7 @@ export async function calculateTransitDuration(
   }
 
   const duration = formatMinutesDuration(minutes)
-  const distText =
-    distanceKm >= 1
-      ? `${distanceKm.toFixed(1)} km`
-      : `${Math.max(50, Math.round(distanceKm * 1000))} m`
+  const distText = formatDistanceKm(distanceKm)
   const modeWord =
     mode === 'train' ? 'Train' : mode === 'drive' ? 'Car' : 'Walk'
 
