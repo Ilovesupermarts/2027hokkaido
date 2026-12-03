@@ -14,7 +14,7 @@ export interface IntroTextContent {
 
 export const FIRST_INTRO_IMAGE_FILENAME = '1796258169157.jpg'
 
-export const DEFAULT_INTRO_TITLE = '7D6N HOKKAIDO SUMMER SPLENDOUR'
+export const DEFAULT_INTRO_TITLE = '7D6N HOKKAIDO\nSUMMER SPLENDOUR'
 
 export const DEFAULT_INTRO_SUBTEXT =
   'Bullet Train Adventure, Sweet Cherry Harvest, Rolling Flower Hills & Gourmet Delights'
@@ -64,11 +64,11 @@ function stripBomAndNormalize(raw: string): string {
 export function parseIntroTitle(raw: string): string {
   const cleaned = stripBomAndNormalize(raw)
   if (!cleaned) return DEFAULT_INTRO_TITLE
-  const firstNonEmpty = cleaned
+  const lines = cleaned
     .split('\n')
     .map((line) => line.trim())
-    .find(Boolean)
-  return firstNonEmpty || DEFAULT_INTRO_TITLE
+    .filter(Boolean)
+  return lines.length > 0 ? lines.join('\n') : DEFAULT_INTRO_TITLE
 }
 
 export function parseIntroSubtext(raw: string): {

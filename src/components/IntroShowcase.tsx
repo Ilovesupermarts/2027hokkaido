@@ -32,7 +32,6 @@ export function IntroShowcase({
   const sectionRef = useRef<HTMLElement>(null)
   const photoWrapperRefs = useRef<(HTMLDivElement | null)[]>([])
   const photoImgRefs = useRef<(HTMLImageElement | null)[]>([])
-  const wipeSeamRefs = useRef<(HTMLDivElement | null)[]>([])
   const titleGroupRef = useRef<HTMLDivElement>(null)
   const titleHeadingRef = useRef<HTMLHeadingElement>(null)
   const dividerRef = useRef<HTMLDivElement>(null)
@@ -47,10 +46,26 @@ export function IntroShowcase({
   const [activePhotoIdx, setActivePhotoIdx] = useState(0)
   const activePhotoIdxRef = useRef(0)
 
-  const titleWords = useMemo(
-    () => title.split(/\s+/).filter(Boolean),
-    [title],
-  )
+  const titleLineEntries = useMemo(() => {
+    const rawLines = title
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+    const lines = rawLines.length > 0 ? rawLines : [title]
+    const splitLines = lines.map((line) => line.split(/\s+/).filter(Boolean))
+    const offsets = splitLines.reduce<number[]>((acc, _words, idx) => {
+      const prev = idx === 0 ? 0 : acc[idx - 1] + splitLines[idx - 1].length
+      acc.push(prev)
+      return acc
+    }, [])
+    return splitLines.map((words, lIdx) => ({
+      key: `${lines[lIdx]}-${lIdx}`,
+      words: words.map((word, wIdx) => ({
+        word,
+        wordIndex: offsets[lIdx] + wIdx,
+      })),
+    }))
+  }, [title])
 
   const subtextSegments = useMemo(() => {
     // Split on comma or ampersand while keeping exact original text & punctuation intact
@@ -96,7 +111,7 @@ export function IntroShowcase({
       const targetProgress =
         index === 0
           ? 0
-          : clamp((index + 0.32) / photos.length, 0, 0.96)
+          : clamp((index + 0.35) / photos.length, 0, 0.96)
       window.scrollTo({
         top: sectionTop + targetProgress * scrollable,
         behavior: 'smooth',
@@ -113,7 +128,9 @@ export function IntroShowcase({
     let targetProgress = 0
     let smoothProgress = 0
     let rafId = 0
+    let isSectionInView = true
     let lastScrollY = window.scrollY
+    const startTime = performance.now()
 
     const computeTargetProgress = () => {
       const section = sectionRef.current
@@ -123,91 +140,101 @@ export function IntroShowcase({
       return clamp(-rect.top / scrollable, 0, 1)
     }
 
-    const applyFrame = (p: number) => {
+    const applyFrame = (p: number, elapsedSec: number) => {
       const count = Math.max(1, photos.length)
+      const slot = 1 / count
+      const fadeHalf = Math.min(0.13, slot * 0.28)
 
-      // 1. Update full-bleed photos with parallax pan, zoom & upward curtain-wipe reveal
+      // 1. Dynamic full-bleed photos with silky crossfade (fade out / fade in) & multi-axis kinetic motion
       let dominantIdx = 0
+      let highestOpacity = -1
+
       for (let i = 0; i < photos.length; i++) {
         const wrapper = photoWrapperRefs.current[i]
         const img = photoImgRefs.current[i]
-        const seam = wipeSeamRefs.current[i]
         if (!wrapper || !img) continue
 
-        if (i === 0) {
-          const localEnd = 1 / count
-          const localP = clamp(p / Math.max(0.01, localEnd), 0, 1)
-          const nextStart = count > 1 ? Math.max(0.05, (1 - 0.16) / count) : 2
-          const nextEnd = count > 1 ? Math.min(0.95, (1 + 0.18) / count) : 3
-          const nextReveal = count > 1 ? smoothstep(nextStart, nextEnd, p) : 0
+        const enterCenter = i * slot
+        const exitCenter = (i + 1) * slot
 
-          if (prefersReducedMotion) {
-            img.style.objectPosition = '50% 42%'
-            img.style.transform = 'none'
-            img.style.filter = 'none'
-          } else {
-            const posY = 14 + localP * 64
-            const scale = 1.03 + localP * 0.085 - nextReveal * 0.025
-            const liftY = -nextReveal * 22
-            img.style.objectPosition = `50% ${posY.toFixed(2)}%`
-            img.style.transform = `translate3d(0, ${liftY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`
-            img.style.filter = `brightness(${(1 - nextReveal * 0.28).toFixed(3)})`
-          }
-          wrapper.style.clipPath = 'none'
-        } else {
-          const revealStart = Math.max(0.05, (i - 0.16) / count)
-          const revealEnd = Math.min(0.95, (i + 0.18) / count)
-          const reveal = smoothstep(revealStart, revealEnd, p)
+        const enterStart = Math.max(0, enterCenter - fadeHalf)
+        const enterEnd = Math.min(1, enterCenter + fadeHalf)
+        const exitStart = Math.max(0, exitCenter - fadeHalf)
+        const exitEnd = Math.min(1, exitCenter + fadeHalf)
 
-          if (reveal > 0.45) {
-            dominantIdx = i
-          }
+        const fadeIn = i === 0 ? 1 : smoothstep(enterStart, enterEnd, p)
+        // Slight overlap bias so outgoing photo stays luminous while incoming fades in (zero black dip)
+        const fadeOut =
+          i === count - 1
+            ? 1
+            : 1 - smoothstep(exitStart + fadeHalf * 0.42, exitEnd, p)
 
-          const hasNext = i < count - 1
-          const nextStart = hasNext
-            ? Math.max(0.05, (i + 1 - 0.16) / count)
-            : 2
-          const nextEnd = hasNext
-            ? Math.min(0.95, (i + 1 + 0.18) / count)
-            : 3
-          const nextReveal = hasNext ? smoothstep(nextStart, nextEnd, p) : 0
+        const opacity = clamp(fadeIn * fadeOut, 0, 1)
 
-          const stageEnd = (i + 1) / count
-          const localP = clamp(
-            (p - revealStart) / Math.max(0.01, stageEnd - revealStart),
-            0,
-            1,
-          )
-
-          if (prefersReducedMotion) {
-            wrapper.style.clipPath = 'none'
-            wrapper.style.opacity = reveal.toFixed(3)
-            img.style.objectPosition = '50% 44%'
-            img.style.transform = 'none'
-            img.style.filter = 'none'
-          } else {
-            wrapper.style.opacity = '1'
-            const topInset = (1 - reveal) * 100
-            wrapper.style.clipPath =
-              reveal >= 0.999
-                ? 'none'
-                : `inset(${topInset.toFixed(3)}% 0 0 0)`
-
-            const posY = 12 + localP * 68
-            const scale =
-              1.12 - reveal * 0.08 + localP * 0.075 - nextReveal * 0.02
-            const liftY = (1 - reveal) * 28 - nextReveal * 20
-            img.style.objectPosition = `50% ${posY.toFixed(2)}%`
-            img.style.transform = `translate3d(0, ${liftY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`
-            img.style.filter = `brightness(${(1 - nextReveal * 0.28).toFixed(3)})`
-
-            if (seam) {
-              const seamOpacity = Math.sin(reveal * Math.PI) * 0.85
-              seam.style.top = `${topInset.toFixed(3)}%`
-              seam.style.opacity = seamOpacity.toFixed(3)
-            }
-          }
+        if (opacity > highestOpacity) {
+          highestOpacity = opacity
+          dominantIdx = i
         }
+
+        wrapper.style.opacity = opacity.toFixed(4)
+        wrapper.style.visibility = opacity <= 0.002 ? 'hidden' : 'visible'
+
+        if (prefersReducedMotion) {
+          img.style.objectPosition = '50% 44%'
+          img.style.transform = 'scale(1.04)'
+          img.style.filter = 'none'
+          continue
+        }
+
+        const stageStart = i === 0 ? 0 : enterStart
+        const stageEnd = i === count - 1 ? 1 : exitEnd
+        const localP = clamp(
+          (p - stageStart) / Math.max(0.01, stageEnd - stageStart),
+          0,
+          1,
+        )
+
+        // Real-time ambient Ken Burns drift layered smoothly over scroll-driven kinetic sweep
+        const phase = i * 2.15
+        const ambientScale = Math.sin(elapsedSec * 0.42 + phase) * 0.024
+        const ambientX = Math.sin(elapsedSec * 0.34 + phase) * 1.45
+        const ambientY = Math.cos(elapsedSec * 0.29 + phase * 0.7) * 1.25
+        const ambientRot = Math.sin(elapsedSec * 0.24 + phase) * 0.35
+
+        // Alternate dramatic diagonal sweep & zoom choreography per photo
+        const isEven = i % 2 === 0
+        const scrollScale = isEven
+          ? 1.14 + localP * 0.19
+          : 1.3 - smoothstep(0, 0.38, localP) * 0.15 + smoothstep(0.38, 1, localP) * 0.13
+        const scrollX = isEven
+          ? 2.5 - localP * 5.2
+          : -2.6 + localP * 5.2
+        const scrollY = isEven
+          ? 2.2 - localP * 4.8
+          : 1.8 - localP * 4.4
+        const scrollRot = isEven
+          ? -0.6 + localP * 1.45
+          : 0.85 - localP * 1.45
+
+        // Keep scale >= 1.13 and translations strictly bounded so image edges never show
+        const finalScale = Math.max(1.13, scrollScale + ambientScale)
+        const finalX = clamp(scrollX + ambientX, -4.4, 4.4)
+        const finalY = clamp(scrollY + ambientY, -4.2, 4.2)
+        const finalRot = clamp(scrollRot + ambientRot, -1.35, 1.35)
+
+        // On wide screens, also glide vertically down the tall 9:16 artwork
+        const posY = 14 + localP * 64
+
+        // Soft focus-bloom during crossfade dissolve
+        const blurPx = (1 - fadeIn) * 3.5 + (1 - fadeOut) * 3.5
+        const brightness = 1 + (1 - fadeIn) * 0.08 + (1 - fadeOut) * 0.06
+
+        img.style.objectPosition = `50% ${posY.toFixed(2)}%`
+        img.style.transform = `translate3d(${finalX.toFixed(2)}%, ${finalY.toFixed(2)}%, 0) scale(${finalScale.toFixed(4)}) rotate(${finalRot.toFixed(3)}deg)`
+        img.style.filter =
+          blurPx > 0.08
+            ? `blur(${blurPx.toFixed(2)}px) brightness(${brightness.toFixed(3)})`
+            : 'none'
       }
 
       if (dominantIdx !== activePhotoIdxRef.current) {
@@ -215,7 +242,7 @@ export function IntroShowcase({
         setActivePhotoIdx(dominantIdx)
       }
 
-      // 2. Top-positioned Title & Sub-text dynamic scroll choreography
+      // 2. Top-positioned 2-line Title & expanded Sub-text dynamic scroll choreography
       const exitFade = smoothstep(0.9, 1.0, p)
 
       if (titleGroupRef.current) {
@@ -224,8 +251,8 @@ export function IntroShowcase({
           titleGroupRef.current.style.opacity = '1'
         } else {
           const compactPhase = smoothstep(0.14, 0.72, p)
-          const driftY = -compactPhase * 14 - exitFade * 18
-          const scale = 1 - compactPhase * 0.08
+          const driftY = -compactPhase * 12 - exitFade * 18
+          const scale = 1 - compactPhase * 0.07
           titleGroupRef.current.style.transform = `translate3d(0, ${driftY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`
           titleGroupRef.current.style.opacity = (1 - exitFade * 0.35).toFixed(3)
         }
@@ -233,14 +260,14 @@ export function IntroShowcase({
 
       if (titleHeadingRef.current && !prefersReducedMotion) {
         const isNarrow = window.innerWidth < 640
-        const tracking = isNarrow ? 0.045 + p * 0.035 : 0.08 + p * 0.065
+        const tracking = isNarrow ? 0.045 + p * 0.032 : 0.08 + p * 0.06
         titleHeadingRef.current.style.letterSpacing = `${tracking.toFixed(4)}em`
       }
 
       if (dividerRef.current) {
         const lineScale = prefersReducedMotion
           ? 1
-          : 0.36 + smoothstep(0, 0.55, p) * 0.64
+          : 0.4 + smoothstep(0, 0.55, p) * 0.6
         dividerRef.current.style.transform = `scaleX(${lineScale.toFixed(4)})`
       }
 
@@ -258,12 +285,11 @@ export function IntroShowcase({
           segEl.style.transform = 'none'
           continue
         }
-        // Subtle wave spotlight across subtext phrases during early scroll
         const waveCenter = (s / segCount) * 0.42
         const dist = Math.abs(p - waveCenter)
         const glow = clamp(1 - dist * 2.4, 0, 1)
         const microY = (1 - glow) * (p > 0.02 ? 2.5 : 0)
-        const opacity = 0.84 + glow * 0.16
+        const opacity = 0.86 + glow * 0.14
         segEl.style.opacity = opacity.toFixed(3)
         segEl.style.transform = `translate3d(0, ${microY.toFixed(2)}px, 0)`
       }
@@ -331,25 +357,27 @@ export function IntroShowcase({
       }
     }
 
-    const tick = () => {
+    const tick = (now: number) => {
       if (prefersReducedMotion) {
         smoothProgress = targetProgress
-        applyFrame(smoothProgress)
+        applyFrame(smoothProgress, 0)
         rafId = 0
         return
       }
 
-      const diff = targetProgress - smoothProgress
-      if (Math.abs(diff) < 0.00035) {
+      smoothProgress += (targetProgress - smoothProgress) * 0.14
+      if (Math.abs(targetProgress - smoothProgress) < 0.0002) {
         smoothProgress = targetProgress
-        applyFrame(smoothProgress)
-        rafId = 0
-        return
       }
 
-      smoothProgress += diff * 0.14
-      applyFrame(smoothProgress)
-      rafId = window.requestAnimationFrame(tick)
+      applyFrame(smoothProgress, (now - startTime) * 0.001)
+
+      // Keep smooth ambient motion alive while intro is in viewport; pause when scrolled into itinerary
+      if (isSectionInView) {
+        rafId = window.requestAnimationFrame(tick)
+      } else {
+        rafId = 0
+      }
     }
 
     const scheduleTick = () => {
@@ -382,15 +410,35 @@ export function IntroShowcase({
       scheduleTick()
     }
 
-    // Initial render frame
+    let visibilityObserver: IntersectionObserver | null = null
+    if (sectionRef.current && typeof IntersectionObserver !== 'undefined') {
+      visibilityObserver = new IntersectionObserver(
+        (entries) => {
+          const visible = entries.some((entry) => entry.isIntersecting)
+          isSectionInView = visible
+          if (visible) {
+            targetProgress = computeTargetProgress()
+            scheduleTick()
+          }
+        },
+        { threshold: 0 },
+      )
+      visibilityObserver.observe(sectionRef.current)
+    }
+
+    // Initial render frame & start live ambient loop
     targetProgress = computeTargetProgress()
     smoothProgress = targetProgress
-    applyFrame(smoothProgress)
+    applyFrame(smoothProgress, 0)
+    if (!prefersReducedMotion) {
+      scheduleTick()
+    }
 
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onResize, { passive: true })
 
     return () => {
+      visibilityObserver?.disconnect()
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onResize)
       if (rafId) {
@@ -413,22 +461,26 @@ export function IntroShowcase({
       ref={sectionRef}
       id="intro-showcase"
       aria-label="Hokkaido Summer Intro Showcase"
-      className="relative z-20 w-full bg-[#0b1b2e]"
-      style={{ height: `${totalTrackVh}vh` }}
+      className="relative z-20 w-full overflow-clip bg-transparent"
+      style={{ height: `${totalTrackVh}lvh` }}
     >
-      <div className="sticky top-0 h-[100dvh] w-full overflow-hidden bg-[#0b1b2e]">
-        {/* Full-bleed full-width & full-height photo stack */}
-        <div className="absolute inset-0 h-full w-full">
+      {/* Sticky frame sized to visible viewport (100dvh) for crisp UI alignment */}
+      <div className="sticky top-0 h-[100dvh] w-full">
+        {/*
+          Full-bleed photo backdrop sized to Large Viewport Height (100lvh + 24px bleed)
+          so mobile browser toolbar hiding/showing on scroll up or down NEVER exposes a black bar.
+        */}
+        <div className="pointer-events-none absolute -top-3 inset-x-0 h-[calc(100lvh+24px)] min-h-[calc(100dvh+24px)] overflow-hidden">
           {photos.map((photo, index) => (
             <div
               key={photo.id}
               ref={(el) => {
                 photoWrapperRefs.current[index] = el
               }}
-              className="absolute inset-0 h-full w-full overflow-hidden will-change-[clip-path,opacity]"
+              className="absolute inset-0 h-full w-full overflow-hidden will-change-[opacity]"
               style={{
                 zIndex: index + 1,
-                clipPath: index === 0 ? 'none' : 'inset(100% 0 0 0)',
+                opacity: index === 0 ? 1 : 0,
               }}
             >
               <img
@@ -442,39 +494,27 @@ export function IntroShowcase({
                 fetchPriority={index === 0 ? 'high' : 'auto'}
                 className="h-full w-full object-cover object-center select-none will-change-transform"
               />
-              {index > 0 && (
-                <div
-                  ref={(el) => {
-                    wipeSeamRefs.current[index] = el
-                  }}
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-white/70 to-transparent opacity-0"
-                  style={{
-                    boxShadow: '0 0 18px 2px rgba(255, 253, 249, 0.45)',
-                  }}
-                />
-              )}
             </div>
           ))}
-        </div>
 
-        {/* Top & bottom atmospheric scrims for effortless typography contrast without muting center artwork */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[44vh]"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(9, 23, 40, 0.78) 0%, rgba(9, 23, 40, 0.46) 46%, rgba(9, 23, 40, 0) 100%)',
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[48vh]"
-          style={{
-            background:
-              'linear-gradient(0deg, rgba(9, 23, 40, 0.84) 0%, rgba(9, 23, 40, 0.48) 48%, rgba(9, 23, 40, 0) 100%)',
-          }}
-        />
+          {/* Top & bottom atmospheric scrims for effortless typography contrast without muting center artwork */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 z-20 h-[52vh]"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(9, 23, 40, 0.78) 0%, rgba(9, 23, 40, 0.52) 48%, rgba(9, 23, 40, 0) 100%)',
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[48vh]"
+            style={{
+              background:
+                'linear-gradient(0deg, rgba(9, 23, 40, 0.84) 0%, rgba(9, 23, 40, 0.46) 48%, rgba(9, 23, 40, 0) 100%)',
+            }}
+          />
+        </div>
 
         {/* Top-right Skip to Itinerary button */}
         <div className="absolute top-3.5 right-3.5 z-40 sm:top-5 sm:right-6">
@@ -489,25 +529,29 @@ export function IntroShowcase({
           </button>
         </div>
 
-        {/* Top-positioned Title & Sub-text Overlay */}
+        {/* Top-positioned 2-Line Title & Prominent Sub-text Overlay */}
         <div
           ref={titleGroupRef}
-          className="pointer-events-none absolute inset-x-0 top-0 z-30 flex flex-col items-center px-5 pt-14 text-center will-change-transform sm:px-10 sm:pt-12 lg:pt-14"
+          className="pointer-events-none absolute inset-x-0 top-0 z-30 flex flex-col items-center px-4 pt-13 text-center will-change-transform sm:px-10 sm:pt-12 lg:pt-14"
         >
           <h1
             ref={titleHeadingRef}
             id="intro-main-title"
-            className="intro-title-shadow font-display max-w-5xl text-[clamp(1.45rem,4.4vw,3.75rem)] leading-[1.08] font-extrabold tracking-[0.08em] text-[#FFFDF9] uppercase"
+            className="intro-title-shadow font-display max-w-5xl text-[clamp(1.5rem,6.3vw,3.75rem)] leading-[1.08] font-extrabold tracking-[0.045em] text-[#FFFDF9] uppercase sm:tracking-[0.08em]"
           >
-            {titleWords.map((word, idx) => (
-              <span
-                key={`${word}-${idx}`}
-                className="intro-word-enter mr-[0.26em] inline-block last:mr-0"
-                style={{
-                  animationDelay: `${idx * 90}ms`,
-                }}
-              >
-                {word}
+            {titleLineEntries.map((line) => (
+              <span key={line.key} className="block">
+                {line.words.map(({ word, wordIndex }) => (
+                  <span
+                    key={`${word}-${wordIndex}`}
+                    className="intro-word-enter mr-[0.26em] inline-block last:mr-0"
+                    style={{
+                      animationDelay: `${wordIndex * 90}ms`,
+                    }}
+                  >
+                    {word}
+                  </span>
+                ))}
               </span>
             ))}
           </h1>
@@ -516,15 +560,15 @@ export function IntroShowcase({
           <div
             ref={dividerRef}
             aria-hidden="true"
-            className="mt-3.5 h-[1.5px] w-40 origin-center rounded-full bg-gradient-to-r from-transparent via-[#FFFDF9]/85 to-transparent sm:mt-4 sm:w-56"
-            style={{ transform: 'scaleX(0.36)' }}
+            className="mt-3.5 h-[1.5px] w-44 origin-center rounded-full bg-gradient-to-r from-transparent via-[#FFFDF9]/90 to-transparent sm:mt-4 sm:w-64"
+            style={{ transform: 'scaleX(0.4)' }}
           />
 
-          {/* Sub-text read from public/intro-subtext.txt */}
+          {/* Generous Sub-text filling the upper sky canopy (read from public/intro-subtext.txt) */}
           <p
             ref={subtextContainerRef}
             id="intro-subtext"
-            className="intro-subtext-shadow font-editorial mt-3 max-w-3xl text-[clamp(0.95rem,1.95vw,1.45rem)] leading-[1.42] font-semibold text-[#FFFDF9]/95 will-change-transform sm:mt-4"
+            className="intro-subtext-shadow font-editorial mt-4 max-w-4xl px-1 text-[clamp(1.38rem,5.5vw,2.25rem)] leading-[1.34] font-semibold text-[#FFFDF9] will-change-transform sm:mt-5 sm:leading-[1.36]"
           >
             {subtextSegments.map((segment, idx) => (
               <span
@@ -532,7 +576,7 @@ export function IntroShowcase({
                 ref={(el) => {
                   subtextSegmentRefs.current[idx] = el
                 }}
-                className="intro-word-enter mr-[0.32em] inline-block whitespace-normal will-change-[opacity,transform] last:mr-0"
+                className="intro-word-enter mr-[0.3em] inline-block whitespace-normal will-change-[opacity,transform] last:mr-0"
                 style={{
                   animationDelay: `${260 + idx * 85}ms`,
                 }}
