@@ -265,17 +265,23 @@ export function IntroShowcase({
       }
 
       if (dividerRef.current) {
-        const lineScale = prefersReducedMotion
-          ? 1
-          : 0.4 + smoothstep(0, 0.55, p) * 0.6
-        dividerRef.current.style.transform = `scaleX(${lineScale.toFixed(4)})`
+        if (prefersReducedMotion) {
+          dividerRef.current.style.opacity = '1'
+          dividerRef.current.style.transform = 'scaleX(1)'
+        } else {
+          const lineReveal = smoothstep(0.01, 0.16, p)
+          const lineScale = 0.15 + lineReveal * 0.85
+          dividerRef.current.style.opacity = lineReveal.toFixed(3)
+          dividerRef.current.style.transform = `scaleX(${lineScale.toFixed(4)})`
+        }
       }
 
       if (subtextContainerRef.current && !prefersReducedMotion) {
-        const subDrift = -smoothstep(0.05, 0.65, p) * 6
+        const subDrift = -smoothstep(0.12, 0.72, p) * 6
         subtextContainerRef.current.style.transform = `translate3d(0, ${subDrift.toFixed(2)}px, 0)`
       }
 
+      // Staggered scroll-driven fade-in for the sub-text phrases as user scrolls
       const segCount = Math.max(1, subtextSegments.length)
       for (let s = 0; s < subtextSegments.length; s++) {
         const segEl = subtextSegmentRefs.current[s]
@@ -283,24 +289,26 @@ export function IntroShowcase({
         if (prefersReducedMotion) {
           segEl.style.opacity = '1'
           segEl.style.transform = 'none'
+          segEl.style.filter = 'none'
           continue
         }
-        const waveCenter = (s / segCount) * 0.42
-        const dist = Math.abs(p - waveCenter)
-        const glow = clamp(1 - dist * 2.4, 0, 1)
-        const microY = (1 - glow) * (p > 0.02 ? 2.5 : 0)
-        const opacity = 0.86 + glow * 0.14
-        segEl.style.opacity = opacity.toFixed(3)
-        segEl.style.transform = `translate3d(0, ${microY.toFixed(2)}px, 0)`
+        const segStart = 0.015 + (s / segCount) * 0.12
+        const segEnd = segStart + 0.115
+        const reveal = smoothstep(segStart, segEnd, p)
+        const riseY = (1 - reveal) * 20
+        const blurPx = (1 - reveal) * 4
+        segEl.style.opacity = reveal.toFixed(3)
+        segEl.style.transform = `translate3d(0, ${riseY.toFixed(2)}px, 0)`
+        segEl.style.filter = blurPx > 0.08 ? `blur(${blurPx.toFixed(2)}px)` : 'none'
       }
 
-      // 3. Smaller editorial narrative card: rises smoothly on scroll + word-by-word illumination
+      // 3. Smaller editorial narrative card: rises smoothly after sub-text fades in + word-by-word illumination
       if (narrativeCardRef.current) {
         if (prefersReducedMotion) {
           narrativeCardRef.current.style.opacity = '1'
           narrativeCardRef.current.style.transform = 'none'
         } else {
-          const entry = smoothstep(0.04, 0.22, p)
+          const entry = smoothstep(0.16, 0.32, p)
           const cardExit = smoothstep(0.92, 1.0, p)
           const opacity = entry * (1 - cardExit * 0.32)
           const translateY = (1 - entry) * 34 - cardExit * 14
@@ -313,8 +321,8 @@ export function IntroShowcase({
 
       const totalWords = descriptionWordEntries.totalWords
       if (totalWords > 0) {
-        const readStart = 0.14
-        const readEnd = 0.78
+        const readStart = 0.24
+        const readEnd = 0.8
         const readSpan = readEnd - readStart
         for (let w = 0; w < totalWords; w++) {
           const wordEl = descriptionWordRefs.current[w]
@@ -560,11 +568,11 @@ export function IntroShowcase({
           <div
             ref={dividerRef}
             aria-hidden="true"
-            className="mt-3.5 h-[1.5px] w-44 origin-center rounded-full bg-gradient-to-r from-transparent via-[#FFFDF9]/90 to-transparent sm:mt-4 sm:w-64"
-            style={{ transform: 'scaleX(0.4)' }}
+            className="mt-3.5 h-[1.5px] w-44 origin-center rounded-full bg-gradient-to-r from-transparent via-[#FFFDF9]/90 to-transparent will-change-[opacity,transform] sm:mt-4 sm:w-64"
+            style={{ opacity: 0, transform: 'scaleX(0.15)' }}
           />
 
-          {/* Generous Sub-text filling the upper sky canopy (read from public/intro-subtext.txt) */}
+          {/* Generous Sub-text fading in smoothly on scroll (read from public/intro-subtext.txt) */}
           <p
             ref={subtextContainerRef}
             id="intro-subtext"
@@ -576,9 +584,10 @@ export function IntroShowcase({
                 ref={(el) => {
                   subtextSegmentRefs.current[idx] = el
                 }}
-                className="intro-word-enter mr-[0.3em] inline-block whitespace-normal will-change-[opacity,transform] last:mr-0"
+                className="mr-[0.3em] inline-block whitespace-normal will-change-[opacity,transform,filter] last:mr-0"
                 style={{
-                  animationDelay: `${260 + idx * 85}ms`,
+                  opacity: 0,
+                  transform: 'translate3d(0, 20px, 0)',
                 }}
               >
                 {segment}
