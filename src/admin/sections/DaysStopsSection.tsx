@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
+  BedDouble,
   Car,
   CloudSun,
   ExternalLink,
@@ -15,13 +16,22 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type {
+  AccommodationInfo,
   ItineraryBundle,
   ItineraryDay,
   ItineraryStop,
   TransitMode,
 } from '../../types/itinerary'
+import {
+  accommodationToVirtualStop,
+  calculateAccommodationTransitLeg,
+  getAccommodationCoords,
+  getAccommodationLocationLabel,
+  normalizeSimpleTransitMode,
+  resolveDayAccommodations,
+} from '../../utils/accommodations'
 import {
   addDaysToIso,
   buildDateRangesFromDays,
@@ -61,6 +71,7 @@ import {
 interface DaysStopsSectionProps {
   bundle: ItineraryBundle
   onChange: (updater: (prev: ItineraryBundle) => ItineraryBundle) => void
+  onOpenAccommodations?: () => void
 }
 
 interface StopDialogState {
@@ -87,13 +98,15 @@ const TRANSIT_OPTIONS: {
 ]
 
 function normalizeSimpleMode(mode: TransitMode): SimpleTransitMode {
-  if (mode === 'drive') return 'drive'
-  if (mode === 'walk') return 'walk'
-  return 'train'
+  return normalizeSimpleTransitMode(mode)
 }
 
-export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
-  const { days } = bundle
+export function DaysStopsSection({
+  bundle,
+  onChange,
+  onOpenAccommodations,
+}: DaysStopsSectionProps) {
+  const { days, accommodations } = bundle
   const [selectedDayId, setSelectedDayId] = useState<string>(
     () => days[0]?.id ?? '',
   )
@@ -104,6 +117,10 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
   const [calculatingTransitStopId, setCalculatingTransitStopId] = useState<
     string | null
   >(null)
+  const [calculatingAccTransit, setCalculatingAccTransit] = useState<{
+    start: boolean
+    end: boolean
+  }>({ start: false, end: false })
 
   const [weatherState, setWeatherState] = useState<{
     key: string
@@ -116,12 +133,21 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
     lng: number
   } | null>(null)
   const lastAppliedWeatherRef = useRef<string>('')
+  const autoAccCalcKeyRef = useRef<string>('')
 
   const activeDay =
     days.find((d) => d.id === selectedDayId) ?? days[0] ?? null
   const activeDayIndex = activeDay
     ? days.findIndex((d) => d.id === activeDay.id)
     : -1
+
+  const dayAccommodations = useMemo(
+    () =>
+      activeDay
+        ? resolveDayAccommodations(activeDay, accommodations, days)
+        : null,
+    [activeDay, accommodations, days],
+  )
 
   const activeDayId = activeDay?.id ?? ''
   const activeDayRegion = activeDay?.region.trim() ?? ''
@@ -216,15 +242,15 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [stopDialog])
 
-  const updateDay = (
-    dayId: string,
-    updater: (day: ItineraryDay) => ItineraryDay,
-  ) => {
-    onChange((prev) => ({
-      ...prev,
-      days: prev.days.map((d) => (d.id === dayId ? updater(d) : d)),
-    }))
-  }
+  const updateDay = useCallback(
+    (dayId: string, updater: (day: ItineraryDay) => ItineraryDay) => {
+      onChange((prev) => ({
+        ...prev,
+        days: prev.days.map((d) => (d.id === dayId ? updater(d) : d)),
+      }))
+    },
+    [onChange],
+  )
 
   const updateStop = (
     dayId: string,
@@ -237,10 +263,126 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
     }))
   }
 
+  const recalculateAccommodationTransit = useCallback(
+    async (
+      dayId: string,
+      side: 'start' | 'end',
+      acc: AccommodationInfo,
+      stop: ItineraryStop,
+      mode: SimpleTransitMode,
+      allDaysRef?: ItineraryDay[],
+    ) => {
+      setCalculatingAccTransit((prev) => ({ ...prev, [side]: true }))
+      try {
+        const leg = await calculateAccommodationTransitLeg(
+          acc,
+          stop,
+          side === 'start' ? 'from-acc' : 'to-acc',
+          mode,
+          allDaysRef ?? days,
+        )
+        if (!leg) return
+        updateDay(dayId, (d) =>
+          side === 'start'
+            ? { ...d, startAccommodationTransit: leg }
+            : { ...d, endAccommodationTransit: leg },
+        )
+      } finally {
+        setCalculatingAccTransit((prev) => ({ ...prev, [side]: false }))
+      }
+    },
+    [days, updateDay],
+  )
+
+  // Auto-calculate missing start/end accommodation transit when viewing a day with stops & linked accommodation
+  useEffect(() => {
+    if (!activeDay || !dayAccommodations || activeDay.stops.length === 0) return
+    const firstStop = activeDay.stops[0]
+    const lastStop = activeDay.stops[activeDay.stops.length - 1]
+    const startAcc = dayAccommodations.startAccommodation
+    const endAcc = dayAccommodations.endAccommodation
+
+    const needStart = Boolean(
+      startAcc &&
+        !activeDay.startAccommodationTransit &&
+        getAccommodationCoords(startAcc, days),
+    )
+    const needEnd = Boolean(
+      endAcc &&
+        !activeDay.endAccommodationTransit &&
+        getAccommodationCoords(endAcc, days),
+    )
+    if (!needStart && !needEnd) return
+
+    const calcKey = `${activeDay.id}|${startAcc?.id ?? ''}|${firstStop.id}|${endAcc?.id ?? ''}|${lastStop.id}`
+    if (autoAccCalcKeyRef.current === calcKey) return
+    autoAccCalcKeyRef.current = calcKey
+
+    let cancelled = false
+    const dayId = activeDay.id
+
+    if (needStart && startAcc) {
+      void calculateAccommodationTransitLeg(
+        startAcc,
+        firstStop,
+        'from-acc',
+        normalizeSimpleTransitMode(startAcc.defaultTransitMode),
+        days,
+      ).then((leg) => {
+        if (!cancelled && leg) {
+          updateDay(dayId, (d) =>
+            d.startAccommodationTransit
+              ? d
+              : { ...d, startAccommodationTransit: leg },
+          )
+        }
+      })
+    }
+    if (needEnd && endAcc) {
+      void calculateAccommodationTransitLeg(
+        endAcc,
+        lastStop,
+        'to-acc',
+        normalizeSimpleTransitMode(endAcc.defaultTransitMode),
+        days,
+      ).then((leg) => {
+        if (!cancelled && leg) {
+          updateDay(dayId, (d) =>
+            d.endAccommodationTransit
+              ? d
+              : { ...d, endAccommodationTransit: leg },
+          )
+        }
+      })
+    }
+
+    return () => {
+      cancelled = true
+    }
+  }, [activeDay, dayAccommodations, days, updateDay])
+
   const handleDayDatePick = (dayId: string, iso: string) => {
     const fmt = formatIsoDate(iso)
     if (!fmt) return
     lastAppliedWeatherRef.current = ''
+    autoAccCalcKeyRef.current = ''
+
+    const currentDay = days.find((d) => d.id === dayId)
+    const nextDayPreview = currentDay
+      ? {
+          ...currentDay,
+          date: fmt.date,
+          shortDate: fmt.shortDate,
+          weekday: fmt.weekday,
+        }
+      : null
+    const nextDaysPreview = days.map((d) =>
+      d.id === dayId && nextDayPreview ? nextDayPreview : d,
+    )
+    const nextAccRes = nextDayPreview
+      ? resolveDayAccommodations(nextDayPreview, accommodations, nextDaysPreview)
+      : null
+
     onChange((prev) => {
       const nextDays = prev.days.map((d) =>
         d.id === dayId
@@ -249,6 +391,13 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
               date: fmt.date,
               shortDate: fmt.shortDate,
               weekday: fmt.weekday,
+              overnightBase: nextAccRes?.headerAccommodation?.name ?? '',
+              startAccommodationTransit: nextAccRes?.startAccommodation
+                ? d.startAccommodationTransit
+                : undefined,
+              endAccommodationTransit: nextAccRes?.endAccommodation
+                ? d.endAccommodationTransit
+                : undefined,
             }
           : d,
       )
@@ -263,6 +412,37 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
         days: nextDays,
       }
     })
+
+    if (nextDayPreview && nextAccRes && nextDayPreview.stops.length > 0) {
+      if (nextAccRes.startAccommodation) {
+        const mode = normalizeSimpleTransitMode(
+          nextDayPreview.startAccommodationTransit?.mode ??
+            nextAccRes.startAccommodation.defaultTransitMode,
+        )
+        void recalculateAccommodationTransit(
+          dayId,
+          'start',
+          nextAccRes.startAccommodation,
+          nextDayPreview.stops[0],
+          mode,
+          nextDaysPreview,
+        )
+      }
+      if (nextAccRes.endAccommodation) {
+        const mode = normalizeSimpleTransitMode(
+          nextDayPreview.endAccommodationTransit?.mode ??
+            nextAccRes.endAccommodation.defaultTransitMode,
+        )
+        void recalculateAccommodationTransit(
+          dayId,
+          'end',
+          nextAccRes.endAccommodation,
+          nextDayPreview.stops[nextDayPreview.stops.length - 1],
+          mode,
+          nextDaysPreview,
+        )
+      }
+    }
   }
 
   const handleSelectCity = (day: ItineraryDay, city: CitySuggestion) => {
@@ -475,10 +655,40 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
         bookingStatus: 'walk-in',
         tags: [],
       }
+      const wasEmpty = activeDay.stops.length === 0
       updateDay(activeDay.id, (d) => ({
         ...d,
         stops: [...d.stops, newStop],
       }))
+
+      if (dayAccommodations) {
+        if (wasEmpty && dayAccommodations.startAccommodation) {
+          void recalculateAccommodationTransit(
+            activeDay.id,
+            'start',
+            dayAccommodations.startAccommodation,
+            newStop,
+            normalizeSimpleMode(
+              activeDay.startAccommodationTransit?.mode ??
+                dayAccommodations.startAccommodation.defaultTransitMode ??
+                'train',
+            ),
+          )
+        }
+        if (dayAccommodations.endAccommodation) {
+          void recalculateAccommodationTransit(
+            activeDay.id,
+            'end',
+            dayAccommodations.endAccommodation,
+            newStop,
+            normalizeSimpleMode(
+              activeDay.endAccommodationTransit?.mode ??
+                dayAccommodations.endAccommodation.defaultTransitMode ??
+                'train',
+            ),
+          )
+        }
+      }
     } else if (stopDialog.stopId) {
       const idx = activeDay.stops.findIndex((s) => s.id === stopDialog.stopId)
       const existing = idx >= 0 ? activeDay.stops[idx] : null
@@ -522,6 +732,35 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
               normalizeSimpleMode(prevStop.transitToNext.mode),
             )
           }
+          if (idx === 0 && dayAccommodations?.startAccommodation) {
+            void recalculateAccommodationTransit(
+              activeDay.id,
+              'start',
+              dayAccommodations.startAccommodation,
+              updatedStop,
+              normalizeSimpleMode(
+                activeDay.startAccommodationTransit?.mode ??
+                  dayAccommodations.startAccommodation.defaultTransitMode ??
+                  'train',
+              ),
+            )
+          }
+          if (
+            idx === activeDay.stops.length - 1 &&
+            dayAccommodations?.endAccommodation
+          ) {
+            void recalculateAccommodationTransit(
+              activeDay.id,
+              'end',
+              dayAccommodations.endAccommodation,
+              updatedStop,
+              normalizeSimpleMode(
+                activeDay.endAccommodationTransit?.mode ??
+                  dayAccommodations.endAccommodation.defaultTransitMode ??
+                  'train',
+              ),
+            )
+          }
         }
       }
     }
@@ -530,23 +769,94 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
   }
 
   const handleMoveStop = (dayId: string, idx: number, delta: -1 | 1) => {
-    updateDay(dayId, (day) => {
-      const targetIdx = idx + delta
-      if (targetIdx < 0 || targetIdx >= day.stops.length) return day
-      const copy = [...day.stops]
-      const [moved] = copy.splice(idx, 1)
-      copy.splice(targetIdx, 0, moved)
-      return { ...day, stops: copy }
-    })
+    const day = days.find((d) => d.id === dayId)
+    if (!day) return
+    const targetIdx = idx + delta
+    if (targetIdx < 0 || targetIdx >= day.stops.length) return
+    const nextStops = [...day.stops]
+    const [moved] = nextStops.splice(idx, 1)
+    nextStops.splice(targetIdx, 0, moved)
+
+    updateDay(dayId, (d) => ({ ...d, stops: nextStops }))
+
+    const res = resolveDayAccommodations(day, accommodations, days)
+    if (nextStops[0]?.id !== day.stops[0]?.id && res.startAccommodation) {
+      void recalculateAccommodationTransit(
+        dayId,
+        'start',
+        res.startAccommodation,
+        nextStops[0],
+        normalizeSimpleMode(
+          day.startAccommodationTransit?.mode ??
+            res.startAccommodation.defaultTransitMode ??
+            'train',
+        ),
+      )
+    }
+    const prevLast = day.stops[day.stops.length - 1]
+    const nextLast = nextStops[nextStops.length - 1]
+    if (nextLast?.id !== prevLast?.id && res.endAccommodation) {
+      void recalculateAccommodationTransit(
+        dayId,
+        'end',
+        res.endAccommodation,
+        nextLast,
+        normalizeSimpleMode(
+          day.endAccommodationTransit?.mode ??
+            res.endAccommodation.defaultTransitMode ??
+            'train',
+        ),
+      )
+    }
   }
 
   const handleDeleteStop = (dayId: string, stop: ItineraryStop) => {
     const confirmed = window.confirm(`Delete stop "${stop.title}"?`)
     if (!confirmed) return
-    updateDay(dayId, (day) => ({
-      ...day,
-      stops: day.stops.filter((s) => s.id !== stop.id),
+    const day = days.find((d) => d.id === dayId)
+    const nextStops = day ? day.stops.filter((s) => s.id !== stop.id) : []
+
+    updateDay(dayId, (d) => ({
+      ...d,
+      stops: d.stops.filter((s) => s.id !== stop.id),
+      startAccommodationTransit:
+        nextStops.length === 0 ? undefined : d.startAccommodationTransit,
+      endAccommodationTransit:
+        nextStops.length === 0 ? undefined : d.endAccommodationTransit,
     }))
+
+    if (day && nextStops.length > 0) {
+      const res = resolveDayAccommodations(day, accommodations, days)
+      if (day.stops[0]?.id === stop.id && res.startAccommodation) {
+        void recalculateAccommodationTransit(
+          dayId,
+          'start',
+          res.startAccommodation,
+          nextStops[0],
+          normalizeSimpleMode(
+            day.startAccommodationTransit?.mode ??
+              res.startAccommodation.defaultTransitMode ??
+              'train',
+          ),
+        )
+      }
+      if (
+        day.stops[day.stops.length - 1]?.id === stop.id &&
+        res.endAccommodation
+      ) {
+        void recalculateAccommodationTransit(
+          dayId,
+          'end',
+          res.endAccommodation,
+          nextStops[nextStops.length - 1],
+          normalizeSimpleMode(
+            day.endAccommodationTransit?.mode ??
+              res.endAccommodation.defaultTransitMode ??
+              'train',
+          ),
+        )
+      }
+    }
   }
 
   const handleRemoveTransit = (dayId: string, stopId: string) => {
@@ -775,6 +1085,51 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                 )}
               </div>
             </div>
+
+            {/* Linked Accommodation Strip (managed in Accommodations section) */}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5">
+              <div className="flex min-w-0 items-center gap-2 text-xs">
+                <BedDouble className="h-4 w-4 shrink-0 text-[#1B365D]" />
+                {dayAccommodations?.headerAccommodation ? (
+                  <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                    <span className="font-semibold text-[#64748B]">
+                      Accommodation:
+                    </span>
+                    <span className="font-bold text-[#111827]">
+                      {dayAccommodations.headerAccommodation.name}
+                    </span>
+                    {dayAccommodations.isCheckoutOnlyDay && (
+                      <span className="rounded-md bg-slate-200/80 px-1.5 py-0.5 text-[10px] font-semibold text-[#475569]">
+                        Check-out morning
+                      </span>
+                    )}
+                    {dayAccommodations.startAccommodation &&
+                      dayAccommodations.endAccommodation &&
+                      dayAccommodations.startAccommodation.id !==
+                        dayAccommodations.endAccommodation.id && (
+                        <span className="text-[11px] text-[#64748B]">
+                          (Departing {dayAccommodations.startAccommodation.name})
+                        </span>
+                      )}
+                  </div>
+                ) : (
+                  <span className="text-[#64748B]">
+                    No accommodation linked for this date yet.
+                  </span>
+                )}
+              </div>
+              {onOpenAccommodations && (
+                <button
+                  type="button"
+                  onClick={onOpenAccommodations}
+                  className="shrink-0 text-[11px] font-bold text-[#1B365D] hover:underline"
+                >
+                  {dayAccommodations?.headerAccommodation
+                    ? 'Edit in Accommodations →'
+                    : 'Add in Accommodations →'}
+                </button>
+              )}
+            </div>
           </section>
 
           {/* Stops & Transit Section */}
@@ -786,7 +1141,8 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                 </h3>
                 <p className="text-xs text-[#64748B]">
                   Add stops with a title, map location, and description, then
-                  connect stops with Train, Car, or Walk transit.
+                  choose Train, Car, or Walk transit between accommodation and
+                  stops.
                 </p>
               </div>
               <button
@@ -820,6 +1176,150 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
               </div>
             ) : (
               <div className="space-y-0">
+                {/* Start of Day: Accommodation Card + Transit to First Stop */}
+                {dayAccommodations?.startAccommodation && (() => {
+                  const startAcc = dayAccommodations.startAccommodation
+                  const firstStop = activeDay.stops[0]
+                  const startTransit = activeDay.startAccommodationTransit
+                  const startHasCoords = Boolean(
+                    getAccommodationCoords(startAcc, days),
+                  )
+                  const startAccStop = accommodationToVirtualStop(
+                    startAcc,
+                    activeDay.id,
+                    days,
+                  )
+                  const activeStartMode = normalizeSimpleMode(
+                    startTransit?.mode ?? startAcc.defaultTransitMode ?? 'train',
+                  )
+                  const startLocLabel = getAccommodationLocationLabel(startAcc)
+
+                  return (
+                    <div>
+                      <div className="rounded-2xl border border-[#1B365D]/20 bg-[#F8FAFC] px-4 py-3 shadow-2xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#1B365D]/12 text-[#1B365D]">
+                              <BedDouble className="h-3.5 w-3.5" />
+                            </span>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="rounded-md bg-[#1B365D] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
+                                  {dayAccommodations.isStartCheckout
+                                    ? 'Start · Check-out'
+                                    : 'Start · Stay'}
+                                </span>
+                                <span className="truncate text-sm font-bold text-[#111827]">
+                                  {startAcc.name}
+                                </span>
+                              </div>
+                              {startLocLabel && (
+                                <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[#64748B]">
+                                  <MapPin className="h-3 w-3 shrink-0 text-[#1E7A6E]" />
+                                  <span className="truncate">
+                                    {startLocLabel}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Transit Connector: Start Accommodation -> First Stop */}
+                      <div className="relative flex flex-col items-center py-2.5">
+                        <div
+                          className="absolute top-0 bottom-0 left-1/2 w-px -translate-x-1/2 border-l-2 border-dashed border-[#CBD5E1]"
+                          aria-hidden="true"
+                        />
+                        {startHasCoords ? (
+                          <div className="relative z-10 flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 rounded-xl border border-[#DCE2EC] bg-white px-3 py-1.5 shadow-2xs">
+                            <div className="flex items-center gap-1">
+                              {TRANSIT_OPTIONS.map((opt) => {
+                                const Icon = opt.icon
+                                const selected = activeStartMode === opt.mode
+                                return (
+                                  <button
+                                    key={opt.mode}
+                                    type="button"
+                                    disabled={calculatingAccTransit.start}
+                                    onClick={() =>
+                                      void recalculateAccommodationTransit(
+                                        activeDay.id,
+                                        'start',
+                                        startAcc,
+                                        firstStop,
+                                        opt.mode,
+                                      )
+                                    }
+                                    className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors ${
+                                      selected
+                                        ? 'bg-[#1B365D] text-white shadow-2xs'
+                                        : 'text-[#475569] hover:bg-slate-100'
+                                    }`}
+                                  >
+                                    <Icon className="h-3 w-3" />
+                                    <span>{opt.label}</span>
+                                  </button>
+                                )
+                              })}
+                            </div>
+
+                            <span className="hidden h-4 w-px bg-[#E2E8F0] sm:inline-block" />
+
+                            <div className="flex flex-wrap items-center justify-center gap-1.5">
+                              {calculatingAccTransit.start ? (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B]">
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                  <span>Calculating...</span>
+                                </span>
+                              ) : startTransit ? (
+                                <>
+                                  <span className="font-mono-code text-xs font-bold text-[#1E7A6E]">
+                                    {startTransit.duration}
+                                  </span>
+                                  {typeof startTransit.distanceKm ===
+                                    'number' &&
+                                    startTransit.distanceKm > 0 && (
+                                      <span className="text-[11px] text-[#64748B]">
+                                        ({startTransit.distanceKm.toFixed(0)}{' '}
+                                        km)
+                                      </span>
+                                    )}
+                                </>
+                              ) : (
+                                <span className="text-[11px] text-[#64748B]">
+                                  Choose transit mode
+                                </span>
+                              )}
+
+                              <a
+                                href={buildGoogleMapsDirectionsUrl(
+                                  startAccStop,
+                                  firstStop,
+                                  activeStartMode,
+                                )}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-0.5 rounded-lg px-1.5 py-1 text-[11px] font-semibold text-[#1B365D] hover:bg-slate-100"
+                                title="Open directions in Google Maps"
+                              >
+                                <span>Maps</span>
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="relative z-10 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-800">
+                            Select accommodation from map dropdown to calculate
+                            transit time.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )
+                })()}
+
                 {activeDay.stops.map((stop, idx) => {
                   const nextStop = activeDay.stops[idx + 1]
                   const locLabel = getStopLocationLabel(stop)
@@ -1085,6 +1585,148 @@ export function DaysStopsSection({ bundle, onChange }: DaysStopsSectionProps) {
                     </div>
                   )
                 })}
+
+                {/* End of Day: Transit from Last Stop + Accommodation Card */}
+                {dayAccommodations?.endAccommodation && (() => {
+                  const endAcc = dayAccommodations.endAccommodation
+                  const lastStop = activeDay.stops[activeDay.stops.length - 1]
+                  const endTransit = activeDay.endAccommodationTransit
+                  const endHasCoords = Boolean(
+                    getAccommodationCoords(endAcc, days),
+                  )
+                  const endAccStop = accommodationToVirtualStop(
+                    endAcc,
+                    activeDay.id,
+                    days,
+                  )
+                  const activeEndMode = normalizeSimpleMode(
+                    endTransit?.mode ?? endAcc.defaultTransitMode ?? 'train',
+                  )
+                  const endLocLabel = getAccommodationLocationLabel(endAcc)
+
+                  return (
+                    <div>
+                      {/* Transit Connector: Last Stop -> End Accommodation */}
+                      <div className="relative flex flex-col items-center py-2.5">
+                        <div
+                          className="absolute top-0 bottom-0 left-1/2 w-px -translate-x-1/2 border-l-2 border-dashed border-[#CBD5E1]"
+                          aria-hidden="true"
+                        />
+                        {endHasCoords ? (
+                          <div className="relative z-10 flex flex-wrap items-center justify-center gap-x-2 gap-y-1.5 rounded-xl border border-[#DCE2EC] bg-white px-3 py-1.5 shadow-2xs">
+                            <div className="flex items-center gap-1">
+                              {TRANSIT_OPTIONS.map((opt) => {
+                                const Icon = opt.icon
+                                const selected = activeEndMode === opt.mode
+                                return (
+                                  <button
+                                    key={opt.mode}
+                                    type="button"
+                                    disabled={calculatingAccTransit.end}
+                                    onClick={() =>
+                                      void recalculateAccommodationTransit(
+                                        activeDay.id,
+                                        'end',
+                                        endAcc,
+                                        lastStop,
+                                        opt.mode,
+                                      )
+                                    }
+                                    className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold transition-colors ${
+                                      selected
+                                        ? 'bg-[#1B365D] text-white shadow-2xs'
+                                        : 'text-[#475569] hover:bg-slate-100'
+                                    }`}
+                                  >
+                                    <Icon className="h-3 w-3" />
+                                    <span>{opt.label}</span>
+                                  </button>
+                                )
+                              })}
+                            </div>
+
+                            <span className="hidden h-4 w-px bg-[#E2E8F0] sm:inline-block" />
+
+                            <div className="flex flex-wrap items-center justify-center gap-1.5">
+                              {calculatingAccTransit.end ? (
+                                <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#64748B]">
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                  <span>Calculating...</span>
+                                </span>
+                              ) : endTransit ? (
+                                <>
+                                  <span className="font-mono-code text-xs font-bold text-[#1E7A6E]">
+                                    {endTransit.duration}
+                                  </span>
+                                  {typeof endTransit.distanceKm === 'number' &&
+                                    endTransit.distanceKm > 0 && (
+                                      <span className="text-[11px] text-[#64748B]">
+                                        ({endTransit.distanceKm.toFixed(0)} km)
+                                      </span>
+                                    )}
+                                </>
+                              ) : (
+                                <span className="text-[11px] text-[#64748B]">
+                                  Choose transit mode
+                                </span>
+                              )}
+
+                              <a
+                                href={buildGoogleMapsDirectionsUrl(
+                                  lastStop,
+                                  endAccStop,
+                                  activeEndMode,
+                                )}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-0.5 rounded-lg px-1.5 py-1 text-[11px] font-semibold text-[#1B365D] hover:bg-slate-100"
+                                title="Open directions in Google Maps"
+                              >
+                                <span>Maps</span>
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="relative z-10 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-800">
+                            Select accommodation from map dropdown to calculate
+                            transit time.
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="rounded-2xl border border-[#1E7A6E]/25 bg-[#F8FAFC] px-4 py-3 shadow-2xs">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#1E7A6E]/12 text-[#1E7A6E]">
+                              <BedDouble className="h-3.5 w-3.5" />
+                            </span>
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="rounded-md bg-[#1E7A6E] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
+                                  {dayAccommodations.isEndCheckin
+                                    ? 'End · Check-in'
+                                    : 'End · Stay'}
+                                </span>
+                                <span className="truncate text-sm font-bold text-[#111827]">
+                                  {endAcc.name}
+                                </span>
+                              </div>
+                              {endLocLabel && (
+                                <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[#64748B]">
+                                  <MapPin className="h-3 w-3 shrink-0 text-[#1E7A6E]" />
+                                  <span className="truncate">
+                                    {endLocLabel}
+                                  </span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })()}
               </div>
             )}
           </section>

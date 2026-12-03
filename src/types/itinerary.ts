@@ -67,6 +67,8 @@ export interface ItineraryDay {
   accentColor: string;
   weatherHint: string;
   overnightBase: string;
+  startAccommodationTransit?: TransitLeg;
+  endAccommodationTransit?: TransitLeg;
   flights?: DayFlight[];
   stops: ItineraryStop[];
 }
@@ -93,7 +95,14 @@ export interface AccommodationInfo {
   dates: string;
   checkIn: string;
   checkOut: string;
+  checkInDate?: string;
+  checkOutDate?: string;
+  location?: string;
   address: string;
+  lat?: number;
+  lng?: number;
+  googlePlaceId?: string;
+  defaultTransitMode?: TransitMode;
   familyPerk: string;
   status: BookingStatus;
   stopId: string;

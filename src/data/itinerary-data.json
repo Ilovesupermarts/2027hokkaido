@@ -157,7 +157,19 @@
             "Local Specialty"
           ]
         }
-      ]
+      ],
+      "startAccommodationTransit": {
+        "mode": "train",
+        "duration": "37 min",
+        "distanceKm": 47,
+        "label": "JR Rapid Airport Express"
+      },
+      "endAccommodationTransit": {
+        "mode": "walk",
+        "duration": "15 min",
+        "distanceKm": 1.3,
+        "label": "Walk · 1.3 km"
+      }
     },
     {
       "id": "day-2",
@@ -305,7 +317,19 @@
             "Dinner"
           ]
         }
-      ]
+      ],
+      "startAccommodationTransit": {
+        "mode": "walk",
+        "duration": "14 min",
+        "distanceKm": 1.2,
+        "label": "Walk · 1.2 km"
+      },
+      "endAccommodationTransit": {
+        "mode": "train",
+        "duration": "10 min",
+        "distanceKm": 1.6,
+        "label": "Namboku Subway Line"
+      }
     },
     {
       "id": "day-3",
@@ -452,7 +476,19 @@
             "Evening"
           ]
         }
-      ]
+      ],
+      "startAccommodationTransit": {
+        "mode": "train",
+        "duration": "32 min",
+        "distanceKm": 34,
+        "label": "JR Rapid Airport"
+      },
+      "endAccommodationTransit": {
+        "mode": "train",
+        "duration": "36 min",
+        "distanceKm": 35,
+        "label": "JR Rapid Airport"
+      }
     },
     {
       "id": "day-4",
@@ -600,7 +636,19 @@
             "Evening Walk"
           ]
         }
-      ]
+      ],
+      "startAccommodationTransit": {
+        "mode": "train",
+        "duration": "1 hr 25 min",
+        "distanceKm": 137,
+        "label": "JR Limited Express Lilac / Kamui"
+      },
+      "endAccommodationTransit": {
+        "mode": "walk",
+        "duration": "3 min",
+        "distanceKm": 0.2,
+        "label": "Walk · 200 m"
+      }
     },
     {
       "id": "day-5",
@@ -745,7 +793,19 @@
             "Relaxation"
           ]
         }
-      ]
+      ],
+      "startAccommodationTransit": {
+        "mode": "walk",
+        "duration": "3 min",
+        "distanceKm": 0.2,
+        "label": "Walk · 200 m"
+      },
+      "endAccommodationTransit": {
+        "mode": "walk",
+        "duration": "1 min",
+        "distanceKm": 0,
+        "label": "Walk · 0 m"
+      }
     },
     {
       "id": "day-6",
@@ -893,7 +953,19 @@
             "Kids Pool"
           ]
         }
-      ]
+      ],
+      "startAccommodationTransit": {
+        "mode": "drive",
+        "duration": "2 hr 35 min",
+        "distanceKm": 185,
+        "label": "Car · 185.0 km"
+      },
+      "endAccommodationTransit": {
+        "mode": "walk",
+        "duration": "1 min",
+        "distanceKm": 0,
+        "label": "Walk · 0 m"
+      }
     },
     {
       "id": "day-7",
@@ -1040,7 +1112,19 @@
             "Famous Breakfast"
           ]
         }
-      ]
+      ],
+      "startAccommodationTransit": {
+        "mode": "drive",
+        "duration": "55 min",
+        "distanceKm": 52,
+        "label": "Car · 52.0 km"
+      },
+      "endAccommodationTransit": {
+        "mode": "walk",
+        "duration": "1 min",
+        "distanceKm": 0,
+        "label": "Walk · 0 m"
+      }
     },
     {
       "id": "day-8",
@@ -1190,7 +1274,13 @@
             "Seikan Tunnel"
           ]
         }
-      ]
+      ],
+      "startAccommodationTransit": {
+        "mode": "walk",
+        "duration": "10 min",
+        "distanceKm": 0.8,
+        "label": "Walk · 800 m"
+      }
     }
   ],
   "flights": [
@@ -1232,7 +1322,13 @@
       "address": "2-5 Kita 5-jo Nishi, Chuo-ku, Sapporo",
       "familyPerk": "Direct indoor JR Station connection & 22F panoramic Sky Resort Spa",
       "status": "booked",
-      "stopId": "d1-s2"
+      "stopId": "d1-s2",
+      "checkInDate": "2027-02-06",
+      "checkOutDate": "2027-02-09",
+      "location": "JR Tower Hotel Nikko Sapporo, 2-5 Kita 5-jo Nishi, Chuo-ku, Sapporo",
+      "lat": 43.0681,
+      "lng": 141.3526,
+      "defaultTransitMode": "train"
     },
     {
       "id": "acc-2",
@@ -1246,7 +1342,13 @@
       "address": "Nakagoryo, Furano, Hokkaido 076-8511",
       "familyPerk": "Steps from Wakuwaku Family Snow Land & Ningle Terrace boardwalk",
       "status": "booked",
-      "stopId": "d4-s4"
+      "stopId": "d4-s4",
+      "checkInDate": "2027-02-09",
+      "checkOutDate": "2027-02-11",
+      "location": "New Furano Prince Hotel, Nakagoryo, Furano, Hokkaido 076-8511",
+      "lat": 43.3204,
+      "lng": 142.3578,
+      "defaultTransitMode": "drive"
     },
     {
       "id": "acc-3",
@@ -1260,7 +1362,13 @@
       "address": "55 Noboribetsuonsencho, Noboribetsu",
       "familyPerk": "35 natural onsen baths + heated indoor family pool with kids’ slide",
       "status": "booked",
-      "stopId": "d6-s5"
+      "stopId": "d6-s5",
+      "checkInDate": "2027-02-11",
+      "checkOutDate": "2027-02-12",
+      "location": "Dai-ichi Takimotokan Ryokan, 55 Noboribetsuonsencho, Noboribetsu",
+      "lat": 42.4963,
+      "lng": 141.1466,
+      "defaultTransitMode": "walk"
     },
     {
       "id": "acc-4",
@@ -1274,7 +1382,13 @@
       "address": "12-6 Toyokawacho, Hakodate, Hokkaido",
       "familyPerk": "Award-winning DIY kaisendon breakfast & rooftop harbor onsen",
       "status": "booked",
-      "stopId": "d7-s5"
+      "stopId": "d7-s5",
+      "checkInDate": "2027-02-12",
+      "checkOutDate": "2027-02-13",
+      "location": "La Vista Hakodate Bay, 12-6 Toyokawacho, Hakodate, Hokkaido",
+      "lat": 41.7681,
+      "lng": 140.7176,
+      "defaultTransitMode": "walk"
     }
   ],
   "transitGuide": [

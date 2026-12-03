@@ -347,6 +347,8 @@ export function App() {
           >
             <ItineraryMap
               visibleDays={visibleDays}
+              allDays={itineraryDays}
+              accommodations={bundle.accommodations}
               selectedDayId={effectiveSelectedDayId}
               selectedStopId={selectedStopId}
               hoveredStopId={hoveredStopId}
@@ -379,6 +381,8 @@ export function App() {
             ) : (
               <TimelinePanel
                 visibleDays={visibleDays}
+                allDays={itineraryDays}
+                accommodations={bundle.accommodations}
                 selectedDayId={effectiveSelectedDayId}
                 selectedStopId={selectedStopId}
                 hoveredStopId={hoveredStopId}
