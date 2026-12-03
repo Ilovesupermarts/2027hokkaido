@@ -1,5 +1,6 @@
 import { BookOpen, Eye, PenLine, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { resolveActivePalette } from '../../theme/haishokuTheme'
 import type { ItineraryBundle } from '../../types/itinerary'
 import {
   countRichTextWords,
@@ -18,6 +19,10 @@ export function OverviewSection({ bundle, onChange }: OverviewSectionProps) {
   const [mode, setMode] = useState<'edit' | 'preview'>('edit')
   const content = bundle.overviewContent ?? ''
   const title = bundle.overviewTitle ?? ''
+  const { activePalette } = useMemo(
+    () => resolveActivePalette(bundle),
+    [bundle],
+  )
 
   const sanitizedPreview = useMemo(
     () => sanitizeRichTextHtml(content),
@@ -148,16 +153,29 @@ export function OverviewSection({ bundle, onChange }: OverviewSectionProps) {
               placeholder="Write your Hokkaido trip overview, highlights, packing reminders, or links..."
             />
           ) : (
-            <div className="rounded-2xl border border-[#E5E9F0] bg-[#FAF7F1] p-5 sm:p-6">
-              <div className="inline-flex items-center gap-1 rounded-md bg-[#A81E44] px-2 py-0.5 font-mono-code text-[10.5px] font-bold tracking-wide text-white">
+            <div
+              className="rounded-2xl border p-5 sm:p-6"
+              style={{
+                backgroundColor: activePalette.tokens.paper,
+                borderColor: activePalette.tokens.border,
+              }}
+            >
+              <div
+                className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-mono-code text-[10.5px] font-bold tracking-wide text-white"
+                style={{ backgroundColor: activePalette.tokens.primaryDeep }}
+              >
                 <BookOpen className="h-3 w-3" />
                 <span>OVERVIEW</span>
               </div>
-              <h3 className="font-editorial mt-2 text-lg font-bold text-[#12354E] sm:text-xl">
+              <h3
+                className="font-editorial mt-2 text-lg font-bold sm:text-xl"
+                style={{ color: activePalette.tokens.ink }}
+              >
                 {previewHeading}
               </h3>
               <div
-                className="my-3.5 border-t border-[#12354E]/12"
+                className="my-3.5 border-t"
+                style={{ borderColor: activePalette.tokens.border }}
                 aria-hidden="true"
               />
               {empty ? (

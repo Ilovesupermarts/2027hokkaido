@@ -8,6 +8,7 @@ import {
   Loader2,
   MapPinned,
   Mountain,
+  Palette,
   RefreshCw,
   X,
 } from 'lucide-react'
@@ -20,6 +21,7 @@ import {
   loadItineraryBundle,
   saveLocalItineraryBundle,
 } from '../data/store'
+import { resolveActivePalette } from '../theme/haishokuTheme'
 import type { ItineraryBundle } from '../types/itinerary'
 import {
   loadGithubConfig,
@@ -31,8 +33,9 @@ import { countRichTextWords } from '../utils/sanitizeHtml'
 import { DaysStopsSection } from './sections/DaysStopsSection'
 import { OverviewSection } from './sections/OverviewSection'
 import { PublishSettingsSection } from './sections/PublishSettingsSection'
+import { ThemeSection } from './sections/ThemeSection'
 
-type AdminSection = 'overview' | 'days' | 'publish'
+type AdminSection = 'overview' | 'days' | 'theme' | 'publish'
 
 interface StatusBanner {
   tone: 'success' | 'info' | 'error'
@@ -165,6 +168,14 @@ export function AdminApp() {
   }
 
   const mainSiteUrl = import.meta.env.BASE_URL || './'
+  const { seasonMode, activePalette } = useMemo(
+    () => resolveActivePalette(draft),
+    [draft],
+  )
+  const themeBadge =
+    seasonMode === 'auto'
+      ? `Auto · ${activePalette.seasonKanji}`
+      : `${activePalette.seasonKanji} ${activePalette.seasonLabel}`
 
   const navItems: {
     id: AdminSection
@@ -183,6 +194,12 @@ export function AdminApp() {
       label: 'Days & Stops',
       badge: `${draft.days.length}d · ${totalStops}`,
       icon: MapPinned,
+    },
+    {
+      id: 'theme',
+      label: 'Theme Color',
+      badge: themeBadge,
+      icon: Palette,
     },
     {
       id: 'publish',
@@ -222,7 +239,7 @@ export function AdminApp() {
                 )}
               </div>
               <p className="hidden text-xs text-[#64748B] sm:block">
-                Edit overview, days, stops &amp; transit — then click Update Main Site.
+                Edit overview, days, stops &amp; theme color — then click Update Main Site.
               </p>
             </div>
           </div>
@@ -434,6 +451,10 @@ export function AdminApp() {
 
           {activeSection === 'days' && (
             <DaysStopsSection bundle={draft} onChange={handleDraftChange} />
+          )}
+
+          {activeSection === 'theme' && (
+            <ThemeSection bundle={draft} onChange={handleDraftChange} />
           )}
 
           {activeSection === 'publish' && (

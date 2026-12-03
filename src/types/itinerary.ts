@@ -147,9 +147,12 @@ export interface TripMetadata {
   }[];
 }
 
+export type ThemeSeasonMode = 'auto' | 'winter' | 'spring' | 'summer' | 'autumn'
+
 export interface ItineraryBundle {
   version: number;
   updatedAt: string;
+  themeSeasonMode?: ThemeSeasonMode;
   overviewTitle?: string;
   overviewContent?: string;
   tripMetadata: TripMetadata;
