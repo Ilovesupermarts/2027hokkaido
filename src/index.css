@@ -52,7 +52,7 @@
   html,
   body,
   #root {
-    height: 100%;
+    min-height: 100%;
     font-family: var(--font-sans);
     background-color: var(--wada-paper);
     color: var(--wada-ink);
@@ -386,4 +386,66 @@
 .flight-arc-pill:hover {
   transform: scale(1.07);
   filter: brightness(0.92);
+}
+
+/* Cinematic dynamic scrolling intro typography & motion */
+.intro-title-shadow {
+  text-shadow:
+    0 2px 12px rgba(7, 19, 34, 0.55),
+    0 8px 34px rgba(7, 19, 34, 0.45);
+}
+
+.intro-subtext-shadow {
+  text-shadow:
+    0 1px 10px rgba(7, 19, 34, 0.65),
+    0 4px 20px rgba(7, 19, 34, 0.45);
+}
+
+@keyframes introWordRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.intro-word-enter {
+  opacity: 0;
+  animation: introWordRise 760ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes introScrollPulse {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(220%);
+    opacity: 0;
+  }
+}
+
+.intro-scroll-pulse {
+  animation: introScrollPulse 1.9s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-word-enter {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+  .intro-scroll-pulse {
+    animation: none;
+    transform: translateY(40%);
+  }
 }

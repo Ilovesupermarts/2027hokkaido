@@ -19,6 +19,12 @@ npm install
 npm run dev
 ```
 
+## Customizing the Intro Showcase
+
+- **Intro Photos**: Upload any `.jpg`, `.jpeg`, `.png`, `.webp`, or `.avif` photos into the [`Image/`](Image/) folder. `1796258169157.jpg` is always shown first, followed automatically by all other photos in the folder in sorted order.
+- **Intro Title**: Edit [`public/intro-title.txt`](public/intro-title.txt) to change the top-positioned intro headline.
+- **Intro Sub-text & Description**: Edit [`public/intro-subtext.txt`](public/intro-subtext.txt) — the first line/paragraph displays as the highlighted sub-text, and any following paragraphs display beneath it in smaller scroll-illuminated editorial text.
+
 ## Customizing the Itinerary (Admin Studio)
 
 - **Web Admin Page:** https://ilovesupermarts.github.io/2027hokkaido/admin.html (or `/2027hokkaido/admin.html` locally during `npm run dev`)
