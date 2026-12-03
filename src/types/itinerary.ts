@@ -67,6 +67,8 @@ export interface ItineraryDay {
   accentColor: string;
   weatherHint: string;
   overnightBase: string;
+  showStartAccommodation?: boolean;
+  showEndAccommodation?: boolean;
   startAccommodationTransit?: TransitLeg;
   endAccommodationTransit?: TransitLeg;
   flights?: DayFlight[];

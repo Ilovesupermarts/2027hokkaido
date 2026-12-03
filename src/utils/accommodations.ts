@@ -25,12 +25,20 @@ export interface DayAccommodationResolution {
   headerAccommodation: AccommodationInfo | null
   /** True when the day only has a morning check-out and no overnight stay */
   isCheckoutOnlyDay: boolean
-  /** Accommodation at the start of the day (previous night's stay, or tonight's stay on arrival day) */
+  /** Active accommodation at the start of the day (respects check-in date logic and per-day override) */
   startAccommodation: AccommodationInfo | null
+  /** Candidate accommodation available if the user enables Start of Day in Admin */
+  availableStartAccommodation: AccommodationInfo | null
+  /** True when starting from accommodation by default (lodged the previous night) */
+  defaultShowStart: boolean
   /** True when departing this accommodation in the morning to check into a different stay or depart */
   isStartCheckout: boolean
-  /** Accommodation at the end of the day (tonight's stay) */
+  /** Active accommodation at the end of the day (respects check-out date logic and per-day override) */
   endAccommodation: AccommodationInfo | null
+  /** Candidate accommodation available if the user enables End of Day in Admin */
+  availableEndAccommodation: AccommodationInfo | null
+  /** True when ending at accommodation by default (lodged tonight) */
+  defaultShowEnd: boolean
   /** True when checking in on this day */
   isEndCheckin: boolean
 }
@@ -241,8 +249,12 @@ export function resolveDayAccommodations(
     headerAccommodation: null,
     isCheckoutOnlyDay: false,
     startAccommodation: null,
+    availableStartAccommodation: null,
+    defaultShowStart: false,
     isStartCheckout: false,
     endAccommodation: null,
+    availableEndAccommodation: null,
+    defaultShowEnd: false,
     isEndCheckin: false,
   }
 
@@ -276,18 +288,28 @@ export function resolveDayAccommodations(
   const stayAcc = stayEntry?.acc ?? null
   const prevNightAcc = prevNightEntry?.acc ?? null
 
-  const startAcc = prevNightAcc ?? stayAcc
-  const endAcc = stayAcc
+  const availableStartAcc = prevNightAcc ?? stayAcc
+  const defaultShowStart = Boolean(prevNightAcc)
+  const effectiveShowStart = day.showStartAccommodation ?? defaultShowStart
+  const startAcc = effectiveShowStart ? availableStartAcc : null
+
+  const availableEndAcc = stayAcc
+  const defaultShowEnd = Boolean(stayAcc)
+  const effectiveShowEnd = day.showEndAccommodation ?? defaultShowEnd
+  const endAcc = effectiveShowEnd ? availableEndAcc : null
+
   const headerAcc = stayAcc ?? prevNightAcc
 
   const isStartCheckout = Boolean(
-    prevNightEntry &&
+    startAcc &&
+      prevNightEntry &&
+      startAcc.id === prevNightEntry.acc.id &&
       prevNightEntry.bounds.checkOutIso === dayIso &&
       (!stayAcc || stayAcc.id !== prevNightAcc?.id),
   )
 
   const isEndCheckin = Boolean(
-    stayEntry && stayEntry.bounds.checkInIso === dayIso,
+    endAcc && stayEntry && stayEntry.bounds.checkInIso === dayIso,
   )
 
   const isCheckoutOnlyDay = Boolean(!stayAcc && prevNightAcc)
@@ -296,8 +318,12 @@ export function resolveDayAccommodations(
     headerAccommodation: headerAcc,
     isCheckoutOnlyDay,
     startAccommodation: startAcc,
+    availableStartAccommodation: availableStartAcc,
+    defaultShowStart,
     isStartCheckout,
     endAccommodation: endAcc,
+    availableEndAccommodation: availableEndAcc,
+    defaultShowEnd,
     isEndCheckin,
   }
 }

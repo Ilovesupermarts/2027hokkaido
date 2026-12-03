@@ -7,6 +7,7 @@ import {
   Car,
   CloudSun,
   ExternalLink,
+  EyeOff,
   Footprints,
   Loader2,
   MapPin,
@@ -361,6 +362,59 @@ export function DaysStopsSection({
     }
   }, [activeDay, dayAccommodations, days, updateDay])
 
+  const handleToggleDayAccommodation = (
+    day: ItineraryDay,
+    side: 'start' | 'end',
+    nextEnabled: boolean,
+  ) => {
+    const res = resolveDayAccommodations(day, accommodations, days)
+    const defaultShow =
+      side === 'start' ? res.defaultShowStart : res.defaultShowEnd
+    const overrideValue = nextEnabled === defaultShow ? undefined : nextEnabled
+    const candidateAcc =
+      side === 'start'
+        ? res.availableStartAccommodation
+        : res.availableEndAccommodation
+
+    autoAccCalcKeyRef.current = ''
+    updateDay(day.id, (d) =>
+      side === 'start'
+        ? {
+            ...d,
+            showStartAccommodation: overrideValue,
+            startAccommodationTransit: nextEnabled
+              ? d.startAccommodationTransit
+              : undefined,
+          }
+        : {
+            ...d,
+            showEndAccommodation: overrideValue,
+            endAccommodationTransit: nextEnabled
+              ? d.endAccommodationTransit
+              : undefined,
+          },
+    )
+
+    if (nextEnabled && candidateAcc && day.stops.length > 0) {
+      const targetStop =
+        side === 'start' ? day.stops[0] : day.stops[day.stops.length - 1]
+      const existingTransit =
+        side === 'start'
+          ? day.startAccommodationTransit
+          : day.endAccommodationTransit
+      const mode = normalizeSimpleMode(
+        existingTransit?.mode ?? candidateAcc.defaultTransitMode ?? 'train',
+      )
+      void recalculateAccommodationTransit(
+        day.id,
+        side,
+        candidateAcc,
+        targetStop,
+        mode,
+      )
+    }
+  }
+
   const handleDayDatePick = (dayId: string, iso: string) => {
     const fmt = formatIsoDate(iso)
     if (!fmt) return
@@ -374,6 +428,8 @@ export function DaysStopsSection({
           date: fmt.date,
           shortDate: fmt.shortDate,
           weekday: fmt.weekday,
+          showStartAccommodation: undefined,
+          showEndAccommodation: undefined,
         }
       : null
     const nextDaysPreview = days.map((d) =>
@@ -392,6 +448,8 @@ export function DaysStopsSection({
               shortDate: fmt.shortDate,
               weekday: fmt.weekday,
               overnightBase: nextAccRes?.headerAccommodation?.name ?? '',
+              showStartAccommodation: undefined,
+              showEndAccommodation: undefined,
               startAccommodationTransit: nextAccRes?.startAccommodation
                 ? d.startAccommodationTransit
                 : undefined,
@@ -1197,33 +1255,44 @@ export function DaysStopsSection({
                   return (
                     <div>
                       <div className="rounded-2xl border border-[#1B365D]/20 bg-[#F8FAFC] px-4 py-3 shadow-2xs">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#1B365D]/12 text-[#1B365D]">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#1B365D]/12 text-[#1B365D]">
                               <BedDouble className="h-3.5 w-3.5" />
                             </span>
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="rounded-md bg-[#1B365D] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
-                                  {dayAccommodations.isStartCheckout
-                                    ? 'Start · Check-out'
-                                    : 'Start · Stay'}
-                                </span>
-                                <span className="truncate text-sm font-bold text-[#111827]">
-                                  {startAcc.name}
-                                </span>
-                              </div>
-                              {startLocLabel && (
-                                <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[#64748B]">
-                                  <MapPin className="h-3 w-3 shrink-0 text-[#1E7A6E]" />
-                                  <span className="truncate">
-                                    {startLocLabel}
-                                  </span>
-                                </div>
-                              )}
-                            </div>
+                            <span className="rounded-md bg-[#1B365D] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
+                              {dayAccommodations.isStartCheckout
+                                ? 'Start · Check-out'
+                                : 'Start · Stay'}
+                            </span>
                           </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleToggleDayAccommodation(
+                                activeDay,
+                                'start',
+                                false,
+                              )
+                            }
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#64748B] transition-colors hover:bg-slate-200/70 hover:text-[#111827]"
+                            title="Hide start-of-day accommodation for this day"
+                          >
+                            <EyeOff className="h-3 w-3" />
+                            <span>Hide</span>
+                          </button>
                         </div>
+                        <div className="mt-1.5 text-sm font-bold text-[#111827]">
+                          {startAcc.name}
+                        </div>
+                        {startLocLabel && (
+                          <div className="mt-0.5 flex items-start gap-1 text-[11px] text-[#64748B]">
+                            <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-[#1E7A6E]" />
+                            <span className="min-w-0 break-words">
+                              {startLocLabel}
+                            </span>
+                          </div>
+                        )}
                       </div>
 
                       {/* Transit Connector: Start Accommodation -> First Stop */}
@@ -1319,6 +1388,35 @@ export function DaysStopsSection({
                     </div>
                   )
                 })()}
+
+                {/* Optional Start-of-Day Accommodation Toggle when hidden / not checked in yet */}
+                {dayAccommodations &&
+                  !dayAccommodations.startAccommodation &&
+                  dayAccommodations.availableStartAccommodation && (
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-[#CBD5E1] bg-white/80 px-3.5 py-2 text-[11px]">
+                      <div className="flex min-w-0 items-center gap-1.5 text-[#64748B]">
+                        <BedDouble className="h-3.5 w-3.5 shrink-0 text-[#94A3B8]" />
+                        <span>
+                          {!dayAccommodations.defaultShowStart
+                            ? 'Check-in day — starts directly at Stop 1'
+                            : 'Start-of-day accommodation hidden'}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleToggleDayAccommodation(activeDay, 'start', true)
+                        }
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#DCE2EC] bg-[#FAFBFD] px-2.5 py-1 font-semibold text-[#1B365D] transition-colors hover:border-[#1B365D] hover:bg-[#1B365D] hover:text-white"
+                      >
+                        <Plus className="h-3 w-3" />
+                        <span>
+                          Start from{' '}
+                          {dayAccommodations.availableStartAccommodation.name}
+                        </span>
+                      </button>
+                    </div>
+                  )}
 
                 {activeDay.stops.map((stop, idx) => {
                   const nextStop = activeDay.stops[idx + 1]
@@ -1696,37 +1794,73 @@ export function DaysStopsSection({
                       </div>
 
                       <div className="rounded-2xl border border-[#1E7A6E]/25 bg-[#F8FAFC] px-4 py-3 shadow-2xs">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex min-w-0 items-center gap-2.5">
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-[#1E7A6E]/12 text-[#1E7A6E]">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#1E7A6E]/12 text-[#1E7A6E]">
                               <BedDouble className="h-3.5 w-3.5" />
                             </span>
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="rounded-md bg-[#1E7A6E] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
-                                  {dayAccommodations.isEndCheckin
-                                    ? 'End · Check-in'
-                                    : 'End · Stay'}
-                                </span>
-                                <span className="truncate text-sm font-bold text-[#111827]">
-                                  {endAcc.name}
-                                </span>
-                              </div>
-                              {endLocLabel && (
-                                <div className="mt-0.5 flex items-center gap-1 text-[11px] text-[#64748B]">
-                                  <MapPin className="h-3 w-3 shrink-0 text-[#1E7A6E]" />
-                                  <span className="truncate">
-                                    {endLocLabel}
-                                  </span>
-                                </div>
-                              )}
-                            </div>
+                            <span className="rounded-md bg-[#1E7A6E] px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
+                              {dayAccommodations.isEndCheckin
+                                ? 'End · Check-in'
+                                : 'End · Stay'}
+                            </span>
                           </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleToggleDayAccommodation(
+                                activeDay,
+                                'end',
+                                false,
+                              )
+                            }
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-[#64748B] transition-colors hover:bg-slate-200/70 hover:text-[#111827]"
+                            title="Hide end-of-day accommodation for this day"
+                          >
+                            <EyeOff className="h-3 w-3" />
+                            <span>Hide</span>
+                          </button>
                         </div>
+                        <div className="mt-1.5 text-sm font-bold text-[#111827]">
+                          {endAcc.name}
+                        </div>
+                        {endLocLabel && (
+                          <div className="mt-0.5 flex items-start gap-1 text-[11px] text-[#64748B]">
+                            <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-[#1E7A6E]" />
+                            <span className="min-w-0 break-words">
+                              {endLocLabel}
+                            </span>
+                          </div>
+                        )}
                       </div>
                     </div>
                   )
                 })()}
+
+                {/* Optional End-of-Day Accommodation Toggle when manually hidden */}
+                {dayAccommodations &&
+                  !dayAccommodations.endAccommodation &&
+                  dayAccommodations.availableEndAccommodation && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-dashed border-[#CBD5E1] bg-white/80 px-3.5 py-2 text-[11px]">
+                      <div className="flex min-w-0 items-center gap-1.5 text-[#64748B]">
+                        <BedDouble className="h-3.5 w-3.5 shrink-0 text-[#94A3B8]" />
+                        <span>End-of-day accommodation hidden</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleToggleDayAccommodation(activeDay, 'end', true)
+                        }
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#DCE2EC] bg-[#FAFBFD] px-2.5 py-1 font-semibold text-[#1E7A6E] transition-colors hover:border-[#1E7A6E] hover:bg-[#1E7A6E] hover:text-white"
+                      >
+                        <Plus className="h-3 w-3" />
+                        <span>
+                          End at{' '}
+                          {dayAccommodations.availableEndAccommodation.name}
+                        </span>
+                      </button>
+                    </div>
+                  )}
               </div>
             )}
           </section>

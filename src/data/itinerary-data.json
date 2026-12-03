@@ -158,12 +158,6 @@
           ]
         }
       ],
-      "startAccommodationTransit": {
-        "mode": "train",
-        "duration": "37 min",
-        "distanceKm": 47,
-        "label": "JR Rapid Airport Express"
-      },
       "endAccommodationTransit": {
         "mode": "walk",
         "duration": "15 min",
