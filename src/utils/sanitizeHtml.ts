@@ -267,18 +267,34 @@ export function sanitizeRichTextElement(root: HTMLElement): string {
   return container.innerHTML.trim()
 }
 
+function convertPlainTextNewlines(raw: string): string {
+  if (!raw.includes('\n') || /<[a-z][^>]*>/i.test(raw)) {
+    return raw
+  }
+  const escaped = raw
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+  return escaped
+    .split(/\n{2,}/)
+    .map((block) => `<p>${block.replace(/\n/g, '<br>')}</p>`)
+    .join('')
+}
+
 /**
  * Sanitizes rich-text HTML using a strict tag and attribute allowlist.
- * Safe for rendering inside OverviewPanel and for cleaning pasted HTML in Admin Studio.
+ * Safe for rendering inside OverviewPanel, TimelinePanel, and map popups,
+ * and for cleaning pasted HTML in Admin Studio.
  */
 export function sanitizeRichTextHtml(rawHtml: string | undefined | null): string {
   if (!rawHtml || !rawHtml.trim()) return ''
+  const prepared = convertPlainTextNewlines(rawHtml)
   if (typeof DOMParser === 'undefined') {
-    return rawHtml.replace(/<script[\s\S]*?<\/script>/gi, '')
+    return prepared.replace(/<script[\s\S]*?<\/script>/gi, '')
   }
 
   const parser = new DOMParser()
-  const parsed = parser.parseFromString(rawHtml, 'text/html')
+  const parsed = parser.parseFromString(prepared, 'text/html')
   return sanitizeRichTextElement(parsed.body)
 }
 

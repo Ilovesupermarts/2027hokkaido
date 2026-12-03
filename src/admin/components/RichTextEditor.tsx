@@ -32,6 +32,8 @@ interface RichTextEditorProps {
   value: string
   onChange: (nextHtml: string) => void
   placeholder?: string
+  ariaLabel?: string
+  minHeightClass?: string
 }
 
 interface FormatState {
@@ -118,6 +120,8 @@ export function RichTextEditor({
   value,
   onChange,
   placeholder = 'Write your trip overview, highlights, and key travel notes...',
+  ariaLabel = 'Overview content editor',
+  minHeightClass = 'min-h-[280px] sm:min-h-[340px]',
 }: RichTextEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null)
   const lastEmittedRef = useRef<string | null>(null)
@@ -615,7 +619,7 @@ export function RichTextEditor({
         suppressContentEditableWarning
         role="textbox"
         aria-multiline="true"
-        aria-label="Overview content editor"
+        aria-label={ariaLabel}
         data-empty={isEmpty ? 'true' : 'false'}
         data-placeholder={placeholder}
         onInput={emitCurrentHtml}
@@ -623,7 +627,7 @@ export function RichTextEditor({
         onMouseUp={syncFormatState}
         onFocus={syncFormatState}
         onPaste={handlePaste}
-        className="admin-richtext overview-richtext min-h-[280px] cursor-text px-4 py-3.5 focus:outline-none sm:min-h-[340px] sm:px-5 sm:py-4"
+        className={`admin-richtext overview-richtext ${minHeightClass} cursor-text px-4 py-3.5 focus:outline-none sm:px-5 sm:py-4`}
       />
     </div>
   )

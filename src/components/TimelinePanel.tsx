@@ -26,6 +26,7 @@ import {
   buildGoogleMapsPlaceUrl,
   getStopLocationLabel,
 } from '../utils/routing'
+import { isRichTextEmpty, sanitizeRichTextHtml } from '../utils/sanitizeHtml'
 
 interface TimelinePanelProps {
   visibleDays: { day: ItineraryDay; stops: ItineraryStop[] }[]
@@ -323,10 +324,18 @@ export function TimelinePanel({
                             )}
 
                             {/* Description */}
-                            {stop.summary && (
-                              <p className="mt-2 text-[0.8125rem] leading-relaxed text-[var(--wada-ink-soft)]">
-                                {stop.summary}
-                              </p>
+                            {!isRichTextEmpty(stop.summary) && (
+                              <div
+                                className="overview-richtext stop-richtext mt-2"
+                                onClick={(e) => {
+                                  if ((e.target as HTMLElement).closest('a')) {
+                                    e.stopPropagation()
+                                  }
+                                }}
+                                dangerouslySetInnerHTML={{
+                                  __html: sanitizeRichTextHtml(stop.summary),
+                                }}
+                              />
                             )}
 
                             {/* Footer: Purpose on left, Pin & Maps actions on right */}
