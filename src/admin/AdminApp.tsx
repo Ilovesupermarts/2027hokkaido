@@ -293,7 +293,7 @@ export function AdminApp() {
           <div className="lg:sticky lg:top-24 lg:space-y-4">
             <nav
               aria-label="Admin editor sections"
-              className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:rounded-2xl lg:border lg:border-[#E5E9F0] lg:bg-white lg:p-2 lg:shadow-2xs"
+              className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:flex lg:flex-col lg:gap-1.5 lg:rounded-2xl lg:border lg:border-[#E5E9F0] lg:bg-white lg:p-2 lg:shadow-2xs"
             >
               {navItems.map((item) => {
                 const Icon = item.icon
@@ -304,19 +304,19 @@ export function AdminApp() {
                     id={`admin-nav-${item.id}`}
                     type="button"
                     onClick={() => setActiveSection(item.id)}
-                    className={`flex shrink-0 items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-all lg:w-full ${
+                    className={`flex min-w-0 flex-col items-start justify-center gap-1 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-all lg:w-full lg:flex-row lg:items-center lg:justify-between lg:gap-2.5 ${
                       active
                         ? 'bg-[#1B365D] text-white shadow-xs'
                         : 'border border-[#E5E9F0] bg-white text-[#334155] hover:bg-[#F8FAFC] hover:text-[#111827] lg:border-transparent'
                     }`}
                   >
-                    <span className="flex items-center gap-2.5">
+                    <span className="flex min-w-0 items-center gap-2">
                       <Icon className="h-4 w-4 shrink-0" />
-                      <span>{item.label}</span>
+                      <span className="truncate">{item.label}</span>
                     </span>
                     {item.badge && (
                       <span
-                        className={`rounded-md px-1.5 py-0.5 font-mono-code text-[10px] font-semibold ${
+                        className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono-code text-[10px] font-semibold ${
                           active
                             ? 'bg-white/20 text-white'
                             : 'bg-[#F1F5F9] text-[#64748B]'
