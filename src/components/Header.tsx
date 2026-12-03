@@ -1,4 +1,4 @@
-import { Mountain } from 'lucide-react'
+import { Image as ImageIcon, Mountain } from 'lucide-react'
 import type {
   DetectedSeasonInfo,
   SeasonalPalette,
@@ -14,6 +14,7 @@ interface HeaderProps {
   detectedSeason: DetectedSeasonInfo
   seasonMode: SeasonMode
   onSeasonModeChange: (mode: SeasonMode) => void
+  onBackToIntro?: () => void
 }
 
 export function Header({
@@ -23,6 +24,7 @@ export function Header({
   detectedSeason,
   seasonMode,
   onSeasonModeChange,
+  onBackToIntro,
 }: HeaderProps) {
   const { tokens } = activePalette
 
@@ -60,9 +62,9 @@ export function Header({
           </div>
 
           <div className="flex min-w-0 items-center gap-2">
-            <h1 className="font-editorial truncate text-[16px] font-bold tracking-tight text-[var(--wada-ink)] lg:text-xl">
+            <h2 className="font-editorial truncate text-[16px] font-bold tracking-tight text-[var(--wada-ink)] lg:text-xl">
               {tripMetadata.title}
-            </h1>
+            </h2>
             {shortDateRange && (
               <span
                 className="hidden shrink-0 rounded-full border px-2 py-0.5 font-mono-code text-[10px] font-semibold min-[420px]:inline-flex lg:px-2.5 lg:text-[11px]"
@@ -78,8 +80,20 @@ export function Header({
           </div>
         </div>
 
-        {/* Right Controls: Seasonal Palette Picker */}
+        {/* Right Controls: Back to Intro & Seasonal Palette Picker */}
         <div className="flex items-center gap-1.5 sm:gap-2">
+          {onBackToIntro && (
+            <button
+              id="header-back-to-intro-btn"
+              type="button"
+              onClick={onBackToIntro}
+              title="Scroll back to photo intro"
+              className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[var(--wada-border)] bg-[var(--wada-surface)] px-2.5 text-xs font-semibold text-[var(--wada-ink)] transition-colors hover:border-[var(--wada-border-strong)] hover:bg-white lg:h-9 lg:px-3"
+            >
+              <ImageIcon className="h-3.5 w-3.5 text-[var(--wada-secondary-deep)]" />
+              <span className="hidden sm:inline">Intro</span>
+            </button>
+          )}
           <PalettePopover
             activePalette={activePalette}
             detectedSeason={detectedSeason}

@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DaySelectorBar, type MobileViewMode } from './components/DaySelectorBar'
 import { Header } from './components/Header'
 import { InkWashBackground } from './components/InkWashBackground'
+import { IntroShowcase } from './components/IntroShowcase'
 import { ItineraryMap } from './components/ItineraryMap'
 import { MobileBottomNav } from './components/MobileBottomNav'
 import { TimelinePanel } from './components/TimelinePanel'
+import { INTRO_PHOTOS } from './data/introContent'
 import { deriveShortDateRange, useItineraryBundle } from './data/store'
 import {
   applySeasonalThemeToDocument,
@@ -20,6 +22,8 @@ export function App() {
   const { bundle } = useItineraryBundle()
   const itineraryDays = bundle.days
   const shortDateRange = useMemo(() => deriveShortDateRange(bundle), [bundle])
+  const itinerarySectionRef = useRef<HTMLElement>(null)
+  const hasIntroPhotos = INTRO_PHOTOS.length > 0
 
   // Sanzo Wada seasonal color theme auto-matched to travel dates
   const detectedSeason = useMemo(() => detectSeasonFromBundle(bundle), [bundle])
@@ -45,10 +49,44 @@ export function App() {
   const [mobileView, setMobileView] = useState<MobileViewMode>('split')
   const [fitTrigger, setFitTrigger] = useState(0)
   const [locateTrigger, setLocateTrigger] = useState(0)
+  const hasFittedOnEnterRef = useRef(false)
 
   useEffect(() => {
     document.title = `${bundle.tripMetadata.title} — Travel Itinerary & Map`
   }, [bundle.tripMetadata.title])
+
+  // Ensure Leaflet map invalidates & fits cleanly the first time the user scrolls into the itinerary
+  useEffect(() => {
+    const el = itinerarySectionRef.current
+    if (!el || !hasIntroPhotos || typeof IntersectionObserver === 'undefined') {
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          window.dispatchEvent(new Event('resize'))
+          if (!hasFittedOnEnterRef.current) {
+            hasFittedOnEnterRef.current = true
+            setFitTrigger((n) => n + 1)
+          }
+        }
+      },
+      { threshold: 0.15 },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [hasIntroPhotos])
+
+  const handleEnterItinerary = useCallback(() => {
+    itinerarySectionRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start',
+    })
+  }, [])
+
+  const handleBackToIntro = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
 
   const effectiveSelectedDayId = useMemo(() => {
     if (selectedDayId === 'all') return 'all'
@@ -146,87 +184,101 @@ export function App() {
   const showMobileTimeline = mobileView === 'timeline' || mobileView === 'split'
 
   return (
-    <div className="relative flex h-[100dvh] flex-col overflow-hidden bg-transparent">
+    <div className="relative w-full bg-transparent">
       <InkWashBackground
         palette={activePalette}
         scrollBridge={scrollBridge}
         dayBiasIndex={activeDayBiasIndex}
       />
 
-      <Header
-        tripMetadata={bundle.tripMetadata}
-        shortDateRange={shortDateRange}
-        activePalette={activePalette}
-        detectedSeason={detectedSeason}
-        seasonMode={seasonMode}
-        onSeasonModeChange={setSeasonMode}
-      />
+      {hasIntroPhotos && (
+        <IntroShowcase
+          scrollBridge={scrollBridge}
+          onEnterItinerary={handleEnterItinerary}
+        />
+      )}
 
-      <DaySelectorBar
-        days={itineraryDays}
-        selectedDayId={effectiveSelectedDayId}
-        onSelectDay={handleSelectDay}
-        activePalette={activePalette}
-        dayColorMap={dayColorMap}
-      />
+      <main
+        id="itinerary"
+        ref={itinerarySectionRef}
+        className="relative z-10 flex h-[100dvh] flex-col overflow-hidden bg-transparent"
+      >
+        <Header
+          tripMetadata={bundle.tripMetadata}
+          shortDateRange={shortDateRange}
+          activePalette={activePalette}
+          detectedSeason={detectedSeason}
+          seasonMode={seasonMode}
+          onSeasonModeChange={setSeasonMode}
+          onBackToIntro={hasIntroPhotos ? handleBackToIntro : undefined}
+        />
 
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
-        <section
-          className={`order-1 lg:order-2 lg:block lg:h-auto lg:min-h-0 lg:flex-1 lg:border-b-0 ${
-            mobileView === 'split'
-              ? 'block h-[37%] min-h-[200px] shrink-0 border-b border-[var(--wada-border-strong)]'
-              : mobileView === 'map'
-                ? 'block min-h-0 flex-1'
-                : 'hidden'
-          }`}
-        >
-          <ItineraryMap
-            visibleDays={visibleDays}
-            selectedDayId={effectiveSelectedDayId}
-            selectedStopId={selectedStopId}
-            hoveredStopId={hoveredStopId}
-            pinNumberMap={pinNumberMap}
-            pinColorMap={pinColorMap}
-            dayColorMap={dayColorMap}
-            activePalette={activePalette}
-            fitTrigger={fitTrigger}
-            locateTrigger={locateTrigger}
-            onSelectStopFromMap={handleSelectStopFromMap}
-            onHoverStop={setHoveredStopId}
-            isVisible={showMobileMap}
-            compactMobile={mobileView === 'split'}
-          />
-        </section>
+        <DaySelectorBar
+          days={itineraryDays}
+          selectedDayId={effectiveSelectedDayId}
+          onSelectDay={handleSelectDay}
+          activePalette={activePalette}
+          dayColorMap={dayColorMap}
+        />
 
-        <aside
-          className={`order-2 flex min-h-0 flex-col bg-transparent lg:order-1 lg:flex lg:w-[48%] lg:flex-none lg:border-r lg:border-[var(--wada-border-strong)] xl:w-[45%] ${
-            showMobileTimeline ? 'flex flex-1' : 'hidden'
-          }`}
-        >
-          <TimelinePanel
-            visibleDays={visibleDays}
-            selectedDayId={effectiveSelectedDayId}
-            selectedStopId={selectedStopId}
-            hoveredStopId={hoveredStopId}
-            selectionSource={selectionSource}
-            pinNumberMap={pinNumberMap}
-            pinColorMap={pinColorMap}
-            dayColorMap={dayColorMap}
-            activePalette={activePalette}
-            scrollBridge={scrollBridge}
-            onSelectStop={handleSelectStopFromTimeline}
-            onLocateStopOnMap={handleLocateStopOnMap}
-            onHoverStop={setHoveredStopId}
-            onFocusDayOnMap={handleSelectDay}
-          />
-        </aside>
-      </div>
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+          <section
+            className={`order-1 lg:order-2 lg:block lg:h-auto lg:min-h-0 lg:flex-1 lg:border-b-0 ${
+              mobileView === 'split'
+                ? 'block h-[37%] min-h-[200px] shrink-0 border-b border-[var(--wada-border-strong)]'
+                : mobileView === 'map'
+                  ? 'block min-h-0 flex-1'
+                  : 'hidden'
+            }`}
+          >
+            <ItineraryMap
+              visibleDays={visibleDays}
+              selectedDayId={effectiveSelectedDayId}
+              selectedStopId={selectedStopId}
+              hoveredStopId={hoveredStopId}
+              pinNumberMap={pinNumberMap}
+              pinColorMap={pinColorMap}
+              dayColorMap={dayColorMap}
+              activePalette={activePalette}
+              fitTrigger={fitTrigger}
+              locateTrigger={locateTrigger}
+              onSelectStopFromMap={handleSelectStopFromMap}
+              onHoverStop={setHoveredStopId}
+              isVisible={showMobileMap}
+              compactMobile={mobileView === 'split'}
+            />
+          </section>
 
-      <MobileBottomNav
-        mobileView={mobileView}
-        onSelectView={handleMobileViewSelect}
-        activePalette={activePalette}
-      />
+          <aside
+            className={`order-2 flex min-h-0 flex-col bg-transparent lg:order-1 lg:flex lg:w-[48%] lg:flex-none lg:border-r lg:border-[var(--wada-border-strong)] xl:w-[45%] ${
+              showMobileTimeline ? 'flex flex-1' : 'hidden'
+            }`}
+          >
+            <TimelinePanel
+              visibleDays={visibleDays}
+              selectedDayId={effectiveSelectedDayId}
+              selectedStopId={selectedStopId}
+              hoveredStopId={hoveredStopId}
+              selectionSource={selectionSource}
+              pinNumberMap={pinNumberMap}
+              pinColorMap={pinColorMap}
+              dayColorMap={dayColorMap}
+              activePalette={activePalette}
+              scrollBridge={scrollBridge}
+              onSelectStop={handleSelectStopFromTimeline}
+              onLocateStopOnMap={handleLocateStopOnMap}
+              onHoverStop={setHoveredStopId}
+              onFocusDayOnMap={handleSelectDay}
+            />
+          </aside>
+        </div>
+
+        <MobileBottomNav
+          mobileView={mobileView}
+          onSelectView={handleMobileViewSelect}
+          activePalette={activePalette}
+        />
+      </main>
     </div>
   )
 }
