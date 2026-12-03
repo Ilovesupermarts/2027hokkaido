@@ -29,6 +29,7 @@ import {
   buildGoogleMapsPlaceUrl,
   clearDynamicRouteCache,
   fetchRoadRoute,
+  formatDistanceKm,
   getCachedRoadRoute,
   getStopLocationLabel,
   haversineKm,
@@ -507,7 +508,7 @@ export function ItineraryMap({
       const modeLabel = TRANSIT_MODE_LABEL[leg.mode]
       const distSuffix =
         typeof distanceKm === 'number' && distanceKm > 0
-          ? ` · ${distanceKm.toFixed(1)} km`
+          ? ` · ${formatDistanceKm(distanceKm)}`
           : ''
       const segSuffix = segmentLabel
         ? `<div style="font-size:10.5px; opacity:0.85; margin-top:2px;">${escapeHtml(segmentLabel)}</div>`

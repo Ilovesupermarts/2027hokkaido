@@ -35,6 +35,7 @@ import { formatDayDisplayDate } from '../utils/dates'
 import {
   buildGoogleMapsDirectionsUrl,
   buildGoogleMapsPlaceUrl,
+  formatDistanceKm,
   getStopLocationLabel,
 } from '../utils/routing'
 import { isRichTextEmpty, sanitizeRichTextHtml } from '../utils/sanitizeHtml'
@@ -462,7 +463,7 @@ export function TimelinePanel({
                             {typeof startTransitLeg.distanceKm === 'number' &&
                               startTransitLeg.distanceKm > 0 && (
                                 <span className="text-[0.65625rem] text-[var(--wada-ink-muted)]">
-                                  · {startTransitLeg.distanceKm.toFixed(0)} km
+                                  · {formatDistanceKm(startTransitLeg.distanceKm)}
                                 </span>
                               )}
                             <ExternalLink
@@ -693,12 +694,12 @@ export function TimelinePanel({
                                   </span>
                                 )}
                               {typeof stop.transitToNext.distanceKm ===
-                                'number' && (
-                                <span className="text-[0.65625rem] text-[var(--wada-ink-muted)]">
-                                  · {stop.transitToNext.distanceKm.toFixed(0)}{' '}
-                                  km
-                                </span>
-                              )}
+                                'number' &&
+                                stop.transitToNext.distanceKm > 0 && (
+                                  <span className="text-[0.65625rem] text-[var(--wada-ink-muted)]">
+                                    · {formatDistanceKm(stop.transitToNext.distanceKm)}
+                                  </span>
+                                )}
                               <ExternalLink
                                 className="h-3 w-3 opacity-70"
                                 style={{ color: tokens.secondaryDeep }}
@@ -759,7 +760,7 @@ export function TimelinePanel({
                             {typeof endTransitLeg.distanceKm === 'number' &&
                               endTransitLeg.distanceKm > 0 && (
                                 <span className="text-[0.65625rem] text-[var(--wada-ink-muted)]">
-                                  · {endTransitLeg.distanceKm.toFixed(0)} km
+                                  · {formatDistanceKm(endTransitLeg.distanceKm)}
                                 </span>
                               )}
                             <ExternalLink

@@ -43,6 +43,7 @@ import {
 import {
   buildGoogleMapsDirectionsUrl,
   calculateTransitDuration,
+  formatDistanceKm,
   getStopLocationLabel,
   type SimpleTransitMode,
 } from '../../utils/routing'
@@ -1351,8 +1352,7 @@ export function DaysStopsSection({
                                     'number' &&
                                     startTransit.distanceKm > 0 && (
                                       <span className="text-[11px] text-[#64748B]">
-                                        ({startTransit.distanceKm.toFixed(0)}{' '}
-                                        km)
+                                        ({formatDistanceKm(startTransit.distanceKm)})
                                       </span>
                                     )}
                                 </>
@@ -1591,9 +1591,10 @@ export function DaysStopsSection({
                                 )}
 
                                 {!isCalculating &&
-                                  typeof transit.distanceKm === 'number' && (
+                                  typeof transit.distanceKm === 'number' &&
+                                  transit.distanceKm > 0 && (
                                     <span className="text-[11px] text-[#64748B]">
-                                      ({transit.distanceKm.toFixed(0)} km)
+                                      ({formatDistanceKm(transit.distanceKm)})
                                     </span>
                                   )}
 
@@ -1759,7 +1760,7 @@ export function DaysStopsSection({
                                   {typeof endTransit.distanceKm === 'number' &&
                                     endTransit.distanceKm > 0 && (
                                       <span className="text-[11px] text-[#64748B]">
-                                        ({endTransit.distanceKm.toFixed(0)} km)
+                                        ({formatDistanceKm(endTransit.distanceKm)})
                                       </span>
                                     )}
                                 </>

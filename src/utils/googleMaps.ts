@@ -437,16 +437,25 @@ function parseGoogleDurationSeconds(dur?: string): number | null {
  * Picks the fastest route when alternatives are returned, extracts train line names, and decodes the route polyline.
  */
 export async function googleComputeRoute(
-  from: { lat: number; lng: number },
-  to: { lat: number; lng: number },
+  from: { lat: number; lng: number; placeId?: string },
+  to: { lat: number; lng: number; placeId?: string },
   mode: 'train' | 'drive' | 'walk' | 'bus',
   apiKeyOverride?: string,
 ): Promise<GoogleRouteResult | null> {
   const apiKey = apiKeyOverride ?? loadGoogleMapsApiKey()
   if (!apiKey) return null
 
+  const buildWaypoint = (
+    pt: { lat: number; lng: number; placeId?: string },
+    usePlaceId: boolean,
+  ) =>
+    usePlaceId && pt.placeId?.trim()
+      ? { placeId: pt.placeId.trim() }
+      : { location: { latLng: { latitude: pt.lat, longitude: pt.lng } } }
+
   const callRoutes = async (
     restrictRailOnly: boolean,
+    usePlaceIds: boolean,
   ): Promise<GoogleRouteResult | null> => {
     const travelMode =
       mode === 'train' || mode === 'bus'
@@ -456,12 +465,8 @@ export async function googleComputeRoute(
           : 'WALK'
 
     const body: Record<string, unknown> = {
-      origin: {
-        location: { latLng: { latitude: from.lat, longitude: from.lng } },
-      },
-      destination: {
-        location: { latLng: { latitude: to.lat, longitude: to.lng } },
-      },
+      origin: buildWaypoint(from, usePlaceIds),
+      destination: buildWaypoint(to, usePlaceIds),
       travelMode,
       computeAlternativeRoutes: mode === 'train',
       languageCode: 'en',
@@ -532,10 +537,12 @@ export async function googleComputeRoute(
     }
     if (!Number.isFinite(bestSec)) return null
 
-    const distanceKm =
+    const rawKm =
       typeof bestRoute.distanceMeters === 'number'
-        ? Math.round((bestRoute.distanceMeters / 1000) * 10) / 10
+        ? bestRoute.distanceMeters / 1000
         : 0
+    const distanceKm =
+      rawKm < 1 ? Math.round(rawKm * 100) / 100 : Math.round(rawKm * 10) / 10
 
     let coordinates: [number, number][] | undefined
     if (bestRoute.polyline?.encodedPolyline) {
@@ -589,11 +596,16 @@ export async function googleComputeRoute(
   }
 
   try {
-    const primary = await callRoutes(mode === 'train')
+    const hasPlaceIds = Boolean(from.placeId?.trim() || to.placeId?.trim())
+    const primary = await callRoutes(mode === 'train', hasPlaceIds)
     if (primary) return primary
+    if (hasPlaceIds) {
+      const coordRetry = await callRoutes(mode === 'train', false)
+      if (coordRetry) return coordRetry
+    }
     if (mode === 'train') {
       // Retry without rail-only filter if rural route requires bus + train
-      return await callRoutes(false)
+      return await callRoutes(false, false)
     }
     return null
   } catch {
