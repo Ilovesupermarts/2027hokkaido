@@ -11,6 +11,7 @@ interface OverviewPanelProps {
   activePalette: SeasonalPalette
   scrollBridge: InkScrollBridge
   onSelectDay: (dayId: string) => void
+  scrollLocked?: boolean
 }
 
 export function OverviewPanel({
@@ -18,6 +19,7 @@ export function OverviewPanel({
   activePalette,
   scrollBridge,
   onSelectDay,
+  scrollLocked = false,
 }: OverviewPanelProps) {
   const { tokens } = activePalette
   const sanitizedHtml = useMemo(
@@ -38,10 +40,13 @@ export function OverviewPanel({
   return (
     <div
       onScroll={(e) => {
+        if (scrollLocked) return
         const el = e.currentTarget
         scrollBridge.notifyScroll(el.scrollTop, el.scrollHeight, el.clientHeight)
       }}
-      className="thin-scrollbar flex-1 overflow-y-auto px-3 py-3 sm:px-5 sm:py-5"
+      className={`thin-scrollbar flex-1 px-3 py-3 sm:px-5 sm:py-5 ${
+        scrollLocked ? 'overflow-y-hidden touch-pan-y' : 'overflow-y-auto'
+      }`}
     >
       <div className="space-y-4 pb-6 sm:space-y-5 sm:pb-8">
         <article
