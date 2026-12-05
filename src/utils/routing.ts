@@ -265,6 +265,25 @@ export function getCachedRoadRoute(
     }
   }
 
+  if (effectiveMode === 'flight') {
+    const steps = 32
+    const coords: [number, number][] = []
+    const dLat = to.lat - from.lat
+    const dLng = to.lng - from.lng
+    // Gentle eastward/outward curve so the flight path reads cleanly separate from Shinkansen
+    const curveLng = Math.max(0.6, Math.hypot(dLat, dLng) * 0.14)
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps
+      const arc = Math.sin(Math.PI * t)
+      coords.push([from.lat + dLat * t, from.lng + dLng * t + curveLng * arc])
+    }
+    return {
+      kind: 'road',
+      distanceKm: Math.round(haversineKm(from.lat, from.lng, to.lat, to.lng)),
+      coordinates: coords,
+    }
+  }
+
   const cached = dynamicRouteCache.get(
     getCoordRouteKey(from, to, effectiveMode),
   )
@@ -412,7 +431,11 @@ export async function fetchRoadRoute(
   const promise = (async () => {
     try {
       // 1. Official Google Maps Routes API polyline when API key is configured
-      if (hasGoogleMapsApiKey() && effectiveMode !== 'ropeway') {
+      if (
+        hasGoogleMapsApiKey() &&
+        effectiveMode !== 'ropeway' &&
+        effectiveMode !== 'flight'
+      ) {
         const gRoute = await googleComputeRoute(
           { lat: from.lat, lng: from.lng, placeId: from.googlePlaceId },
           { lat: to.lat, lng: to.lng, placeId: to.googlePlaceId },
@@ -568,7 +591,7 @@ export function buildGoogleMapsPlaceUrl(stop: ItineraryStop): string {
 export function buildGoogleMapsDirectionsUrl(
   from: ItineraryStop,
   to: ItineraryStop,
-  mode: 'walk' | 'train' | 'bus' | 'drive' | 'ropeway',
+  mode: TransitMode,
 ): string {
   const origin = buildGoogleMapsStopQuery(from)
   const destination = buildGoogleMapsStopQuery(to)

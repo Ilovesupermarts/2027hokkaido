@@ -8,6 +8,7 @@ import {
   Footprints,
   MapPin,
   Navigation,
+  Plane,
   SearchX,
   TrainFront,
 } from 'lucide-react'
@@ -73,6 +74,8 @@ function TransitIcon({ mode }: { mode: TransitMode }) {
       return <Car className={cls} />
     case 'ropeway':
       return <CableCar className={cls} />
+    case 'flight':
+      return <Plane className={cls} />
   }
 }
 

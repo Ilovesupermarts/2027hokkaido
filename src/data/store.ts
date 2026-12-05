@@ -54,7 +54,15 @@ export function loadItineraryBundle(): LoadedBundle {
         if (overrideMs > bundledMs) {
           return { bundle: parsed, source: 'local-override' }
         }
-        // Deployed bundle has caught up or surpassed local override
+        // Deployed bundle has caught up or surpassed local override — keep a backup before clearing
+        try {
+          window.localStorage.setItem(
+            `${ITINERARY_OVERRIDE_KEY}_backup`,
+            raw,
+          )
+        } catch {
+          // ignore backup storage quota errors
+        }
         window.localStorage.removeItem(ITINERARY_OVERRIDE_KEY)
       }
     }

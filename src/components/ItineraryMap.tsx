@@ -525,10 +525,11 @@ export function ItineraryMap({
       const isWalk = leg.mode === 'walk'
       const isTrain = leg.mode === 'train'
       const isRopeway = leg.mode === 'ropeway'
+      const isFlight = leg.mode === 'flight'
       const layers: L.Layer[] = []
 
-      const baseWeight = isWalk ? 3.2 : isTrain ? 4.2 : 3.6
-      const haloWeight = isWalk ? 5.6 : isTrain ? 7.2 : 6.5
+      const baseWeight = isWalk ? 3.2 : isTrain ? 4.2 : isFlight ? 3.2 : 3.6
+      const haloWeight = isWalk ? 5.6 : isTrain ? 7.2 : isFlight ? 5.6 : 6.5
 
       const halo = L.polyline(coords, {
         color: '#FFFFFF',
@@ -548,8 +549,8 @@ export function ItineraryMap({
           ? '6 8'
           : isWalk
             ? '2 7'
-            : isRopeway
-              ? '8 5'
+            : isRopeway || isFlight
+              ? '8 6'
               : undefined,
         lineCap: 'round',
         lineJoin: 'round',

@@ -5,7 +5,7 @@ export type StopCategory =
   | 'transit'
   | 'family';
 
-export type TransitMode = 'walk' | 'train' | 'bus' | 'drive' | 'ropeway';
+export type TransitMode = 'walk' | 'train' | 'bus' | 'drive' | 'ropeway' | 'flight';
 
 export type BookingStatus = 'booked' | 'recommended' | 'walk-in' | 'free';
 

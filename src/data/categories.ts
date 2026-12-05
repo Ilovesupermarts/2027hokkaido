@@ -94,4 +94,5 @@ export const TRANSIT_MODE_LABEL: Record<TransitMode, string> = {
   bus: 'Bus',
   drive: 'Car',
   ropeway: 'Ropeway',
+  flight: 'Flight',
 }
