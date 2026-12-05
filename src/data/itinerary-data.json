@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-05T23:36:53.604Z",
+  "updatedAt": "2026-12-05T23:56:05.672Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -557,9 +557,29 @@
       "title": "Sweet Cherry Harvest, Seaside Charcoal BBQ & Romantic Canal (No Repacking!)",
       "subtitle": "Pick sweet Yoichi cherries, enjoy open-charcoal seafood at Aotsuka Shokudo, and wander Otaru's glassworks, LeTAO, and twilight canal.",
       "accentColor": "#5E548E",
-      "weatherHint": "14°C–22°C · Pleasant sunny coastal weather",
+      "weatherHint": "14°C–21°C · Light drizzle",
       "overnightBase": "Kutchan / Niseko (Night 2 of 2)",
       "stops": [
+        {
+          "id": "stop-1796514832258",
+          "dayId": "day-5",
+          "time": "",
+          "duration": "",
+          "title": "Kinoko Kingdom Niki きのこ王国 仁木店",
+          "location": "Kinoko Kingdom Niki, 1-chōme-930 Ōe, Niki, Yoichi District, Hokkaido 048-2402",
+          "purpose": "road-station",
+          "japaneseName": "",
+          "category": "transit",
+          "neighborhood": "1-chōme-930 Ōe, Niki, Yoichi District, Hokkaido 048-2402",
+          "address": "Kinoko Kingdom Niki, 1-chōme-930 Ōe, Niki, Yoichi District, Hokkaido 048-2402",
+          "googlePlaceId": "ChIJ01e0JN_rCl8RPCsJszl2JmQ",
+          "lat": 43.11841,
+          "lng": 140.73263,
+          "summary": "Kick off our luggage-free Day 5 drive with a fun, zero-detour pit stop right along National Route 5! Serving as Niki’s lively unofficial roadside station (open daily 9:00 AM – 6:00 PM in summer) with wide, flat parking and spotless restrooms, this whimsical mushroom-themed hall is the ideal place to stretch your legs halfway to Yoichi. Warm up with a steaming bowl of their No. 1 bestseller—hearty kinoko-jiru miso soup brimming with three varieties of local mushrooms—or split an order of crispy, freshly fried oversized mushroom tempura and melty Camembert imomochi potato cakes. Before hopping back in the car, browse over 1,000 Hokkaido specialty treats—including tasting stations for their famous seasoned nametake mushroom jars—plus farm-fresh seasonal fruit right next door. <em>(Appetite tip: Keep it light and share a few small bites here so everyone saves plenty of room for all-you-can-eat Yoichi cherries and our sizzling seaside seafood BBQ at Aotsuka Shokudo!)</em>",
+          "familyTip": "",
+          "bookingStatus": "walk-in",
+          "tags": []
+        },
         {
           "id": "d5-s1",
           "dayId": "day-5",
@@ -582,8 +602,9 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "25 min",
-            "label": "Scenic coastal drive"
+            "duration": "34 min",
+            "distanceKm": 23.1,
+            "label": "Car · 23 km"
           }
         },
         {
@@ -639,32 +660,6 @@
           }
         },
         {
-          "id": "d5-s4",
-          "dayId": "day-5",
-          "time": "",
-          "duration": "",
-          "showTime": false,
-          "title": "LeTAO Main Store",
-          "japaneseName": "小樽洋菓子舗 ルタオ本店",
-          "purpose": "cafe-dessert",
-          "category": "food",
-          "neighborhood": "Sakaimachi, Otaru",
-          "address": "Sakaimachi, Otaru, Hokkaido",
-          "lat": 43.1912,
-          "lng": 141.0074,
-          "summary": "Rest your legs in style at Otaru’s legendary sweet flagship! Enjoy a comforting afternoon tea break over a slice of melt-in-your-mouth Double Fromage cheesecake and fragrant tea—and if the main cafe elevator looks busy, simply step across the street to one of LeTAO’s cosy neighbouring lounges for the very same heavenly treats without the wait.",
-          "familyTip": "",
-          "bookingStatus": "walk-in",
-          "tags": [
-            "Cafe & Sweets"
-          ],
-          "transitToNext": {
-            "mode": "walk",
-            "duration": "5–10 min",
-            "label": "Walk / Car"
-          }
-        },
-        {
           "id": "d5-s5",
           "dayId": "day-5",
           "time": "",
@@ -697,7 +692,7 @@
       "title": "King Crab Brunch, Peak June Roses & Furano Arrival",
       "subtitle": "Feast at Sapporo's Curb Market, stroll 200 varieties of blooming roses at Shiroi Koibito Park, and cruise via Sunagawa into Furano.",
       "accentColor": "#8C5A82",
-      "weatherHint": "15°C–23°C · Mild & sunny early summer",
+      "weatherHint": "14°C–22°C · Light drizzle",
       "overnightBase": "Furano (Night 1 of 2)",
       "stops": [
         {
