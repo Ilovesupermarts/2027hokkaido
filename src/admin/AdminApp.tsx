@@ -1,9 +1,12 @@
 import {
   AlertCircle,
+  AlertTriangle,
   BedDouble,
   BookOpen,
   CheckCircle2,
+  CloudDownload,
   CloudUpload,
+  Download,
   ExternalLink,
   GitBranch,
   Loader2,
@@ -11,20 +14,29 @@ import {
   Mountain,
   Palette,
   RefreshCw,
+  RotateCcw,
   X,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { DEFAULT_ITINERARY_BUNDLE } from '../data/itinerary'
 import {
+  bundlesHaveSameContent,
+  clearLocalBackupBundle,
   clearLocalItineraryOverride,
   cloneBundle,
   deriveShortDateRange,
+  loadBaseRemoteUpdatedAt,
   loadItineraryBundle,
+  loadLocalBackupBundle,
+  saveBaseRemoteUpdatedAt,
+  saveLocalBackupBundle,
   saveLocalItineraryBundle,
 } from '../data/store'
 import { resolveActivePalette } from '../theme/haishokuTheme'
 import type { ItineraryBundle } from '../types/itinerary'
 import {
+  fetchLatestFromGithub,
+  GithubConflictError,
   loadGithubConfig,
   publishItineraryToGithub,
   type GithubPublishConfig,
@@ -47,6 +59,23 @@ interface StatusBanner {
   showConnectGithub?: boolean
 }
 
+function downloadBundleJson(bundle: ItineraryBundle, prefix: string): void {
+  const blob = new Blob([`${JSON.stringify(bundle, null, 2)}\n`], {
+    type: 'application/json',
+  })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `${prefix}-${new Date().toISOString().slice(0, 10)}.json`
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+function summarizeBundleStats(bundle: ItineraryBundle): string {
+  const stops = bundle.days.reduce((sum, d) => sum + d.stops.length, 0)
+  return `${bundle.days.length}d · ${stops} stops`
+}
+
 export function AdminApp() {
   const initialLoaded = useMemo(() => loadItineraryBundle(), [])
 
@@ -56,6 +85,21 @@ export function AdminApp() {
   const [savedSnapshot, setSavedSnapshot] = useState<string>(() =>
     JSON.stringify(initialLoaded.bundle),
   )
+  const [baseRemoteUpdatedAt, setBaseRemoteUpdatedAt] = useState<string>(() =>
+    loadBaseRemoteUpdatedAt(),
+  )
+  const [recoveredBackup, setRecoveredBackup] =
+    useState<ItineraryBundle | null>(() => {
+      const backup = loadLocalBackupBundle()
+      if (!backup) return null
+      return bundlesHaveSameContent(backup, initialLoaded.bundle)
+        ? null
+        : backup
+    })
+  const [remoteUpdateAvailable, setRemoteUpdateAvailable] =
+    useState<ItineraryBundle | null>(null)
+  const [publishConflict, setPublishConflict] =
+    useState<GithubConflictError | null>(null)
   const [activeSection, setActiveSection] = useState<AdminSection>('overview')
   const [githubConfig, setGithubConfig] = useState<GithubPublishConfig>(() =>
     loadGithubConfig(),
@@ -87,6 +131,36 @@ export function AdminApp() {
     return () => window.removeEventListener('beforeunload', handleBeforeUnload)
   }, [isDirty])
 
+  // Non-blocking check on startup: alert user if another device already pushed a newer itinerary to GitHub
+  useEffect(() => {
+    let cancelled = false
+    const checkRemote = async () => {
+      if (!githubConfig.owner.trim() || !githubConfig.repo.trim()) return
+      try {
+        const remote = await fetchLatestFromGithub(githubConfig)
+        if (cancelled) return
+        const remoteMs = Date.parse(remote.updatedAt)
+        const baseMs = Date.parse(baseRemoteUpdatedAt)
+        if (
+          !Number.isNaN(remoteMs) &&
+          !Number.isNaN(baseMs) &&
+          remoteMs > baseMs &&
+          !bundlesHaveSameContent(remote, draft)
+        ) {
+          setRemoteUpdateAvailable(remote)
+        }
+      } catch {
+        // Silent background check — never block offline editing
+      }
+    }
+    void checkRemote()
+    return () => {
+      cancelled = true
+    }
+    // Only check once on initial mount or repo change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [githubConfig.owner, githubConfig.repo, githubConfig.branch])
+
   const handleDraftChange = useCallback(
     (updater: (prev: ItineraryBundle) => ItineraryBundle) => {
       setDraft((prev) => updater(prev))
@@ -94,18 +168,46 @@ export function AdminApp() {
     [],
   )
 
-  const handleUpdateMainSite = async () => {
+  const handleUpdateMainSite = async (forceOverwrite = false) => {
     setIsUpdating(true)
     setBanner(null)
+    setPublishConflict(null)
 
     try {
-      const stamped = saveLocalItineraryBundle(draft)
-      setDraft(stamped)
-      setSavedSnapshot(JSON.stringify(stamped))
+      const matchesBundled = bundlesHaveSameContent(
+        draft,
+        DEFAULT_ITINERARY_BUNDLE,
+      )
+      const stamped = matchesBundled
+        ? cloneBundle(draft)
+        : saveLocalItineraryBundle(draft)
+
+      if (!matchesBundled) {
+        setDraft(stamped)
+        setSavedSnapshot(JSON.stringify(stamped))
+      }
 
       if (hasGithubToken) {
         try {
-          const result = await publishItineraryToGithub(stamped, githubConfig)
+          const result = await publishItineraryToGithub(stamped, githubConfig, {
+            baseRemoteUpdatedAt,
+            forceOverwrite,
+          })
+
+          if (result.noChanges) {
+            setBanner({
+              tone: 'info',
+              title: 'Already up to date on GitHub',
+              detail:
+                'This draft already matches the live itinerary on GitHub, so no empty commit was pushed and nothing was overwritten.',
+            })
+            return
+          }
+
+          const publishedStamp = stamped.updatedAt || new Date().toISOString()
+          saveBaseRemoteUpdatedAt(publishedStamp)
+          setBaseRemoteUpdatedAt(publishedStamp)
+          setRemoteUpdateAvailable(null)
           setLastPublishResult(result)
           setBanner({
             tone: 'success',
@@ -114,6 +216,10 @@ export function AdminApp() {
             publishResult: result,
           })
         } catch (err) {
+          if (err instanceof GithubConflictError) {
+            setPublishConflict(err)
+            return
+          }
           setBanner({
             tone: 'error',
             title: 'Updated locally, but GitHub publish failed',
@@ -147,8 +253,25 @@ export function AdminApp() {
     }
   }
 
-  const handleImportBundle = (next: ItineraryBundle, message: string) => {
-    setDraft(cloneBundle(next))
+  const handleImportBundle = (
+    next: ItineraryBundle,
+    message: string,
+    options?: { isRemotePull?: boolean },
+  ) => {
+    // Preserve current unpublished draft in backup before replacing editor state
+    if (!bundlesHaveSameContent(draft, next)) {
+      saveLocalBackupBundle(draft)
+    }
+    const cloned = cloneBundle(next)
+    setDraft(cloned)
+    setPublishConflict(null)
+    if (options?.isRemotePull) {
+      const saved = saveLocalItineraryBundle(cloned, cloned.updatedAt)
+      setSavedSnapshot(JSON.stringify(saved))
+      saveBaseRemoteUpdatedAt(cloned.updatedAt)
+      setBaseRemoteUpdatedAt(cloned.updatedAt)
+      setRemoteUpdateAvailable(null)
+    }
     setBanner({
       tone: 'info',
       title: 'Itinerary loaded into editor',
@@ -156,11 +279,56 @@ export function AdminApp() {
     })
   }
 
+  const handleRestoreRecoveredBackup = () => {
+    if (!recoveredBackup) return
+    const restored = saveLocalItineraryBundle(recoveredBackup)
+    setDraft(restored)
+    setSavedSnapshot(JSON.stringify(restored))
+    clearLocalBackupBundle()
+    setRecoveredBackup(null)
+    setBanner({
+      tone: 'success',
+      title: 'Restored your preserved local draft!',
+      detail:
+        'Your unpublished edits are back in the editor. Review them and click Update Main Site & Publish when ready.',
+    })
+  }
+
+  const handleDiscardRecoveredBackup = () => {
+    if (
+      !window.confirm(
+        'Permanently discard the preserved local backup? Consider downloading a JSON copy first.',
+      )
+    ) {
+      return
+    }
+    clearLocalBackupBundle()
+    setRecoveredBackup(null)
+  }
+
+  const handlePullFromRemoteBanner = (remote: ItineraryBundle) => {
+    handleImportBundle(
+      remote,
+      `Loaded latest itinerary from GitHub (${summarizeBundleStats(remote)}). Your previous local draft was saved to browser backup just in case.`,
+      { isRemotePull: true },
+    )
+    const backup = loadLocalBackupBundle()
+    if (backup && !bundlesHaveSameContent(backup, remote)) {
+      setRecoveredBackup(backup)
+    }
+  }
+
   const handleResetToPublished = () => {
+    if (!bundlesHaveSameContent(draft, DEFAULT_ITINERARY_BUNDLE)) {
+      saveLocalBackupBundle(draft)
+    }
     clearLocalItineraryOverride()
     const fresh = cloneBundle(DEFAULT_ITINERARY_BUNDLE)
     setDraft(fresh)
     setSavedSnapshot(JSON.stringify(fresh))
+    saveBaseRemoteUpdatedAt(fresh.updatedAt)
+    setBaseRemoteUpdatedAt(fresh.updatedAt)
+    setPublishConflict(null)
     setBanner({
       tone: 'info',
       title: 'Reset to deployed site data',
@@ -265,7 +433,7 @@ export function AdminApp() {
             <button
               id="admin-update-main-site-btn"
               type="button"
-              onClick={handleUpdateMainSite}
+              onClick={() => void handleUpdateMainSite(false)}
               disabled={isUpdating}
               className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold text-white shadow-sm transition-all active:scale-[0.98] disabled:opacity-60 sm:px-5 sm:text-sm ${
                 isDirty
@@ -375,6 +543,189 @@ export function AdminApp() {
 
         {/* Active Editor Workspace */}
         <main className="min-w-0 flex-1 space-y-5 pb-16">
+          {/* Cross-Device Publish Conflict Safeguard Banner */}
+          {publishConflict && (
+            <div
+              role="alert"
+              className="rounded-2xl border border-amber-300 bg-amber-50/95 p-4 text-amber-950 shadow-2xs"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-extrabold sm:text-sm">
+                      Publish paused — GitHub has a newer itinerary from another
+                      device
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-amber-900">
+                      To prevent overwriting newer work, we blocked this push.
+                      GitHub currently has{' '}
+                      <strong>
+                        {summarizeBundleStats(publishConflict.remoteBundle)}
+                      </strong>{' '}
+                      (updated{' '}
+                      {new Date(publishConflict.remoteUpdatedAt).toLocaleString()}
+                      ), while this browser’s draft has{' '}
+                      <strong>{summarizeBundleStats(draft)}</strong>. Your local
+                      draft is safely preserved in this browser.
+                    </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handlePullFromRemoteBanner(
+                            publishConflict.remoteBundle,
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B365D] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#142947]"
+                      >
+                        <CloudDownload className="h-3.5 w-3.5" />
+                        <span>Pull Latest from GitHub</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadBundleJson(draft, 'hokkaido-local-draft')
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-amber-950 hover:bg-amber-100/60"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>Download Local Draft JSON</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              `Replace the newer itinerary on GitHub (${summarizeBundleStats(publishConflict.remoteBundle)}) with this browser's draft (${summarizeBundleStats(draft)})?`,
+                            )
+                          ) {
+                            void handleUpdateMainSite(true)
+                          }
+                        }}
+                        disabled={isUpdating}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
+                      >
+                        <CloudUpload className="h-3.5 w-3.5" />
+                        <span>Overwrite GitHub Anyway</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPublishConflict(null)}
+                  className="rounded-lg p-1 opacity-70 hover:bg-black/5 hover:opacity-100"
+                  aria-label="Dismiss conflict notice"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Preserved Unpublished Local Draft Recovery Banner */}
+          {recoveredBackup && (
+            <div
+              role="alert"
+              className="rounded-2xl border border-amber-200 bg-amber-50/85 p-4 text-amber-950 shadow-2xs"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <RotateCcw className="mt-0.5 h-4.5 w-4.5 shrink-0 text-amber-600" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold sm:text-sm">
+                      Unpublished local edits preserved on this device
+                    </div>
+                    <p className="mt-0.5 text-xs leading-relaxed text-amber-900">
+                      A newer version was loaded from GitHub, so we saved your
+                      previous local draft (
+                      <strong>{summarizeBundleStats(recoveredBackup)}</strong>)
+                      instead of deleting it.
+                    </p>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleRestoreRecoveredBackup}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B365D] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#142947]"
+                      >
+                        <RotateCcw className="h-3 w-3" />
+                        <span>Restore My Local Draft</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadBundleJson(
+                            recoveredBackup,
+                            'hokkaido-preserved-backup',
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-amber-950 hover:bg-amber-100/60"
+                      >
+                        <Download className="h-3 w-3" />
+                        <span>Download Backup JSON</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDiscardRecoveredBackup}
+                        className="rounded-lg px-2.5 py-1.5 text-[11px] font-semibold text-amber-800 hover:bg-amber-100"
+                      >
+                        Discard Backup
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Newer Remote Version Available Banner */}
+          {remoteUpdateAvailable && !publishConflict && (
+            <div
+              role="status"
+              className="rounded-2xl border border-sky-200 bg-sky-50/90 p-4 text-sky-950 shadow-2xs"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <CloudDownload className="mt-0.5 h-4.5 w-4.5 shrink-0 text-sky-600" />
+                  <div className="min-w-0">
+                    <div className="text-xs font-bold sm:text-sm">
+                      Newer itinerary available on GitHub
+                    </div>
+                    <p className="mt-0.5 text-xs leading-relaxed text-sky-900">
+                      Another device published a newer itinerary (
+                      <strong>
+                        {summarizeBundleStats(remoteUpdateAvailable)}
+                      </strong>
+                      ). Pull it before editing so you don’t work off an older
+                      copy.
+                    </p>
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handlePullFromRemoteBanner(remoteUpdateAvailable)
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B365D] px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#142947]"
+                      >
+                        <CloudDownload className="h-3 w-3" />
+                        <span>Pull Latest from GitHub</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setRemoteUpdateAvailable(null)}
+                  className="rounded-lg p-1 opacity-70 hover:bg-black/5 hover:opacity-100"
+                  aria-label="Dismiss update notice"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Status Banner */}
           {banner && (
             <div

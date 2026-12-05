@@ -39,7 +39,11 @@ interface PublishSettingsSectionProps {
   bundle: ItineraryBundle
   githubConfig: GithubPublishConfig
   onGithubConfigChange: (next: GithubPublishConfig) => void
-  onImportBundle: (next: ItineraryBundle, message: string) => void
+  onImportBundle: (
+    next: ItineraryBundle,
+    message: string,
+    options?: { isRemotePull?: boolean },
+  ) => void
   onResetToPublished: () => void
   lastPublishResult: GithubPublishResult | null
 }
@@ -57,6 +61,7 @@ export function PublishSettingsSection({
   const [testResult, setTestResult] = useState<{
     ok: boolean
     canPush: boolean
+    unverifiedWrite?: boolean
     message: string
   } | null>(null)
   const [pulling, setPulling] = useState(false)
@@ -132,6 +137,7 @@ export function PublishSettingsSection({
       onImportBundle(
         remote,
         `Pulled latest itinerary from ${githubConfig.owner}/${githubConfig.repo} (${githubConfig.branch}).`,
+        { isRemotePull: true },
       )
     } catch (err) {
       setPullError(
@@ -352,15 +358,19 @@ export function PublishSettingsSection({
         {testResult && (
           <div
             className={`mt-4 flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
-              testResult.ok && testResult.canPush
+              testResult.ok && testResult.canPush && !testResult.unverifiedWrite
                 ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800'
                 : testResult.ok
-                  ? 'border-amber-200 bg-amber-50/70 text-amber-900'
+                  ? 'border-amber-200 bg-amber-50/80 text-amber-900'
                   : 'border-red-200 bg-red-50 text-red-700'
             }`}
           >
-            {testResult.ok && testResult.canPush ? (
+            {testResult.ok &&
+            testResult.canPush &&
+            !testResult.unverifiedWrite ? (
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            ) : testResult.ok ? (
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
             ) : (
               <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
             )}
@@ -368,7 +378,7 @@ export function PublishSettingsSection({
           </div>
         )}
 
-        {lastPublishResult && (
+        {lastPublishResult && !lastPublishResult.noChanges && (
           <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 text-xs text-emerald-900">
             <div className="font-bold">Last Published Commit</div>
             <div className="mt-1.5 flex flex-wrap items-center gap-3">
@@ -410,7 +420,7 @@ export function PublishSettingsSection({
                 rel="noopener noreferrer"
                 className="font-semibold text-[#1B365D] underline"
               >
-                GitHub → Settings → Fine-grained tokens ↗
+                GitHub → Account Settings → Fine-grained tokens ↗
               </a>
               .
             </li>
@@ -423,7 +433,9 @@ export function PublishSettingsSection({
               .
             </li>
             <li>
-              Under <strong>Repository permissions → Contents</strong>, set to{' '}
+              Under <strong>Permissions → Repositories</strong>, click{' '}
+              <strong>+ Add permissions</strong>, search for{' '}
+              <strong>Contents</strong>, check it, set its access to{' '}
               <strong>Read and write</strong>, generate the token, and paste it
               above.
             </li>

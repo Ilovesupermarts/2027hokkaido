@@ -4,6 +4,8 @@ import { buildDateRangesFromDays } from '../utils/dates'
 import { DEFAULT_ITINERARY_BUNDLE } from './itinerary'
 
 export const ITINERARY_OVERRIDE_KEY = 'hokkaido2027_itinerary_bundle_v1'
+export const ITINERARY_BACKUP_KEY = 'hokkaido2027_itinerary_bundle_v1_backup'
+export const ITINERARY_BASE_REMOTE_TS_KEY = 'hokkaido2027_base_remote_ts_v1'
 const ITINERARY_UPDATED_EVENT = 'hokkaido2027:itinerary-updated'
 
 export type BundleSource = 'bundled' | 'local-override'
@@ -37,11 +39,83 @@ function parseTimestamp(iso: string | undefined): number {
   return Number.isNaN(ms) ? 0 : ms
 }
 
+function normalizeForContentCompare(bundle: ItineraryBundle): string {
+  const { updatedAt: _ignored, ...rest } = bundle
+  return JSON.stringify(rest)
+}
+
+/**
+ * Compares two itinerary bundles by actual content, ignoring `updatedAt` timestamps.
+ */
+export function bundlesHaveSameContent(
+  a: ItineraryBundle,
+  b: ItineraryBundle,
+): boolean {
+  try {
+    return normalizeForContentCompare(a) === normalizeForContentCompare(b)
+  } catch {
+    return false
+  }
+}
+
+export function saveLocalBackupBundle(bundle: ItineraryBundle): void {
+  try {
+    window.localStorage.setItem(ITINERARY_BACKUP_KEY, JSON.stringify(bundle))
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function loadLocalBackupBundle(): ItineraryBundle | null {
+  try {
+    const raw = window.localStorage.getItem(ITINERARY_BACKUP_KEY)
+    if (!raw) return null
+    const parsed: unknown = JSON.parse(raw)
+    return isValidItineraryBundle(parsed) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+export function clearLocalBackupBundle(): void {
+  try {
+    window.localStorage.removeItem(ITINERARY_BACKUP_KEY)
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function loadBaseRemoteUpdatedAt(): string {
+  try {
+    const stored = window.localStorage.getItem(ITINERARY_BASE_REMOTE_TS_KEY)
+    const storedMs = parseTimestamp(stored ?? undefined)
+    const bundledMs = parseTimestamp(DEFAULT_ITINERARY_BUNDLE.updatedAt)
+    if (stored && storedMs >= bundledMs) {
+      return stored
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_ITINERARY_BUNDLE.updatedAt
+}
+
+export function saveBaseRemoteUpdatedAt(iso: string): void {
+  try {
+    if (iso.trim()) {
+      window.localStorage.setItem(ITINERARY_BASE_REMOTE_TS_KEY, iso.trim())
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 /**
  * Loads the active itinerary bundle.
  * If a local admin update exists in localStorage AND is newer than the currently deployed build,
- * it is used immediately for instant preview. Once GitHub Pages deploys an equal or newer build,
- * the stale local override is cleared automatically so everyone stays synced.
+ * it is used immediately for instant preview.
+ * If a newer build was deployed from another device while this browser had DIFFERENT unpublished
+ * local edits, those edits are preserved in `ITINERARY_BACKUP_KEY` so Admin Studio can recover them
+ * instead of silently losing work.
  */
 export function loadItineraryBundle(): LoadedBundle {
   try {
@@ -49,21 +123,23 @@ export function loadItineraryBundle(): LoadedBundle {
     if (raw) {
       const parsed: unknown = JSON.parse(raw)
       if (isValidItineraryBundle(parsed)) {
-        const overrideMs = parseTimestamp(parsed.updatedAt)
-        const bundledMs = parseTimestamp(DEFAULT_ITINERARY_BUNDLE.updatedAt)
-        if (overrideMs > bundledMs) {
-          return { bundle: parsed, source: 'local-override' }
+        if (bundlesHaveSameContent(parsed, DEFAULT_ITINERARY_BUNDLE)) {
+          // Deployed site matches local edits verbatim — safe to clear override
+          window.localStorage.removeItem(ITINERARY_OVERRIDE_KEY)
+        } else {
+          const overrideMs = parseTimestamp(parsed.updatedAt)
+          const bundledMs = parseTimestamp(DEFAULT_ITINERARY_BUNDLE.updatedAt)
+          if (overrideMs > bundledMs) {
+            return { bundle: parsed, source: 'local-override' }
+          }
+          // Deployed build is newer AND content differs: preserve unpublished local edits in backup!
+          try {
+            window.localStorage.setItem(ITINERARY_BACKUP_KEY, raw)
+          } catch {
+            // ignore backup storage quota errors
+          }
+          window.localStorage.removeItem(ITINERARY_OVERRIDE_KEY)
         }
-        // Deployed bundle has caught up or surpassed local override — keep a backup before clearing
-        try {
-          window.localStorage.setItem(
-            `${ITINERARY_OVERRIDE_KEY}_backup`,
-            raw,
-          )
-        } catch {
-          // ignore backup storage quota errors
-        }
-        window.localStorage.removeItem(ITINERARY_OVERRIDE_KEY)
       }
     }
   } catch {

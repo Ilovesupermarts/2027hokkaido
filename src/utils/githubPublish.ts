@@ -1,4 +1,7 @@
-import { isValidItineraryBundle } from '../data/store'
+import {
+  bundlesHaveSameContent,
+  isValidItineraryBundle,
+} from '../data/store'
 import type { ItineraryBundle } from '../types/itinerary'
 
 export const GITHUB_CONFIG_KEY = 'hokkaido2027_github_publish_cfg_v1'
@@ -26,6 +29,34 @@ export interface GithubPublishResult {
   commitUrl: string
   actionsUrl: string
   liveSiteUrl: string
+  noChanges?: boolean
+}
+
+export interface GithubPublishOptions {
+  customMessage?: string
+  /** The `updatedAt` of the GitHub/deployed version this device started editing from. */
+  baseRemoteUpdatedAt?: string
+  /** Set true only after the user explicitly confirms overwriting a newer remote itinerary. */
+  forceOverwrite?: boolean
+}
+
+export class GithubConflictError extends Error {
+  readonly remoteBundle: ItineraryBundle
+  readonly remoteUpdatedAt: string
+  readonly baseRemoteUpdatedAt: string
+
+  constructor(
+    remoteBundle: ItineraryBundle,
+    baseRemoteUpdatedAt: string,
+  ) {
+    super(
+      `GitHub has a newer itinerary (${remoteBundle.updatedAt}) published from another device than the version this browser started from (${baseRemoteUpdatedAt}). Pull the latest version first or confirm overwrite.`,
+    )
+    this.name = 'GithubConflictError'
+    this.remoteBundle = remoteBundle
+    this.remoteUpdatedAt = remoteBundle.updatedAt
+    this.baseRemoteUpdatedAt = baseRemoteUpdatedAt
+  }
 }
 
 export function loadGithubConfig(): GithubPublishConfig {
@@ -104,10 +135,23 @@ function buildHeaders(token?: string): HeadersInit {
   return headers
 }
 
-async function parseGithubError(res: Response): Promise<string> {
+async function parseGithubError(
+  res: Response,
+  config?: Pick<GithubPublishConfig, 'owner' | 'repo'>,
+): Promise<string> {
   try {
     const data = (await res.json()) as { message?: string }
     if (data?.message) {
+      if (
+        res.status === 403 &&
+        /resource not accessible by personal access token/i.test(data.message)
+      ) {
+        const repoLabel =
+          config?.owner && config?.repo
+            ? `${config.owner}/${config.repo}`
+            : 'this repository'
+        return `GitHub API (403): ${data.message}. In GitHub → Account Settings → Developer settings → Fine-grained tokens, select "Only select repositories" (${repoLabel}) and under Permissions → + Add permissions, set Contents to "Read and write".`
+      }
       return `GitHub API (${res.status}): ${data.message}`
     }
   } catch {
@@ -121,6 +165,7 @@ export async function testGithubConnection(
 ): Promise<{
   ok: boolean
   canPush: boolean
+  unverifiedWrite?: boolean
   fullName?: string
   defaultBranch?: string
   message: string
@@ -133,14 +178,20 @@ export async function testGithubConnection(
     }
   }
 
-  const url = `https://api.github.com/repos/${encodeURIComponent(config.owner.trim())}/${encodeURIComponent(config.repo.trim())}`
-  const res = await fetch(url, { headers: buildHeaders(config.token) })
+  const owner = encodeURIComponent(config.owner.trim())
+  const repo = encodeURIComponent(config.repo.trim())
+  const token = config.token.trim()
+  const url = `https://api.github.com/repos/${owner}/${repo}`
+  const res = await fetch(url, {
+    headers: buildHeaders(token),
+    cache: 'no-store',
+  })
 
   if (!res.ok) {
     return {
       ok: false,
       canPush: false,
-      message: await parseGithubError(res),
+      message: await parseGithubError(res, config),
     }
   }
 
@@ -150,8 +201,7 @@ export async function testGithubConnection(
     permissions?: { push?: boolean; admin?: boolean }
   }
 
-  const canPush = Boolean(data.permissions?.push || data.permissions?.admin)
-  if (!config.token.trim()) {
+  if (!token) {
     return {
       ok: true,
       canPush: false,
@@ -160,6 +210,54 @@ export async function testGithubConnection(
       message: `Connected to ${data.full_name} (read-only). Add a GitHub token with Contents write access to publish live.`,
     }
   }
+
+  // Also verify the token can actually access the target itinerary file on the chosen branch
+  const path = config.filePath
+    .trim()
+    .split('/')
+    .map(encodeURIComponent)
+    .join('/')
+  const branch = encodeURIComponent(config.branch.trim() || 'main')
+  const contentRes = await fetch(
+    `https://api.github.com/repos/${owner}/${repo}/contents/${path}?ref=${branch}`,
+    {
+      headers: buildHeaders(token),
+      cache: 'no-store',
+    },
+  )
+
+  if (!contentRes.ok && contentRes.status !== 404) {
+    return {
+      ok: false,
+      canPush: false,
+      fullName: data.full_name,
+      defaultBranch: data.default_branch,
+      message: await parseGithubError(contentRes, config),
+    }
+  }
+
+  const isFineGrained = token.startsWith('github_pat_')
+  if (isFineGrained) {
+    // GitHub's /repos endpoint returns the USER's repo role (push/admin), not the fine-grained PAT's Contents write scope.
+    return {
+      ok: true,
+      canPush: true,
+      unverifiedWrite: true,
+      fullName: data.full_name,
+      defaultBranch: data.default_branch,
+      message: `Connected to ${data.full_name} (${config.branch}). Note: GitHub does not let apps verify fine-grained write scopes without committing—confirm this token has Repository access to ${data.full_name} and Contents: Read and write.`,
+    }
+  }
+
+  const scopesHeader = res.headers.get('X-OAuth-Scopes')
+  const scopes = scopesHeader
+    ? scopesHeader.split(',').map((s) => s.trim().toLowerCase())
+    : null
+  const hasRepoScope = scopes
+    ? scopes.includes('repo') || scopes.includes('public_repo')
+    : true
+  const canPush =
+    Boolean(data.permissions?.push || data.permissions?.admin) && hasRepoScope
 
   return {
     ok: true,
@@ -191,7 +289,7 @@ export async function fetchLatestFromGithub(
   })
 
   if (!res.ok) {
-    throw new Error(await parseGithubError(res))
+    throw new Error(await parseGithubError(res, config))
   }
 
   const data = (await res.json()) as { content?: string; encoding?: string }
@@ -211,7 +309,7 @@ export async function fetchLatestFromGithub(
 export async function publishItineraryToGithub(
   bundle: ItineraryBundle,
   config: GithubPublishConfig,
-  customMessage?: string,
+  options?: GithubPublishOptions,
 ): Promise<GithubPublishResult> {
   const token = config.token.trim()
   if (!token) {
@@ -230,25 +328,70 @@ export async function publishItineraryToGithub(
   const branch = config.branch.trim() || 'main'
 
   const baseUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`
+  const actionsUrl = `https://github.com/${config.owner}/${config.repo}/actions`
+  const liveSiteUrl = `https://${config.owner.toLowerCase()}.github.io/${config.repo}/`
 
-  // Step 1: Fetch current file SHA (if file already exists on branch)
+  // Step 1: Fetch current file SHA and content so we never push a no-op or clobber a newer remote edit
   let existingSha: string | undefined
+  let remoteBundle: ItineraryBundle | null = null
   const getRes = await fetch(`${baseUrl}?ref=${encodeURIComponent(branch)}`, {
     headers: buildHeaders(token),
     cache: 'no-store',
   })
 
   if (getRes.ok) {
-    const existing = (await getRes.json()) as { sha?: string }
+    const existing = (await getRes.json()) as {
+      sha?: string
+      content?: string
+    }
     existingSha = existing.sha
+    if (existing.content) {
+      try {
+        const decoded = base64ToUtf8(existing.content)
+        const parsed: unknown = JSON.parse(decoded)
+        if (isValidItineraryBundle(parsed)) {
+          remoteBundle = parsed
+        }
+      } catch {
+        // ignore unparseable remote JSON
+      }
+    }
   } else if (getRes.status !== 404) {
-    throw new Error(await parseGithubError(getRes))
+    throw new Error(await parseGithubError(getRes, config))
+  }
+
+  // Guard 1: Prevent empty timestamp-only commits when itinerary content is already identical on GitHub
+  if (remoteBundle && bundlesHaveSameContent(bundle, remoteBundle)) {
+    return {
+      commitSha: '',
+      commitUrl: `https://github.com/${config.owner}/${config.repo}/commits/${branch}`,
+      actionsUrl,
+      liveSiteUrl,
+      noChanges: true,
+    }
+  }
+
+  // Guard 2: Block accidental overwrite when another device has already pushed a newer itinerary to GitHub
+  if (
+    remoteBundle &&
+    !options?.forceOverwrite &&
+    options?.baseRemoteUpdatedAt
+  ) {
+    const remoteMs = Date.parse(remoteBundle.updatedAt)
+    const baseMs = Date.parse(options.baseRemoteUpdatedAt)
+    if (
+      !Number.isNaN(remoteMs) &&
+      !Number.isNaN(baseMs) &&
+      remoteMs > baseMs
+    ) {
+      throw new GithubConflictError(remoteBundle, options.baseRemoteUpdatedAt)
+    }
   }
 
   // Step 2: Commit pretty-printed UTF-8 JSON to branch
   const serialized = `${JSON.stringify(bundle, null, 2)}\n`
   const message =
-    customMessage?.trim() ||
+    options?.customMessage?.trim() ||
     `Update itinerary via Admin Studio (${bundle.tripMetadata.dateRange || bundle.tripMetadata.title})`
 
   const putRes = await fetch(baseUrl, {
@@ -266,7 +409,7 @@ export async function publishItineraryToGithub(
   })
 
   if (!putRes.ok) {
-    throw new Error(await parseGithubError(putRes))
+    throw new Error(await parseGithubError(putRes, config))
   }
 
   const result = (await putRes.json()) as {
@@ -281,7 +424,7 @@ export async function publishItineraryToGithub(
   return {
     commitSha,
     commitUrl,
-    actionsUrl: `https://github.com/${config.owner}/${config.repo}/actions`,
-    liveSiteUrl: `https://${config.owner.toLowerCase()}.github.io/${config.repo}/`,
+    actionsUrl,
+    liveSiteUrl,
   }
 }
