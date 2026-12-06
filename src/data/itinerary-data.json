@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T06:00:04.140Z",
+  "updatedAt": "2026-12-06T06:35:07.093Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -76,9 +76,10 @@
             "duration": "25–30 min",
             "label": "Limousine Bus / Taxi"
           },
-          "headerImage": "stop-photos/haneda-airport.jpg",
-          "headerImageAlt": "Haneda Airport, Tokyo",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          "googlePlaceId": "ChIJ45IxpAtkGGAR3_hG0anDMg0",
+          "headerImage": "stop-photos/d1-s1-haneda-airport.jpg",
+          "headerImageAlt": "Haneda Airport",
+          "headerImageAttribution": "Photo · Rumah Barcelona (Google Maps)"
         },
         {
           "id": "d1-s2",
@@ -99,10 +100,7 @@
           "bookingStatus": "booked",
           "tags": [
             "Station / Airport / Transit"
-          ],
-          "headerImage": "stop-photos/tokyo-station.jpg",
-          "headerImageAlt": "Tokyo Station Marunouchi Building",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          ]
         }
       ]
     },
@@ -144,10 +142,7 @@
             "duration": "3 hr 57 min",
             "distanceKm": 824,
             "label": "Tohoku / Hokkaido Shinkansen (Hayabusa 5)"
-          },
-          "headerImage": "stop-photos/tokyo-station.jpg",
-          "headerImageAlt": "Tokyo Station Marunouchi Building",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          }
         },
         {
           "id": "d2-s2",
@@ -173,10 +168,7 @@
             "mode": "drive",
             "duration": "5 min",
             "label": "Car · 5 min"
-          },
-          "headerImage": "stop-photos/shin-hakodate-hokuto.jpg",
-          "headerImageAlt": "Shin-Hakodate-Hokuto Station",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          }
         },
         {
           "id": "d2-s3",
@@ -202,10 +194,7 @@
             "mode": "drive",
             "duration": "2 min",
             "label": "Car · 2 min"
-          },
-          "headerImage": "stop-photos/nanairo-nanae.jpg",
-          "headerImageAlt": "Road Station Nanairo-Nanae",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          }
         },
         {
           "id": "d2-s4",
@@ -231,10 +220,7 @@
             "mode": "drive",
             "duration": "35 min",
             "label": "Car · 35 min"
-          },
-          "headerImage": "stop-photos/lucky-pierrot-togeshita.jpg",
-          "headerImageAlt": "Lucky Pierrot Nanae Tōgeshita General Head Shop",
-          "headerImageAttribution": "Photo · Lucky Pierrot"
+          }
         },
         {
           "id": "d2-s5",
@@ -260,10 +246,7 @@
             "mode": "drive",
             "duration": "5 min",
             "label": "Car · 5 min"
-          },
-          "headerImage": "stop-photos/kanemori-red-brick.jpg",
-          "headerImageAlt": "Kanemori Red Brick Warehouse, Hakodate",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          }
         },
         {
           "id": "d2-s6",
@@ -284,10 +267,7 @@
           "bookingStatus": "walk-in",
           "tags": [
             "Sightseeing"
-          ],
-          "headerImage": "stop-photos/mt-hakodate-ropeway.jpg",
-          "headerImageAlt": "Evening panorama from Mt. Hakodate",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          ]
         }
       ]
     },
@@ -331,10 +311,7 @@
             "label": "Car · 4.0 km"
           },
           "location": "Hakodate Morning Market Ekini Market, 9-19 Wakamatsuchō, Hakodate, Hokkaido 040-0063",
-          "googlePlaceId": "ChIJ9Th38KHznl8RlR8a2ny1fuQ",
-          "headerImage": "stop-photos/hakodate-morning-market.jpg",
-          "headerImageAlt": "Hakodate Morning Market",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          "googlePlaceId": "ChIJ9Th38KHznl8RlR8a2ny1fuQ"
         },
         {
           "id": "d3-s2",
@@ -360,10 +337,7 @@
             "mode": "drive",
             "duration": "55 min",
             "label": "Scenic coastal drive"
-          },
-          "headerImage": "stop-photos/goryokaku-tower.jpg",
-          "headerImageAlt": "Goryōkaku star fort view from Goryōkaku Tower",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          }
         },
         {
           "id": "d3-s3",
@@ -389,10 +363,7 @@
             "mode": "drive",
             "duration": "55 min",
             "label": "Back to Hakodate for an afternoon hotel rest"
-          },
-          "headerImage": "stop-photos/shikabe-geyser-park.jpg",
-          "headerImageAlt": "Roadside Station Shikabe Geyser Park",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          }
         },
         {
           "id": "d3-s4",
@@ -413,10 +384,7 @@
           "bookingStatus": "walk-in",
           "tags": [
             "Sightseeing"
-          ],
-          "headerImage": "stop-photos/mt-hakodate-ropeway.jpg",
-          "headerImageAlt": "Evening panorama from Mt. Hakodate",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          ]
         }
       ]
     },
@@ -458,10 +426,7 @@
             "duration": "14 min",
             "distanceKm": 9.9,
             "label": "Car · 9.9 km"
-          },
-          "headerImage": "stop-photos/michinoeki-toyoura.jpg",
-          "headerImageAlt": "Roadside Rest Area Toyoura",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          }
         },
         {
           "id": "d4-s2",
@@ -490,10 +455,7 @@
             "label": "Car · 10 km"
           },
           "location": "Toyakoonsen, Toyako, Abuta District, Hokkaido 049-5721",
-          "googlePlaceId": "ChIJtUjRV8Din18Rds6kQjvXdBo",
-          "headerImage": "stop-photos/lake-toya-waterfront.jpg",
-          "headerImageAlt": "Lake Toya caldera panorama",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          "googlePlaceId": "ChIJtUjRV8Din18Rds6kQjvXdBo"
         },
         {
           "id": "d4-s3",
@@ -519,10 +481,7 @@
             "mode": "drive",
             "duration": "50 min",
             "label": "Car · 50 min"
-          },
-          "headerImage": "stop-photos/silo-observation-deck.jpg",
-          "headerImageAlt": "Lake Toya view from Silo Observation Deck",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          }
         },
         {
           "id": "d4-s4",
@@ -548,10 +507,7 @@
             "mode": "drive",
             "duration": "10 min",
             "label": "Car · 10 min"
-          },
-          "headerImage": "stop-photos/niseko-view-plaza.jpg",
-          "headerImageAlt": "Niseko View Plaza with Mt. Yotei",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          }
         },
         {
           "id": "stop-1796488766154",
@@ -577,10 +533,7 @@
             "duration": "13 min",
             "distanceKm": 9.7,
             "label": "Car · 9.7 km"
-          },
-          "headerImage": "stop-photos/ostrich-arishima-niseko.jpg",
-          "headerImageAlt": "Ostrich Arishima 2nd Farm, Niseko",
-          "headerImageAttribution": "Photo · Hokkaido Likers"
+          }
         },
         {
           "id": "d4-s5",
@@ -601,10 +554,7 @@
           "bookingStatus": "walk-in",
           "tags": [
             "Food & Sweets"
-          ],
-          "headerImage": "stop-photos/niseko-milk-kobo.jpg",
-          "headerImageAlt": "Niseko Takahashi Dairy Farm MILK KOBO with Mt. Yotei",
-          "headerImageAttribution": "Photo · Niseko Takahashi Dairy Farm"
+          ]
         }
       ]
     },
@@ -639,10 +589,7 @@
           "summary": "Kick off our luggage-free Day 5 drive with a fun, zero-detour pit stop right along National Route 5! Serving as Niki’s lively unofficial roadside station (open daily 9:00 AM – 6:00 PM in summer) with wide, flat parking and spotless restrooms, this whimsical mushroom-themed hall is the ideal place to stretch your legs halfway to Yoichi. Warm up with a steaming bowl of their No. 1 bestseller—hearty kinoko-jiru miso soup brimming with three varieties of local mushrooms—or split an order of crispy, freshly fried oversized mushroom tempura and melty Camembert imomochi potato cakes. Before hopping back in the car, browse over 1,000 Hokkaido specialty treats—including tasting stations for their famous seasoned nametake mushroom jars—plus farm-fresh seasonal fruit right next door. <em>(Appetite tip: Keep it light and share a few small bites here so everyone saves plenty of room for all-you-can-eat Yoichi cherries and our sizzling seaside seafood BBQ at Aotsuka Shokudo!)</em>",
           "familyTip": "",
           "bookingStatus": "walk-in",
-          "tags": [],
-          "headerImage": "stop-photos/kinoko-kingdom-niki.jpg",
-          "headerImageAlt": "Kinoko Kingdom Niki",
-          "headerImageAttribution": "Photo · Kinoko Kingdom"
+          "tags": []
         },
         {
           "id": "d5-s1",
@@ -669,10 +616,7 @@
             "duration": "34 min",
             "distanceKm": 23.1,
             "label": "Car · 23 km"
-          },
-          "headerImage": "stop-photos/nitori-tourist-orchard.jpg",
-          "headerImageAlt": "Nitori Tourist Orchard (Yamamoto Orchard), Yoichi",
-          "headerImageAttribution": "Photo · Nitori Tourist Orchard"
+          }
         },
         {
           "id": "d5-s2",
@@ -698,10 +642,7 @@
             "mode": "drive",
             "duration": "10 min",
             "label": "Car · 10 min"
-          },
-          "headerImage": "stop-photos/aotsuka-shokudo.jpg",
-          "headerImageAlt": "Charcoal-grilled herring and seafood at Aotsuka Shokudo, Otaru",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          }
         },
         {
           "id": "d5-s3",
@@ -728,10 +669,7 @@
             "duration": "6 min",
             "distanceKm": 0.4,
             "label": "Walk · 400 m"
-          },
-          "headerImage": "stop-photos/sakaimachi-street.jpg",
-          "headerImageAlt": "LeTAO and historic storefronts along Sakaimachi Street, Otaru",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          }
         },
         {
           "id": "d5-s5",
@@ -754,10 +692,7 @@
             "Sightseeing"
           ],
           "location": "Otaru Canal, 5 Minatomachi, Otaru, Hokkaido 047-0007",
-          "googlePlaceId": "ChIJ0UxVV2ThCl8RIZdpda0H7gQ",
-          "headerImage": "stop-photos/otaru-canal.jpg",
-          "headerImageAlt": "Otaru Canal in summer",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          "googlePlaceId": "ChIJ0UxVV2ThCl8RIZdpda0H7gQ"
         }
       ]
     },
@@ -798,10 +733,7 @@
             "mode": "drive",
             "duration": "15 min",
             "label": "Car · 15 min"
-          },
-          "headerImage": "stop-photos/sapporo-curb-market.jpg",
-          "headerImageAlt": "Sapporo Central Wholesale Market (Curb Market)",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          }
         },
         {
           "id": "d6-s2",
@@ -827,10 +759,7 @@
             "mode": "drive",
             "duration": "1 hr",
             "label": "Car · 1 hr"
-          },
-          "headerImage": "stop-photos/shiroi-koibito-park.jpg",
-          "headerImageAlt": "Shiroi Koibito Park summer rose garden, Sapporo",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          }
         },
         {
           "id": "d6-s3",
@@ -851,10 +780,7 @@
           "bookingStatus": "walk-in",
           "tags": [
             "Michi-no-Eki / Rest Stop"
-          ],
-          "headerImage": "stop-photos/sunagawa-highway-oasis.jpg",
-          "headerImageAlt": "Sunagawa Highway Oasis",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          ]
         }
       ]
     },
@@ -898,10 +824,7 @@
             "label": "Car · 16 km"
           },
           "location": "Farm Tomita, 15 Kisenkita, Nakafurano, Sorachi District, Hokkaido 071-0704",
-          "googlePlaceId": "ChIJdzcW1F2zDF8Rkm1ghwLPbbc",
-          "headerImage": "stop-photos/farm-tomita.jpg",
-          "headerImageAlt": "Lavender blooms at Farm Tomita, Furano",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          "googlePlaceId": "ChIJdzcW1F2zDF8Rkm1ghwLPbbc"
         },
         {
           "id": "d7-s2",
@@ -930,10 +853,7 @@
             "label": "Car · 16 km"
           },
           "location": "Shikisai-no-oka, 〒071-0473 Hokkaido, Kamikawa District, Biei, Shinsei, 第３",
-          "googlePlaceId": "ChIJDeIPuVXIDF8RPhiBRw83_ag",
-          "headerImage": "stop-photos/shikisai-no-oka.jpg",
-          "headerImageAlt": "Panoramic flower hills at Shikisai-no-oka, Biei",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          "googlePlaceId": "ChIJDeIPuVXIDF8RPhiBRw83_ag"
         },
         {
           "id": "d7-s3",
@@ -962,10 +882,7 @@
             "label": "Car · 34 km"
           },
           "location": "Shirogane Blue Pond (Aoiike), Shirogane, Biei, Kamikawa District, Hokkaido 071-0235",
-          "googlePlaceId": "ChIJbyoi3mLMDF8RnndLnx8YzQQ",
-          "headerImage": "stop-photos/shirogane-blue-pond.jpg",
-          "headerImageAlt": "Shirogane Blue Pond (Aoiike), Biei",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          "googlePlaceId": "ChIJbyoi3mLMDF8RnndLnx8YzQQ"
         },
         {
           "id": "d7-s4",
@@ -994,10 +911,7 @@
             "label": "Car · 3.9 km"
           },
           "location": "Campana Rokkatei, 1161 Shimizuyama, Furano, Hokkaido 076-0048",
-          "googlePlaceId": "ChIJZdfu9mNNc18R_4UNKiBGWCw",
-          "headerImage": "stop-photos/campana-rokkatei.jpg",
-          "headerImageAlt": "Campana Rokkatei vineyard cafe overlooking Tokachi peaks, Furano",
-          "headerImageAttribution": "Photo · Rokkatei"
+          "googlePlaceId": "ChIJZdfu9mNNc18R_4UNKiBGWCw"
         },
         {
           "id": "d7-s5",
@@ -1020,10 +934,7 @@
             "Food & Shopping"
           ],
           "location": "Furano Marche, 13-1 Saiwaichō, Furano, Hokkaido 076-0024",
-          "googlePlaceId": "ChIJy47IT2RNc18Rj9fZvT1syUM",
-          "headerImage": "stop-photos/furano-marche.jpg",
-          "headerImageAlt": "Furano Marche, Furano",
-          "headerImageAttribution": "Photo · Hokkaido Tourism"
+          "googlePlaceId": "ChIJy47IT2RNc18Rj9fZvT1syUM"
         }
       ]
     },
@@ -1067,10 +978,7 @@
             "label": "Car · 5.8 km"
           },
           "location": "Roadside Station Salmon Park Chitose, 2-chōme-4-2 Hanasono, Chitose, Hokkaido 066-0028",
-          "googlePlaceId": "ChIJbT0xlxHfdF8R8I0wiNQDel0",
-          "headerImage": "stop-photos/salmon-park-chitose.jpg",
-          "headerImageAlt": "Roadside Station Salmon Park Chitose",
-          "headerImageAttribution": "Photo · Hokkaido Michi-no-Eki"
+          "googlePlaceId": "ChIJbT0xlxHfdF8R8I0wiNQDel0"
         },
         {
           "id": "d8-s2",
@@ -1099,10 +1007,7 @@
             "label": "Car · 1134 km"
           },
           "location": "New Chitose Airport, 987-22 Bibi, Chitose, Hokkaido 066-0012, Japan",
-          "googlePlaceId": "ChIJ3RpcnUUgdV8R9oH25Xxguho",
-          "headerImage": "stop-photos/new-chitose-airport.jpg",
-          "headerImageAlt": "New Chitose Airport, Hokkaido",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          "googlePlaceId": "ChIJ3RpcnUUgdV8R9oH25Xxguho"
         },
         {
           "id": "d8-s3",
@@ -1123,10 +1028,7 @@
           "bookingStatus": "booked",
           "tags": [
             "Station / Airport / Transit"
-          ],
-          "headerImage": "stop-photos/haneda-airport.jpg",
-          "headerImageAlt": "Haneda Airport, Tokyo",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          ]
         }
       ]
     },
@@ -1162,10 +1064,7 @@
           "bookingStatus": "booked",
           "tags": [
             "Station / Airport / Transit"
-          ],
-          "headerImage": "stop-photos/haneda-terminal-3.jpg",
-          "headerImageAlt": "Edo Koji shopping street at Haneda Airport Terminal 3",
-          "headerImageAttribution": "Photo · Wikimedia Commons"
+          ]
         }
       ]
     }
