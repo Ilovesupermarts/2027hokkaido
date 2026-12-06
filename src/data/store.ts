@@ -161,9 +161,45 @@ export function saveLocalItineraryBundle(
     version: bundle.version || 1,
     updatedAt: explicitTimestamp ?? new Date().toISOString(),
   }
-  window.localStorage.setItem(ITINERARY_OVERRIDE_KEY, JSON.stringify(stamped))
+  const serialized = JSON.stringify(stamped)
+  try {
+    window.localStorage.setItem(ITINERARY_OVERRIDE_KEY, serialized)
+  } catch {
+    // Free up space from any older backup copy and retry once
+    try {
+      window.localStorage.removeItem(ITINERARY_BACKUP_KEY)
+    } catch {
+      // ignore
+    }
+    window.localStorage.setItem(ITINERARY_OVERRIDE_KEY, serialized)
+  }
   window.dispatchEvent(new CustomEvent(ITINERARY_UPDATED_EVENT))
   return stamped
+}
+
+/**
+ * Attempts to persist the itinerary bundle in localStorage without throwing if
+ * pending embedded base64 photos exceed the browser's ~5 MB localStorage quota.
+ */
+export function trySaveLocalItineraryBundle(
+  bundle: ItineraryBundle,
+  explicitTimestamp?: string,
+): { bundle: ItineraryBundle; savedLocally: boolean; error?: Error } {
+  const stamped: ItineraryBundle = {
+    ...bundle,
+    version: bundle.version || 1,
+    updatedAt: explicitTimestamp ?? new Date().toISOString(),
+  }
+  try {
+    const saved = saveLocalItineraryBundle(stamped, stamped.updatedAt)
+    return { bundle: saved, savedLocally: true }
+  } catch (err) {
+    return {
+      bundle: stamped,
+      savedLocally: false,
+      error: err instanceof Error ? err : new Error(String(err)),
+    }
+  }
 }
 
 export function clearLocalItineraryOverride(): void {
