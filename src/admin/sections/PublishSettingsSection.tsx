@@ -33,6 +33,7 @@ import {
   testGoogleMapsApiKey,
   type GoogleMapsKeyTestResult,
 } from '../../utils/googleMaps'
+import { getStopPhotos } from '../../utils/stopImages'
 import { CARD_CLS, INPUT_CLS, LABEL_CLS } from '../ui'
 
 interface PublishSettingsSectionProps {
@@ -162,6 +163,26 @@ export function PublishSettingsSection({
     URL.revokeObjectURL(url)
   }
 
+  const summarizeForConfirm = (target: ItineraryBundle): string => {
+    const stops = target.days.reduce((sum, d) => sum + d.stops.length, 0)
+    const photos = target.days.reduce(
+      (sum, d) =>
+        sum + d.stops.reduce((s, stop) => s + getStopPhotos(stop).length, 0),
+      0,
+    )
+    const ms = target.updatedAt ? Date.parse(target.updatedAt) : Number.NaN
+    const savedAt = Number.isNaN(ms)
+      ? 'unknown date'
+      : new Date(ms).toLocaleString(undefined, {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+    return `${target.days.length}d · ${stops} stops · ${photos} photo${photos === 1 ? '' : 's'} (saved ${savedAt})`
+  }
+
   const handleFileImport = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     if (!file) return
@@ -176,9 +197,16 @@ export function PublishSettingsSection({
           )
           return
         }
+        const ok = window.confirm(
+          `Replace the current editor itinerary with "${file.name}"?\n\n` +
+            `• File to import: ${summarizeForConfirm(parsed)}\n` +
+            `• Current editor: ${summarizeForConfirm(bundle)}\n\n` +
+            `Your current editor itinerary will be kept in the recovery banner so you can undo if needed.`,
+        )
+        if (!ok) return
         onImportBundle(
           parsed,
-          `Imported "${file.name}". Click "Update Main Site" to apply.`,
+          `Imported "${file.name}". Your previous itinerary was saved in the recovery banner above just in case. Click "Update Main Site" to apply.`,
         )
       } catch {
         setImportError('Could not parse JSON file. Please check its syntax.')
