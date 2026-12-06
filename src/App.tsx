@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   useCallback,
   useEffect,
@@ -16,6 +17,10 @@ import { OverviewPanel } from './components/OverviewPanel'
 import { TimelinePanel } from './components/TimelinePanel'
 import { INTRO_PHOTOS } from './data/introContent'
 import { deriveShortDateRange, useItineraryBundle } from './data/store'
+import {
+  useTimelineSwipe,
+  type SwipeDirection,
+} from './hooks/useTimelineSwipe'
 import {
   applyReaderFontSizeToDocument,
   loadReaderFontSize,
@@ -332,6 +337,54 @@ export function App() {
     return { pinNumberMap: numbers, pinColorMap: colors }
   }, [itineraryDays, isFullTripScope, dayColorMap])
 
+  const timelineAsideRef = useRef<HTMLElement>(null)
+  const [swipeTransition, setSwipeTransition] = useState<{
+    direction: SwipeDirection
+    nonce: number
+  } | null>(null)
+
+  const orderedDayIds = useMemo(
+    () => ['overview', 'all', ...itineraryDays.map((d) => d.id)],
+    [itineraryDays],
+  )
+
+  const currentDayOrderIdx = Math.max(
+    0,
+    orderedDayIds.indexOf(effectiveSelectedDayId),
+  )
+  const prevDayId =
+    currentDayOrderIdx > 0 ? orderedDayIds[currentDayOrderIdx - 1] : null
+  const nextDayId =
+    currentDayOrderIdx < orderedDayIds.length - 1
+      ? orderedDayIds[currentDayOrderIdx + 1]
+      : null
+
+  const getSwipeBadgeMeta = useCallback(
+    (dayId: string | null) => {
+      if (!dayId) return null
+      if (dayId === 'overview') {
+        return {
+          label: 'Overview',
+          color: activePalette.tokens.primaryDeep,
+        }
+      }
+      if (dayId === 'all') {
+        return {
+          label: `All ${itineraryDays.length} ${itineraryDays.length === 1 ? 'Day' : 'Days'}`,
+          color: activePalette.tokens.ink,
+        }
+      }
+      const day = itineraryDays.find((d) => d.id === dayId)
+      if (!day) return null
+      return {
+        label: `Day ${day.dayNumber}`,
+        sublabel: day.shortDate,
+        color: dayColorMap[day.id] ?? day.accentColor,
+      }
+    },
+    [activePalette.tokens.ink, activePalette.tokens.primaryDeep, dayColorMap, itineraryDays],
+  )
+
   const handleSelectDay = useCallback(
     (dayId: string) => {
       setSelectedDayId(dayId)
@@ -345,6 +398,19 @@ export function App() {
       scrollBridge.nudgeSwirl(0.75)
     },
     [scrollBridge],
+  )
+
+  const handleTimelineSwipe = useCallback(
+    (direction: SwipeDirection) => {
+      const targetDayId = direction === 'next' ? nextDayId : prevDayId
+      if (!targetDayId) return
+      setSwipeTransition((prev) => ({
+        direction,
+        nonce: (prev?.nonce ?? 0) + 1,
+      }))
+      handleSelectDay(targetDayId)
+    },
+    [handleSelectDay, nextDayId, prevDayId],
   )
 
   const handleSelectStopFromTimeline = useCallback((stop: ItineraryStop) => {
@@ -374,6 +440,44 @@ export function App() {
 
   const showMobileMap = mobileView === 'map' || mobileView === 'split'
   const showMobileTimeline = mobileView === 'timeline' || mobileView === 'split'
+
+  const timelineSwipe = useTimelineSwipe({
+    containerRef: timelineAsideRef,
+    enabled: isItineraryDocked && (isDesktopLayout || showMobileTimeline),
+    canGoPrev: prevDayId !== null,
+    canGoNext: nextDayId !== null,
+    onSwipe: handleTimelineSwipe,
+  })
+
+  const pendingSwipeBadge = useMemo(() => {
+    if (!timelineSwipe.isDragging || !timelineSwipe.pendingDirection) {
+      return null
+    }
+    const targetId =
+      timelineSwipe.pendingDirection === 'next' ? nextDayId : prevDayId
+    const meta = getSwipeBadgeMeta(targetId)
+    if (!meta) return null
+    return {
+      ...meta,
+      direction: timelineSwipe.pendingDirection,
+      ready: timelineSwipe.isReadyToCommit,
+    }
+  }, [
+    getSwipeBadgeMeta,
+    nextDayId,
+    prevDayId,
+    timelineSwipe.isDragging,
+    timelineSwipe.isReadyToCommit,
+    timelineSwipe.pendingDirection,
+  ])
+
+  const swipeAnimClass = useMemo(() => {
+    if (!swipeTransition || timelineSwipe.isDragging) return ''
+    const suffix = swipeTransition.nonce % 2 === 0 ? 'a' : 'b'
+    return swipeTransition.direction === 'next'
+      ? `timeline-swipe-from-right-${suffix}`
+      : `timeline-swipe-from-left-${suffix}`
+  }, [swipeTransition, timelineSwipe.isDragging])
 
   return (
     <div className="relative w-full bg-transparent">
@@ -444,7 +548,8 @@ export function App() {
           </section>
 
           <aside
-            className={`order-2 flex min-h-0 flex-col bg-transparent max-lg:landscape:order-1 lg:order-1 lg:flex lg:w-[48%] lg:flex-none lg:border-r lg:border-[var(--wada-border-strong)] xl:w-[45%] ${
+            ref={timelineAsideRef}
+            className={`relative order-2 flex min-h-0 flex-col overflow-x-hidden bg-transparent max-lg:landscape:order-1 lg:order-1 lg:flex lg:w-[48%] lg:flex-none lg:border-r lg:border-[var(--wada-border-strong)] xl:w-[45%] ${
               mobileView === 'split'
                 ? 'flex flex-1 max-lg:landscape:w-[48%] max-lg:landscape:flex-none max-lg:landscape:border-r max-lg:landscape:border-[var(--wada-border-strong)]'
                 : showMobileTimeline
@@ -452,35 +557,103 @@ export function App() {
                   : 'hidden'
             }`}
           >
-            {effectiveSelectedDayId === 'overview' ? (
-              <OverviewPanel
-                bundle={bundle}
-                activePalette={activePalette}
-                scrollBridge={scrollBridge}
-                onSelectDay={handleSelectDay}
-                scrollLocked={!isItineraryDocked}
-              />
-            ) : (
-              <TimelinePanel
-                visibleDays={visibleDays}
-                allDays={itineraryDays}
-                accommodations={bundle.accommodations}
-                selectedDayId={effectiveSelectedDayId}
-                selectedStopId={selectedStopId}
-                hoveredStopId={hoveredStopId}
-                selectionSource={selectionSource}
-                pinNumberMap={pinNumberMap}
-                pinColorMap={pinColorMap}
-                dayColorMap={dayColorMap}
-                activePalette={activePalette}
-                scrollBridge={scrollBridge}
-                onSelectStop={handleSelectStopFromTimeline}
-                onLocateStopOnMap={handleLocateStopOnMap}
-                onHoverStop={setHoveredStopId}
-                onFocusDayOnMap={handleSelectDay}
-                scrollLocked={!isItineraryDocked}
-              />
+            {pendingSwipeBadge && (
+              <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute top-1/2 z-20 -translate-y-1/2 transition-all duration-150 ${
+                  pendingSwipeBadge.direction === 'next' ? 'right-2.5' : 'left-2.5'
+                } ${pendingSwipeBadge.ready ? 'scale-100 opacity-100' : 'scale-95 opacity-75'}`}
+              >
+                <div
+                  className="washi-bar inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold shadow-md"
+                  style={
+                    pendingSwipeBadge.ready
+                      ? {
+                          backgroundColor: pendingSwipeBadge.color,
+                          borderColor: pendingSwipeBadge.color,
+                          color: '#FFFFFF',
+                        }
+                      : {
+                          color: activePalette.tokens.ink,
+                        }
+                  }
+                >
+                  {pendingSwipeBadge.direction === 'prev' && (
+                    <ChevronLeft className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                  <span
+                    className="h-2 w-2 shrink-0 rounded-full"
+                    style={{
+                      backgroundColor: pendingSwipeBadge.ready
+                        ? '#FFFFFF'
+                        : pendingSwipeBadge.color,
+                    }}
+                  />
+                  <span>{pendingSwipeBadge.label}</span>
+                  {pendingSwipeBadge.sublabel && (
+                    <span
+                      className={`font-mono-code text-[0.6875rem] font-semibold ${
+                        pendingSwipeBadge.ready
+                          ? 'text-white/85'
+                          : 'text-[var(--wada-ink-muted)]'
+                      }`}
+                    >
+                      {pendingSwipeBadge.sublabel}
+                    </span>
+                  )}
+                  {pendingSwipeBadge.direction === 'next' && (
+                    <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                  )}
+                </div>
+              </div>
             )}
+
+            <div
+              onAnimationEnd={() => setSwipeTransition(null)}
+              className={`flex min-h-0 flex-1 flex-col ${
+                timelineSwipe.isDragging
+                  ? ''
+                  : swipeAnimClass || 'transition-transform duration-200 ease-out'
+              }`}
+              style={
+                timelineSwipe.isDragging
+                  ? {
+                      transform: `translate3d(${timelineSwipe.dragOffsetX}px, 0, 0)`,
+                      willChange: 'transform',
+                    }
+                  : undefined
+              }
+            >
+              {effectiveSelectedDayId === 'overview' ? (
+                <OverviewPanel
+                  bundle={bundle}
+                  activePalette={activePalette}
+                  scrollBridge={scrollBridge}
+                  onSelectDay={handleSelectDay}
+                  scrollLocked={!isItineraryDocked}
+                />
+              ) : (
+                <TimelinePanel
+                  visibleDays={visibleDays}
+                  allDays={itineraryDays}
+                  accommodations={bundle.accommodations}
+                  selectedDayId={effectiveSelectedDayId}
+                  selectedStopId={selectedStopId}
+                  hoveredStopId={hoveredStopId}
+                  selectionSource={selectionSource}
+                  pinNumberMap={pinNumberMap}
+                  pinColorMap={pinColorMap}
+                  dayColorMap={dayColorMap}
+                  activePalette={activePalette}
+                  scrollBridge={scrollBridge}
+                  onSelectStop={handleSelectStopFromTimeline}
+                  onLocateStopOnMap={handleLocateStopOnMap}
+                  onHoverStop={setHoveredStopId}
+                  onFocusDayOnMap={handleSelectDay}
+                  scrollLocked={!isItineraryDocked}
+                />
+              )}
+            </div>
           </aside>
         </div>
 

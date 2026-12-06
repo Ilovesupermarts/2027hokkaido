@@ -98,12 +98,21 @@ export function TimelinePanel({
   onFocusDayOnMap,
   scrollLocked = false,
 }: TimelinePanelProps) {
+  const scrollContainerRef = useRef<HTMLDivElement>(null)
+  const prevSelectedDayIdRef = useRef(selectedDayId)
   const cardRefs = useRef<Record<string, HTMLDivElement | null>>({})
   const [fallbackTransits, setFallbackTransits] = useState<
     Record<string, TransitLeg>
   >({})
   const requestedKeysRef = useRef<Set<string>>(new Set())
   const { tokens } = activePalette
+
+  useEffect(() => {
+    if (prevSelectedDayIdRef.current !== selectedDayId) {
+      prevSelectedDayIdRef.current = selectedDayId
+      scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'auto' })
+    }
+  }, [selectedDayId])
 
   useEffect(() => {
     if (!selectedStopId || selectionSource === 'timeline') return
@@ -205,6 +214,7 @@ export function TimelinePanel({
 
   return (
     <div
+      ref={scrollContainerRef}
       onScroll={(e) => {
         if (scrollLocked) return
         const el = e.currentTarget

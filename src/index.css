@@ -486,6 +486,66 @@ html[data-font-size] .leaflet-popup-content {
   animation: introScrollPulse 1.9s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
+@keyframes timelineSwipeFromRightA {
+  0% {
+    opacity: 0.6;
+    transform: translate3d(28px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes timelineSwipeFromRightB {
+  0% {
+    opacity: 0.6;
+    transform: translate3d(28px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes timelineSwipeFromLeftA {
+  0% {
+    opacity: 0.6;
+    transform: translate3d(-28px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes timelineSwipeFromLeftB {
+  0% {
+    opacity: 0.6;
+    transform: translate3d(-28px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.timeline-swipe-from-right-a {
+  animation: timelineSwipeFromRightA 210ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.timeline-swipe-from-right-b {
+  animation: timelineSwipeFromRightB 210ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.timeline-swipe-from-left-a {
+  animation: timelineSwipeFromLeftA 210ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.timeline-swipe-from-left-b {
+  animation: timelineSwipeFromLeftB 210ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .intro-word-enter {
     animation: none;
@@ -495,6 +555,12 @@ html[data-font-size] .leaflet-popup-content {
   .intro-scroll-pulse {
     animation: none;
     transform: translateY(40%);
+  }
+  .timeline-swipe-from-right-a,
+  .timeline-swipe-from-right-b,
+  .timeline-swipe-from-left-a,
+  .timeline-swipe-from-left-b {
+    animation: none;
   }
 }
 
