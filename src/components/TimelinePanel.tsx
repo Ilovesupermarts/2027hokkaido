@@ -44,19 +44,28 @@ import {
 import { isRichTextEmpty } from '../utils/sanitizeHtml'
 import { getStopPhotos, resolveStopImageUrl } from '../utils/stopImages'
 import { formatNoOrphans, formatRichTextForDisplay } from '../utils/typography'
+import type { LightboxPhoto } from './PhotoLightbox'
 import { StopPhotoImg } from './StopPhotoImg'
 
 function StopHeaderPhoto({
   stop,
   accentColor,
+  onOpenPhotoLightbox,
 }: {
   stop: ItineraryStop
   accentColor: string
+  onOpenPhotoLightbox?: (
+    photos: LightboxPhoto[],
+    index: number,
+    title?: string,
+  ) => void
 }) {
   const [failedUrls, setFailedUrls] = useState<string[]>([])
   const [activeIndex, setActiveIndex] = useState(0)
   const trackRef = useRef<HTMLDivElement>(null)
   const scrollRafRef = useRef<number | null>(null)
+  const dragStartRef = useRef<{ x: number; y: number } | null>(null)
+  const didDragRef = useRef(false)
 
   const resolvedPhotos = getStopPhotos(stop)
     .map((photo) => {
@@ -117,14 +126,29 @@ function StopHeaderPhoto({
     const only = resolvedPhotos[0]
     return (
       <figure className="relative mt-2.5 overflow-hidden rounded-xl border border-[var(--wada-border)] bg-black/[0.04]">
-        <StopPhotoImg
-          rawUrl={only.rawUrl}
-          alt={only.alt}
-          loading="lazy"
-          decoding="async"
-          onFinalError={() => markFailed(only.rawUrl)}
-          className="aspect-[16/9] max-h-56 w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.025]"
-        />
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            onOpenPhotoLightbox?.(resolvedPhotos, 0, stop.title)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.stopPropagation()
+            }
+          }}
+          aria-label={`View full size photo of ${only.alt}`}
+          className="block w-full cursor-zoom-in text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wada-primary)]"
+        >
+          <StopPhotoImg
+            rawUrl={only.rawUrl}
+            alt={only.alt}
+            loading="lazy"
+            decoding="async"
+            onFinalError={() => markFailed(only.rawUrl)}
+            className="aspect-[16/9] max-h-56 w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.025]"
+          />
+        </button>
         {only.attribution && (
           <figcaption className="pointer-events-none absolute right-2 bottom-2 max-w-[85%] truncate rounded-md bg-black/50 px-2 py-0.5 text-[0.625rem] font-medium text-white/90 backdrop-blur-xs">
             {only.attribution}
@@ -148,6 +172,39 @@ function StopHeaderPhoto({
         <div
           ref={trackRef}
           onScroll={handleTrackScroll}
+          onPointerDown={(e) => {
+            dragStartRef.current = { x: e.clientX, y: e.clientY }
+            didDragRef.current = false
+          }}
+          onPointerMove={(e) => {
+            const start = dragStartRef.current
+            if (
+              start &&
+              (Math.abs(e.clientX - start.x) > 8 ||
+                Math.abs(e.clientY - start.y) > 8)
+            ) {
+              didDragRef.current = true
+            }
+          }}
+          onTouchStart={(e) => {
+            const touch = e.touches[0]
+            if (touch) {
+              dragStartRef.current = { x: touch.clientX, y: touch.clientY }
+              didDragRef.current = false
+            }
+          }}
+          onTouchMove={(e) => {
+            const start = dragStartRef.current
+            const touch = e.touches[0]
+            if (
+              start &&
+              touch &&
+              (Math.abs(touch.clientX - start.x) > 8 ||
+                Math.abs(touch.clientY - start.y) > 8)
+            ) {
+              didDragRef.current = true
+            }
+          }}
           className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto scroll-smooth"
         >
           {resolvedPhotos.map((photo, idx) => (
@@ -155,15 +212,34 @@ function StopHeaderPhoto({
               key={`${photo.rawUrl}-${idx}`}
               className="relative w-full shrink-0 snap-center snap-always"
             >
-              <StopPhotoImg
-                rawUrl={photo.rawUrl}
-                alt={`${photo.alt} (${idx + 1} of ${resolvedPhotos.length})`}
-                loading="lazy"
-                decoding="async"
-                draggable={false}
-                onFinalError={() => markFailed(photo.rawUrl)}
-                className="aspect-[16/9] max-h-56 w-full select-none object-cover"
-              />
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (didDragRef.current) {
+                    didDragRef.current = false
+                    return
+                  }
+                  onOpenPhotoLightbox?.(resolvedPhotos, idx, stop.title)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.stopPropagation()
+                  }
+                }}
+                aria-label={`View full size photo ${idx + 1} of ${resolvedPhotos.length}: ${photo.alt}`}
+                className="block w-full cursor-zoom-in text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--wada-primary)]"
+              >
+                <StopPhotoImg
+                  rawUrl={photo.rawUrl}
+                  alt={`${photo.alt} (${idx + 1} of ${resolvedPhotos.length})`}
+                  loading="lazy"
+                  decoding="async"
+                  draggable={false}
+                  onFinalError={() => markFailed(photo.rawUrl)}
+                  className="aspect-[16/9] max-h-56 w-full select-none object-cover"
+                />
+              </button>
               {photo.attribution && (
                 <figcaption className="pointer-events-none absolute right-2 bottom-2 max-w-[80%] truncate rounded-md bg-black/50 px-2 py-0.5 text-[0.625rem] font-medium text-white/90 backdrop-blur-xs">
                   {photo.attribution}
@@ -256,6 +332,11 @@ interface TimelinePanelProps {
   onLocateStopOnMap?: (stop: ItineraryStop) => void
   onHoverStop: (stopId: string | null) => void
   onFocusDayOnMap: (dayId: string) => void
+  onOpenPhotoLightbox?: (
+    photos: LightboxPhoto[],
+    index: number,
+    title?: string,
+  ) => void
   scrollLocked?: boolean
 }
 
@@ -294,6 +375,7 @@ export function TimelinePanel({
   onLocateStopOnMap,
   onHoverStop,
   onFocusDayOnMap,
+  onOpenPhotoLightbox,
   scrollLocked = false,
 }: TimelinePanelProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null)
@@ -804,7 +886,11 @@ export function TimelinePanel({
                             )}
 
                             {/* Header Image Carousel (before write-up) */}
-                            <StopHeaderPhoto stop={stop} accentColor={pinColor} />
+                            <StopHeaderPhoto
+                              stop={stop}
+                              accentColor={pinColor}
+                              onOpenPhotoLightbox={onOpenPhotoLightbox}
+                            />
 
                             {/* Description */}
                             {!isRichTextEmpty(stop.summary) && (
