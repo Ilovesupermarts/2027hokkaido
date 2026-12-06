@@ -1,11 +1,21 @@
-/**
- * Utilities for resolving, validating, and compressing stop header images.
- */
+import type { ItineraryStop, StopPhoto } from '../types/itinerary'
 
+/**
+ * Maximum number of header photos allowed per itinerary stop.
+ */
+export const MAX_STOP_PHOTOS = 8
+
+/**
+ * Utilities for resolving, normalizing, and compressing stop header images.
+ */
 export function resolveStopImageUrl(raw?: string): string | null {
   const trimmed = raw?.trim()
   if (!trimmed) return null
-  if (/^(?:https?:\/\/|data:image\/(?:jpeg|jpg|png|webp|avif);base64,|blob:)/i.test(trimmed)) {
+  if (
+    /^(?:https?:\/\/|data:image\/(?:jpeg|jpg|png|webp|avif);base64,|blob:)/i.test(
+      trimmed,
+    )
+  ) {
     return trimmed
   }
   // Reject javascript: or other unsafe schemes
@@ -24,7 +34,106 @@ export function isDataImageUri(raw?: string): boolean {
   )
 }
 
-export function sanitizeStopPhotoFilename(stopId: string, title?: string): string {
+/**
+ * Cleans, deduplicates, and caps a list of StopPhoto entries at MAX_STOP_PHOTOS (8).
+ */
+export function normalizeStopPhotos(
+  photos: StopPhoto[] | undefined | null,
+  fallbackAlt?: string,
+): StopPhoto[] {
+  if (!Array.isArray(photos) || photos.length === 0) return []
+  const seen = new Set<string>()
+  const cleaned: StopPhoto[] = []
+
+  for (const item of photos) {
+    const url = item?.url?.trim()
+    if (!url || seen.has(url)) continue
+    if (!resolveStopImageUrl(url)) continue
+    seen.add(url)
+    const alt = item.alt?.trim() || fallbackAlt?.trim() || undefined
+    const attribution = item.attribution?.trim() || undefined
+    cleaned.push({
+      url,
+      ...(alt ? { alt } : {}),
+      ...(attribution ? { attribution } : {}),
+    })
+    if (cleaned.length >= MAX_STOP_PHOTOS) break
+  }
+
+  return cleaned
+}
+
+/**
+ * Returns the normalized list of up to 8 header photos for a stop,
+ * falling back seamlessly to the legacy single `headerImage` field.
+ */
+export function getStopPhotos(
+  stop: Pick<
+    ItineraryStop,
+    | 'headerPhotos'
+    | 'headerImage'
+    | 'headerImageAlt'
+    | 'headerImageAttribution'
+    | 'title'
+  >,
+): StopPhoto[] {
+  if (Array.isArray(stop.headerPhotos) && stop.headerPhotos.length > 0) {
+    const normalized = normalizeStopPhotos(stop.headerPhotos, stop.title)
+    if (normalized.length > 0) return normalized
+  }
+  const legacyUrl = stop.headerImage?.trim()
+  if (legacyUrl && resolveStopImageUrl(legacyUrl)) {
+    return [
+      {
+        url: legacyUrl,
+        ...(stop.headerImageAlt?.trim()
+          ? { alt: stop.headerImageAlt.trim() }
+          : stop.title?.trim()
+            ? { alt: stop.title.trim() }
+            : {}),
+        ...(stop.headerImageAttribution?.trim()
+          ? { attribution: stop.headerImageAttribution.trim() }
+          : {}),
+      },
+    ]
+  }
+  return []
+}
+
+/**
+ * Builds the synced header photo fields (`headerPhotos` + legacy `headerImage*` cover mirror)
+ * to spread onto an `ItineraryStop`.
+ */
+export function buildStopPhotoFields(
+  photos: StopPhoto[],
+  fallbackAlt?: string,
+): Pick<
+  ItineraryStop,
+  'headerPhotos' | 'headerImage' | 'headerImageAlt' | 'headerImageAttribution'
+> {
+  const normalized = normalizeStopPhotos(photos, fallbackAlt)
+  const cover = normalized[0]
+  if (!cover) {
+    return {
+      headerPhotos: undefined,
+      headerImage: undefined,
+      headerImageAlt: undefined,
+      headerImageAttribution: undefined,
+    }
+  }
+  return {
+    headerPhotos: normalized,
+    headerImage: cover.url,
+    headerImageAlt: cover.alt || fallbackAlt?.trim() || undefined,
+    headerImageAttribution: cover.attribution,
+  }
+}
+
+export function sanitizeStopPhotoFilename(
+  stopId: string,
+  title?: string,
+  photoIndex?: number,
+): string {
   const baseId = stopId
     .toLowerCase()
     .replace(/[^a-z0-9_-]+/g, '-')
@@ -34,12 +143,20 @@ export function sanitizeStopPhotoFilename(stopId: string, title?: string): strin
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 32)
+  const suffix =
+    typeof photoIndex === 'number' && photoIndex > 0
+      ? `-${photoIndex + 1}`
+      : ''
   const stem = [baseId || 'stop', slugTitle].filter(Boolean).join('-')
-  return `${stem}.jpg`
+  return `${stem}${suffix}.jpg`
 }
 
-export function buildStopPhotoRelativePath(stopId: string, title?: string): string {
-  return `stop-photos/${sanitizeStopPhotoFilename(stopId, title)}`
+export function buildStopPhotoRelativePath(
+  stopId: string,
+  title?: string,
+  photoIndex?: number,
+): string {
+  return `stop-photos/${sanitizeStopPhotoFilename(stopId, title, photoIndex)}`
 }
 
 export function extractDataUrlBase64(dataUrl: string): {

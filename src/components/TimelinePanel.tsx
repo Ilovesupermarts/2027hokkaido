@@ -3,6 +3,8 @@ import {
   Bus,
   CableCar,
   Car,
+  ChevronLeft,
+  ChevronRight,
   CloudSun,
   ExternalLink,
   Footprints,
@@ -40,31 +42,199 @@ import {
   getStopLocationLabel,
 } from '../utils/routing'
 import { isRichTextEmpty } from '../utils/sanitizeHtml'
-import { resolveStopImageUrl } from '../utils/stopImages'
+import { getStopPhotos, resolveStopImageUrl } from '../utils/stopImages'
 import { formatNoOrphans, formatRichTextForDisplay } from '../utils/typography'
 
-function StopHeaderPhoto({ stop }: { stop: ItineraryStop }) {
-  const [failedSrc, setFailedSrc] = useState<string | null>(null)
-  const resolvedSrc = resolveStopImageUrl(stop.headerImage)
+function StopHeaderPhoto({
+  stop,
+  accentColor,
+}: {
+  stop: ItineraryStop
+  accentColor: string
+}) {
+  const [failedUrls, setFailedUrls] = useState<string[]>([])
+  const [activeIndex, setActiveIndex] = useState(0)
+  const trackRef = useRef<HTMLDivElement>(null)
+  const scrollRafRef = useRef<number | null>(null)
 
-  if (!resolvedSrc || failedSrc === resolvedSrc) return null
+  const resolvedPhotos = getStopPhotos(stop)
+    .map((photo) => {
+      const resolvedSrc = resolveStopImageUrl(photo.url)
+      if (!resolvedSrc || failedUrls.includes(resolvedSrc)) return null
+      return {
+        src: resolvedSrc,
+        alt: photo.alt?.trim() || stop.title,
+        attribution: photo.attribution?.trim() || '',
+      }
+    })
+    .filter(
+      (item): item is { src: string; alt: string; attribution: string } =>
+        item !== null,
+    )
+
+  useEffect(() => {
+    return () => {
+      if (scrollRafRef.current !== null) {
+        window.cancelAnimationFrame(scrollRafRef.current)
+      }
+    }
+  }, [])
+
+  if (resolvedPhotos.length === 0) return null
+
+  const clampedIndex = Math.min(activeIndex, resolvedPhotos.length - 1)
+  const isMulti = resolvedPhotos.length > 1
+
+  const markFailed = (src: string) => {
+    setFailedUrls((prev) => (prev.includes(src) ? prev : [...prev, src]))
+  }
+
+  const scrollToPhoto = (nextIndex: number) => {
+    const bounded = Math.max(0, Math.min(resolvedPhotos.length - 1, nextIndex))
+    setActiveIndex(bounded)
+    const el = trackRef.current
+    if (!el) return
+    el.scrollTo({
+      left: bounded * el.clientWidth,
+      behavior: 'smooth',
+    })
+  }
+
+  const handleTrackScroll = () => {
+    if (scrollRafRef.current !== null) return
+    scrollRafRef.current = window.requestAnimationFrame(() => {
+      scrollRafRef.current = null
+      const el = trackRef.current
+      if (!el || el.clientWidth <= 0) return
+      const next = Math.round(el.scrollLeft / el.clientWidth)
+      const bounded = Math.max(0, Math.min(resolvedPhotos.length - 1, next))
+      setActiveIndex(bounded)
+    })
+  }
+
+  if (!isMulti) {
+    const only = resolvedPhotos[0]
+    return (
+      <figure className="relative mt-2.5 overflow-hidden rounded-xl border border-[var(--wada-border)] bg-black/[0.04]">
+        <img
+          src={only.src}
+          alt={only.alt}
+          loading="lazy"
+          decoding="async"
+          onError={() => markFailed(only.src)}
+          className="aspect-[16/9] max-h-56 w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.025]"
+        />
+        {only.attribution && (
+          <figcaption className="pointer-events-none absolute right-2 bottom-2 max-w-[85%] truncate rounded-md bg-black/50 px-2 py-0.5 text-[0.625rem] font-medium text-white/90 backdrop-blur-xs">
+            {only.attribution}
+          </figcaption>
+        )}
+      </figure>
+    )
+  }
+
+  const canPrev = clampedIndex > 0
+  const canNext = clampedIndex < resolvedPhotos.length - 1
 
   return (
-    <figure className="relative mt-2.5 overflow-hidden rounded-xl border border-[var(--wada-border)] bg-black/[0.04]">
-      <img
-        src={resolvedSrc}
-        alt={stop.headerImageAlt?.trim() || stop.title}
-        loading="lazy"
-        decoding="async"
-        onError={() => setFailedSrc(resolvedSrc)}
-        className="aspect-[16/9] max-h-56 w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.025]"
-      />
-      {stop.headerImageAttribution?.trim() && (
-        <figcaption className="pointer-events-none absolute right-2 bottom-2 max-w-[85%] truncate rounded-md bg-black/50 px-2 py-0.5 text-[0.625rem] font-medium text-white/90 backdrop-blur-xs">
-          {stop.headerImageAttribution.trim()}
-        </figcaption>
-      )}
-    </figure>
+    <div
+      className="mt-2.5"
+      data-no-day-swipe="true"
+      aria-roledescription="carousel"
+      aria-label={`${stop.title} photos`}
+    >
+      <div className="relative overflow-hidden rounded-xl border border-[var(--wada-border)] bg-black/[0.04]">
+        <div
+          ref={trackRef}
+          onScroll={handleTrackScroll}
+          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto scroll-smooth"
+        >
+          {resolvedPhotos.map((photo, idx) => (
+            <figure
+              key={`${photo.src}-${idx}`}
+              className="relative w-full shrink-0 snap-center snap-always"
+            >
+              <img
+                src={photo.src}
+                alt={`${photo.alt} (${idx + 1} of ${resolvedPhotos.length})`}
+                loading={idx === 0 ? 'lazy' : 'lazy'}
+                decoding="async"
+                draggable={false}
+                onError={() => markFailed(photo.src)}
+                className="aspect-[16/9] max-h-56 w-full select-none object-cover"
+              />
+              {photo.attribution && (
+                <figcaption className="pointer-events-none absolute right-2 bottom-2 max-w-[80%] truncate rounded-md bg-black/50 px-2 py-0.5 text-[0.625rem] font-medium text-white/90 backdrop-blur-xs">
+                  {photo.attribution}
+                </figcaption>
+              )}
+            </figure>
+          ))}
+        </div>
+
+        {/* Subtle Left / Right Swipe Arrows */}
+        {canPrev && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              scrollToPhoto(clampedIndex - 1)
+            }}
+            aria-label="Previous photo"
+            className="absolute top-1/2 left-2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/32 text-white/90 shadow-xs backdrop-blur-xs transition-all hover:bg-black/55 active:scale-95"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+        )}
+
+        {canNext && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              scrollToPhoto(clampedIndex + 1)
+            }}
+            aria-label="Next photo"
+            className="absolute top-1/2 right-2 z-10 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/32 text-white/90 shadow-xs backdrop-blur-xs transition-all hover:bg-black/55 active:scale-95"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+
+      {/* Dot Counter Below Photo */}
+      <div
+        className="mt-2 flex items-center justify-center gap-1.5"
+        role="tablist"
+        aria-label="Photo selector"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {resolvedPhotos.map((photo, idx) => {
+          const isCurrent = idx === clampedIndex
+          return (
+            <button
+              key={`dot-${photo.src}-${idx}`}
+              type="button"
+              role="tab"
+              aria-selected={isCurrent}
+              aria-label={`Photo ${idx + 1} of ${resolvedPhotos.length}`}
+              onClick={(e) => {
+                e.stopPropagation()
+                scrollToPhoto(idx)
+              }}
+              className="flex items-center justify-center rounded-full p-0.5 transition-all focus:outline-none"
+            >
+              <span
+                className={`block h-1.5 rounded-full transition-all duration-200 ${
+                  isCurrent ? 'w-4' : 'w-1.5 bg-[var(--wada-ink)]/25 hover:bg-[var(--wada-ink)]/45'
+                }`}
+                style={isCurrent ? { backgroundColor: accentColor } : undefined}
+              />
+            </button>
+          )
+        })}
+      </div>
+    </div>
   )
 }
 
@@ -632,8 +802,8 @@ export function TimelinePanel({
                               </div>
                             )}
 
-                            {/* Header Image (before write-up) */}
-                            <StopHeaderPhoto stop={stop} />
+                            {/* Header Image Carousel (before write-up) */}
+                            <StopHeaderPhoto stop={stop} accentColor={pinColor} />
 
                             {/* Description */}
                             {!isRichTextEmpty(stop.summary) && (

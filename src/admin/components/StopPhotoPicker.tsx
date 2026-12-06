@@ -1,4 +1,6 @@
 import {
+  ArrowLeft,
+  ArrowRight,
   Camera,
   Check,
   ImagePlus,
@@ -10,6 +12,7 @@ import {
   Upload,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import type { StopPhoto } from '../../types/itinerary'
 import {
   googleFetchPlacePhotos,
   hasGoogleMapsApiKey,
@@ -20,6 +23,7 @@ import {
   compressFileToJpegDataUrl,
   compressImageUrlToJpegDataUrl,
   isDataImageUri,
+  MAX_STOP_PHOTOS,
   resolveStopImageUrl,
 } from '../../utils/stopImages'
 import { INPUT_CLS } from '../ui'
@@ -31,11 +35,9 @@ interface StopPhotoPickerProps {
   lat: number | null
   lng: number | null
   googlePlaceId?: string
-  headerImage: string
-  headerImageAttribution: string
-  onChangePhoto: (next: {
-    headerImage: string
-    headerImageAttribution?: string
+  photos: StopPhoto[]
+  onChangePhotos: (next: {
+    photos: StopPhoto[]
     resolvedPlaceId?: string
   }) => void
   onOpenPublishSettings?: () => void
@@ -48,20 +50,15 @@ export function StopPhotoPicker({
   lat,
   lng,
   googlePlaceId,
-  headerImage,
-  headerImageAttribution,
-  onChangePhoto,
+  photos: selectedPhotos,
+  onChangePhotos,
   onOpenPublishSettings,
 }: StopPhotoPickerProps) {
   const [hasGmapsKey, setHasGmapsKey] = useState(() => hasGoogleMapsApiKey())
   const [crawling, setCrawling] = useState(false)
-  const [selectingPhotoName, setSelectingPhotoName] = useState<string | null>(
-    null,
-  )
-  const [selectedPhotoName, setSelectedPhotoName] = useState<string | null>(
-    null,
-  )
-  const [photos, setPhotos] = useState<GooglePlacePhoto[]>([])
+  const [busyPhotoName, setBusyPhotoName] = useState<string | null>(null)
+  const [gmapPhotos, setGmapPhotos] = useState<GooglePlacePhoto[]>([])
+  const [gmapNameByUrl, setGmapNameByUrl] = useState<Record<string, string>>({})
   const [resolvedPlaceId, setResolvedPlaceId] = useState<string>(
     googlePlaceId ?? '',
   )
@@ -70,6 +67,7 @@ export function StopPhotoPicker({
   const [showUrlInput, setShowUrlInput] = useState(false)
   const [urlDraft, setUrlDraft] = useState('')
   const [uploading, setUploading] = useState(false)
+  const [activeIndex, setActiveIndex] = useState(0)
   const [failedPreviewUrl, setFailedPreviewUrl] = useState<string | null>(null)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -87,8 +85,19 @@ export function StopPhotoPicker({
     }
   }, [])
 
-  const previewUrl = resolveStopImageUrl(headerImage)
-  const previewFailed = Boolean(previewUrl && failedPreviewUrl === previewUrl)
+  const clampedActiveIdx =
+    selectedPhotos.length > 0
+      ? Math.min(activeIndex, selectedPhotos.length - 1)
+      : 0
+  const activePhoto = selectedPhotos[clampedActiveIdx] ?? null
+  const activePreviewUrl = activePhoto
+    ? resolveStopImageUrl(activePhoto.url)
+    : null
+  const previewFailed = Boolean(
+    activePreviewUrl && failedPreviewUrl === activePreviewUrl,
+  )
+  const remainingSlots = Math.max(0, MAX_STOP_PHOTOS - selectedPhotos.length)
+  const atLimit = remainingSlots === 0
 
   const handleCrawlPhotos = async (forceRefresh = false) => {
     abortRef.current?.abort()
@@ -121,7 +130,7 @@ export function StopPhotoPicker({
       if (res.placeName) {
         setPlaceLabel(res.placeName)
       }
-      setPhotos(res.photos)
+      setGmapPhotos(res.photos)
       if (res.error) {
         setCrawlError(res.error)
       }
@@ -140,49 +149,100 @@ export function StopPhotoPicker({
     }
   }
 
-  const handleSelectGooglePhoto = async (photo: GooglePlacePhoto) => {
-    setSelectingPhotoName(photo.name)
+  const findSelectedIndexForGooglePhoto = (photo: GooglePlacePhoto): number => {
+    return selectedPhotos.findIndex(
+      (p) => p.url === photo.photoUri || gmapNameByUrl[p.url] === photo.name,
+    )
+  }
+
+  const handleToggleGooglePhoto = async (photo: GooglePlacePhoto) => {
+    const existingIdx = findSelectedIndexForGooglePhoto(photo)
+    if (existingIdx >= 0) {
+      const next = selectedPhotos.filter((_, i) => i !== existingIdx)
+      onChangePhotos({
+        photos: next,
+        resolvedPlaceId: resolvedPlaceId || googlePlaceId || undefined,
+      })
+      setActiveIndex((prev) => Math.max(0, Math.min(prev, next.length - 1)))
+      return
+    }
+
+    if (atLimit) {
+      setCrawlError(
+        `Maximum of ${MAX_STOP_PHOTOS} photos reached. Remove one first to add another.`,
+      )
+      return
+    }
+
+    setBusyPhotoName(photo.name)
     setCrawlError(null)
     try {
       // Compress to local JPEG data URL so it never expires & uploads to public/stop-photos/ on GitHub publish
       const captured = await compressImageUrlToJpegDataUrl(photo.photoUri, {
         maxWidth: 960,
-        quality: 0.8,
+        quality: 0.78,
       })
+      const finalUrl = captured ?? photo.photoUri
       const attribution = photo.authorName
         ? `Photo · ${photo.authorName} (Google Maps)`
         : 'Photo · Google Maps'
-      setSelectedPhotoName(photo.name)
-      onChangePhoto({
-        headerImage: captured ?? photo.photoUri,
-        headerImageAttribution: attribution,
+      const nextPhoto: StopPhoto = {
+        url: finalUrl,
+        alt: title.trim() || undefined,
+        attribution,
+      }
+      setGmapNameByUrl((prev) => ({ ...prev, [finalUrl]: photo.name }))
+      const next = [...selectedPhotos, nextPhoto].slice(0, MAX_STOP_PHOTOS)
+      onChangePhotos({
+        photos: next,
         resolvedPlaceId: resolvedPlaceId || googlePlaceId || undefined,
       })
+      setActiveIndex(next.length - 1)
     } finally {
-      setSelectingPhotoName(null)
+      setBusyPhotoName(null)
     }
   }
 
-  const handleUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+  const handleUploadFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? [])
     e.target.value = ''
-    if (!file) return
+    if (files.length === 0) return
 
+    if (remainingSlots <= 0) {
+      setCrawlError(
+        `Maximum of ${MAX_STOP_PHOTOS} photos reached. Remove one first to upload more.`,
+      )
+      return
+    }
+
+    const toProcess = files.slice(0, remainingSlots)
     setUploading(true)
-    setCrawlError(null)
+    setCrawlError(
+      files.length > remainingSlots
+        ? `Only added the first ${remainingSlots} photo${remainingSlots === 1 ? '' : 's'} (max ${MAX_STOP_PHOTOS} per stop).`
+        : null,
+    )
+
     try {
-      const dataUrl = await compressFileToJpegDataUrl(file, {
-        maxWidth: 1200,
-        quality: 0.82,
-      })
-      setSelectedPhotoName(null)
-      onChangePhoto({
-        headerImage: dataUrl,
-        headerImageAttribution: headerImageAttribution || '',
-      })
+      const added: StopPhoto[] = []
+      for (const file of toProcess) {
+        const dataUrl = await compressFileToJpegDataUrl(file, {
+          maxWidth: 1080,
+          quality: 0.8,
+        })
+        added.push({
+          url: dataUrl,
+          alt: title.trim() || undefined,
+        })
+      }
+      if (added.length > 0) {
+        const next = [...selectedPhotos, ...added].slice(0, MAX_STOP_PHOTOS)
+        onChangePhotos({ photos: next })
+        setActiveIndex(next.length - 1)
+      }
     } catch (err) {
       setCrawlError(
-        err instanceof Error ? err.message : 'Could not read image file.',
+        err instanceof Error ? err.message : 'Could not read selected image(s).',
       )
     } finally {
       setUploading(false)
@@ -192,13 +252,54 @@ export function StopPhotoPicker({
   const handleApplyUrl = () => {
     const clean = urlDraft.trim()
     if (!clean) return
-    setSelectedPhotoName(null)
-    onChangePhoto({
-      headerImage: clean,
-      headerImageAttribution: headerImageAttribution || '',
-    })
+    if (atLimit) {
+      setCrawlError(
+        `Maximum of ${MAX_STOP_PHOTOS} photos reached. Remove one first to add another.`,
+      )
+      return
+    }
+    if (!resolveStopImageUrl(clean)) {
+      setCrawlError('Please enter a valid https:// image URL or stop-photos/ path.')
+      return
+    }
+    if (selectedPhotos.some((p) => p.url === clean)) {
+      setCrawlError('That image URL is already in this stop’s gallery.')
+      return
+    }
+    setCrawlError(null)
+    const next: StopPhoto[] = [
+      ...selectedPhotos,
+      { url: clean, alt: title.trim() || undefined },
+    ].slice(0, MAX_STOP_PHOTOS)
+    onChangePhotos({ photos: next })
+    setActiveIndex(next.length - 1)
     setUrlDraft('')
     setShowUrlInput(false)
+  }
+
+  const handleMovePhoto = (idx: number, delta: -1 | 1) => {
+    const targetIdx = idx + delta
+    if (targetIdx < 0 || targetIdx >= selectedPhotos.length) return
+    const copy = [...selectedPhotos]
+    const [moved] = copy.splice(idx, 1)
+    copy.splice(targetIdx, 0, moved)
+    onChangePhotos({ photos: copy })
+    setActiveIndex(targetIdx)
+  }
+
+  const handleRemovePhoto = (idx: number) => {
+    const next = selectedPhotos.filter((_, i) => i !== idx)
+    onChangePhotos({ photos: next })
+    setActiveIndex((prev) =>
+      next.length === 0 ? 0 : Math.min(prev, next.length - 1),
+    )
+  }
+
+  const handleUpdateAttribution = (idx: number, attribution: string) => {
+    const next = selectedPhotos.map((p, i) =>
+      i === idx ? { ...p, attribution: attribution || undefined } : p,
+    )
+    onChangePhotos({ photos: next })
   }
 
   return (
@@ -207,7 +308,16 @@ export function StopPhotoPicker({
         <div className="flex items-center gap-1.5">
           <Camera className="h-3.5 w-3.5 text-[#1E7A6E]" />
           <span className="text-xs font-bold text-[#111827]">
-            Header Image (shown before write-up)
+            Header Photos (up to {MAX_STOP_PHOTOS}, swipeable)
+          </span>
+          <span
+            className={`rounded-full px-2 py-0.5 font-mono-code text-[10px] font-bold ${
+              atLimit
+                ? 'bg-amber-100 text-amber-800'
+                : 'bg-[#1E7A6E]/12 text-[#1E7A6E]'
+            }`}
+          >
+            {selectedPhotos.length} / {MAX_STOP_PHOTOS}
           </span>
         </div>
 
@@ -215,12 +325,12 @@ export function StopPhotoPicker({
           <button
             type="button"
             disabled={crawling || (!title.trim() && !location?.trim())}
-            onClick={() => void handleCrawlPhotos(photos.length > 0)}
+            onClick={() => void handleCrawlPhotos(gmapPhotos.length > 0)}
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B365D] px-2.5 py-1.5 text-[11px] font-bold text-white shadow-2xs transition-colors hover:bg-[#142947] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {crawling ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : photos.length > 0 ? (
+            ) : gmapPhotos.length > 0 ? (
               <RefreshCw className="h-3.5 w-3.5" />
             ) : (
               <Sparkles className="h-3.5 w-3.5" />
@@ -228,7 +338,7 @@ export function StopPhotoPicker({
             <span>
               {crawling
                 ? 'Crawling Google Maps...'
-                : photos.length > 0
+                : gmapPhotos.length > 0
                   ? 'Reload Google Photos'
                   : 'Browse Google Maps Photos'}
             </span>
@@ -236,9 +346,14 @@ export function StopPhotoPicker({
 
           <button
             type="button"
-            disabled={uploading}
+            disabled={uploading || atLimit}
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#DCE2EC] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#334155] transition-colors hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#DCE2EC] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#334155] transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            title={
+              atLimit
+                ? `Maximum ${MAX_STOP_PHOTOS} photos reached`
+                : 'Upload up to 8 photos'
+            }
           >
             {uploading ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -251,61 +366,140 @@ export function StopPhotoPicker({
             ref={fileInputRef}
             type="file"
             accept="image/*"
-            onChange={(e) => void handleUploadFile(e)}
+            multiple
+            onChange={(e) => void handleUploadFiles(e)}
             className="hidden"
           />
 
           <button
             type="button"
+            disabled={atLimit && !showUrlInput}
             onClick={() => {
               setShowUrlInput((prev) => !prev)
-              setUrlDraft(isDataImageUri(headerImage) ? '' : headerImage)
+              setUrlDraft('')
             }}
-            className="inline-flex items-center gap-1 rounded-lg border border-[#DCE2EC] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#334155] transition-colors hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-lg border border-[#DCE2EC] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#334155] transition-colors hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Link2 className="h-3.5 w-3.5" />
-            <span>URL</span>
+            <span>Add URL</span>
           </button>
         </div>
       </div>
 
-      {/* Current selected header image preview */}
-      {previewUrl && !previewFailed ? (
-        <div className="space-y-2">
-          <div className="relative overflow-hidden rounded-xl border border-[#DCE2EC] bg-slate-100">
-            <img
-              src={previewUrl}
-              alt={title || 'Stop header preview'}
-              onError={() => setFailedPreviewUrl(previewUrl)}
-              className="aspect-[16/9] max-h-48 w-full object-cover"
-            />
-            <div className="absolute top-2 right-2 flex items-center gap-1.5">
-              {isDataImageUri(headerImage) && (
-                <span className="rounded-md bg-[#1E7A6E]/90 px-2 py-0.5 text-[10px] font-semibold text-white shadow-xs">
-                  Ready to save to repo
+      {/* Selected Photos Strip + Active Photo Preview */}
+      {selectedPhotos.length > 0 && activePhoto ? (
+        <div className="space-y-2.5">
+          <div className="overflow-hidden rounded-xl border border-[#DCE2EC] bg-slate-100">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5E9F0] bg-white px-2.5 py-1.5">
+              <div className="flex items-center gap-1.5">
+                <span className="rounded-md bg-[#1B365D] px-2 py-0.5 text-[10px] font-bold text-white">
+                  {clampedActiveIdx === 0
+                    ? `Photo 1 · Cover`
+                    : `Photo ${clampedActiveIdx + 1} of ${selectedPhotos.length}`}
                 </span>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedPhotoName(null)
-                  onChangePhoto({
-                    headerImage: '',
-                    headerImageAttribution: '',
-                  })
-                }}
-                className="inline-flex items-center gap-1 rounded-lg bg-black/65 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-xs transition-colors hover:bg-red-600"
-                title="Remove header photo"
-              >
-                <Trash2 className="h-3 w-3" />
-                <span>Remove</span>
-              </button>
-            </div>
-            {headerImageAttribution.trim() && (
-              <div className="pointer-events-none absolute right-2 bottom-2 max-w-[85%] truncate rounded-md bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white/95">
-                {headerImageAttribution.trim()}
+                {isDataImageUri(activePhoto.url) && (
+                  <span className="rounded-md bg-[#1E7A6E]/12 px-2 py-0.5 text-[10px] font-semibold text-[#1E7A6E]">
+                    Ready to save to repo
+                  </span>
+                )}
               </div>
-            )}
+
+              <div className="flex items-center gap-1">
+                {selectedPhotos.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={clampedActiveIdx === 0}
+                      onClick={() => handleMovePhoto(clampedActiveIdx, -1)}
+                      className="inline-flex items-center gap-0.5 rounded-lg border border-[#DCE2EC] bg-white px-2 py-1 text-[11px] font-semibold text-[#334155] transition-colors hover:bg-slate-100 disabled:opacity-35"
+                      title="Move photo left"
+                      aria-label="Move photo left"
+                    >
+                      <ArrowLeft className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={clampedActiveIdx === selectedPhotos.length - 1}
+                      onClick={() => handleMovePhoto(clampedActiveIdx, 1)}
+                      className="inline-flex items-center gap-0.5 rounded-lg border border-[#DCE2EC] bg-white px-2 py-1 text-[11px] font-semibold text-[#334155] transition-colors hover:bg-slate-100 disabled:opacity-35"
+                      title="Move photo right"
+                      aria-label="Move photo right"
+                    >
+                      <ArrowRight className="h-3 w-3" />
+                    </button>
+                  </>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleRemovePhoto(clampedActiveIdx)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-[11px] font-semibold text-red-700 transition-colors hover:bg-red-100"
+                  title="Remove this photo"
+                >
+                  <Trash2 className="h-3 w-3" />
+                  <span>Remove</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="relative">
+              {activePreviewUrl && !previewFailed ? (
+                <img
+                  src={activePreviewUrl}
+                  alt={activePhoto.alt || title || 'Stop header preview'}
+                  onError={() => setFailedPreviewUrl(activePreviewUrl)}
+                  className="aspect-[16/9] max-h-48 w-full object-cover"
+                />
+              ) : (
+                <div className="flex aspect-[16/9] max-h-48 w-full flex-col items-center justify-center gap-1 px-4 text-center text-xs text-[#64748B]">
+                  <ImagePlus className="h-5 w-5 text-[#94A3B8]" />
+                  <span>Preview unavailable for this URL</span>
+                </div>
+              )}
+              {activePhoto.attribution?.trim() && (
+                <div className="pointer-events-none absolute right-2 bottom-2 max-w-[85%] truncate rounded-md bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white/95">
+                  {activePhoto.attribution.trim()}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Selected Gallery Strip (click to preview/reorder/delete) */}
+          <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-8">
+            {selectedPhotos.map((photo, idx) => {
+              const thumbUrl = resolveStopImageUrl(photo.url)
+              const isCurrent = idx === clampedActiveIdx
+              return (
+                <button
+                  key={`${photo.url.slice(0, 48)}-${idx}`}
+                  type="button"
+                  onClick={() => setActiveIndex(idx)}
+                  className={`group relative overflow-hidden rounded-lg border bg-slate-100 transition-all ${
+                    isCurrent
+                      ? 'border-[#1E7A6E] ring-2 ring-[#1E7A6E]/35'
+                      : 'border-[#DCE2EC] opacity-80 hover:opacity-100'
+                  }`}
+                  title={idx === 0 ? 'Cover photo (Photo 1)' : `Photo ${idx + 1}`}
+                >
+                  {thumbUrl ? (
+                    <img
+                      src={thumbUrl}
+                      alt={`Selected photo ${idx + 1}`}
+                      loading="lazy"
+                      className="aspect-[4/3] w-full object-cover"
+                    />
+                  ) : (
+                    <div className="aspect-[4/3] w-full bg-slate-200" />
+                  )}
+                  <span
+                    className={`absolute top-1 left-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono-code text-[9px] font-bold text-white ${
+                      idx === 0 ? 'bg-[#1E7A6E]' : 'bg-black/60'
+                    }`}
+                  >
+                    {idx + 1}
+                  </span>
+                </button>
+              )
+            })}
           </div>
 
           <div className="flex items-center gap-2">
@@ -313,17 +507,14 @@ export function StopPhotoPicker({
               htmlFor="stop-photo-attribution"
               className="shrink-0 text-[11px] font-semibold text-[#64748B]"
             >
-              Credit:
+              Photo {clampedActiveIdx + 1} Credit:
             </label>
             <input
               id="stop-photo-attribution"
               type="text"
-              value={headerImageAttribution}
+              value={activePhoto.attribution ?? ''}
               onChange={(e) =>
-                onChangePhoto({
-                  headerImage,
-                  headerImageAttribution: e.target.value,
-                })
+                handleUpdateAttribution(clampedActiveIdx, e.target.value)
               }
               placeholder="Optional caption or photo credit (e.g. Photo · Google Maps)"
               className="w-full rounded-lg border border-[#DCE2EC] bg-white px-2.5 py-1 text-[11px] text-[#111827] placeholder:text-[#94A3B8] focus:border-[#1E7A6E] focus:outline-none"
@@ -334,13 +525,13 @@ export function StopPhotoPicker({
         <div className="flex items-center gap-2.5 rounded-xl border border-dashed border-[#CBD5E1] bg-white/80 px-3.5 py-3 text-xs text-[#64748B]">
           <ImagePlus className="h-4 w-4 shrink-0 text-[#94A3B8]" />
           <span>
-            No header image selected yet. Browse Google Maps photos, upload a
-            photo, or paste an image URL.
+            No header photos selected yet. Pick up to {MAX_STOP_PHOTOS} from
+            Google Maps, upload photos, or add image URLs.
           </span>
         </div>
       )}
 
-      {/* Optional paste URL row */}
+      {/* Optional add URL row */}
       {showUrlInput && (
         <div className="flex items-center gap-2">
           <input
@@ -361,7 +552,7 @@ export function StopPhotoPicker({
             onClick={handleApplyUrl}
             className="shrink-0 rounded-xl bg-[#1E7A6E] px-3 py-2 text-xs font-bold text-white hover:bg-[#176158]"
           >
-            Apply
+            Add
           </button>
         </div>
       )}
@@ -371,7 +562,7 @@ export function StopPhotoPicker({
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
           <span>
             Connect your Google Maps API key (Places API New) to browse and
-            select official Google Maps photos here.
+            pick up to {MAX_STOP_PHOTOS} official Google Maps photos here.
           </span>
           {onOpenPublishSettings && (
             <button
@@ -391,33 +582,35 @@ export function StopPhotoPicker({
         </div>
       )}
 
-      {/* Crawled Google Maps photo gallery */}
-      {photos.length > 0 && (
+      {/* Crawled Google Maps photo gallery (multi-select up to 8) */}
+      {gmapPhotos.length > 0 && (
         <div className="space-y-2 border-t border-[#E5E9F0] pt-2.5">
-          <div className="flex items-center justify-between text-[11px] text-[#64748B]">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] text-[#64748B]">
             <span>
-              <strong className="text-[#111827]">{photos.length}</strong> Google
-              Maps photos{placeLabel ? ` for ${placeLabel}` : ''} — click any
-              photo to select
+              <strong className="text-[#111827]">{gmapPhotos.length}</strong>{' '}
+              Google Maps photos{placeLabel ? ` for ${placeLabel}` : ''} — tap
+              photos to select/deselect (up to {MAX_STOP_PHOTOS})
             </span>
           </div>
 
           <div className="grid max-h-64 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
-            {photos.map((photo) => {
-              const isBusy = selectingPhotoName === photo.name
-              const isChosen =
-                selectedPhotoName === photo.name ||
-                headerImage === photo.photoUri
+            {gmapPhotos.map((photo) => {
+              const isBusy = busyPhotoName === photo.name
+              const selectedIdx = findSelectedIndexForGooglePhoto(photo)
+              const isChosen = selectedIdx >= 0
+              const disabledByLimit = !isChosen && atLimit
               return (
                 <button
                   key={photo.name}
                   type="button"
-                  disabled={selectingPhotoName !== null}
-                  onClick={() => void handleSelectGooglePhoto(photo)}
+                  disabled={busyPhotoName !== null || disabledByLimit}
+                  onClick={() => void handleToggleGooglePhoto(photo)}
                   className={`group relative overflow-hidden rounded-xl border text-left transition-all ${
                     isChosen
                       ? 'border-[#1E7A6E] ring-2 ring-[#1E7A6E]/35'
-                      : 'border-[#DCE2EC] hover:border-[#1B365D]'
+                      : disabledByLimit
+                        ? 'cursor-not-allowed border-[#DCE2EC] opacity-45'
+                        : 'border-[#DCE2EC] hover:border-[#1B365D]'
                   }`}
                 >
                   <img
@@ -444,8 +637,9 @@ export function StopPhotoPicker({
                     </div>
                   )}
                   {isChosen && !isBusy && (
-                    <span className="absolute top-1.5 right-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[#1E7A6E] text-white shadow-xs">
+                    <span className="absolute top-1.5 right-1.5 inline-flex h-5 items-center gap-0.5 rounded-full bg-[#1E7A6E] px-1.5 text-[10px] font-bold text-white shadow-xs">
                       <Check className="h-3 w-3" />
+                      <span>{selectedIdx + 1}</span>
                     </span>
                   )}
                 </button>

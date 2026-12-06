@@ -4,8 +4,10 @@ import {
 } from '../data/store'
 import type { ItineraryBundle } from '../types/itinerary'
 import {
+  buildStopPhotoFields,
   buildStopPhotoRelativePath,
   extractDataUrlBase64,
+  getStopPhotos,
   isDataImageUri,
 } from './stopImages'
 
@@ -392,27 +394,45 @@ export async function publishItineraryToGithub(
   for (const day of bundle.days) {
     const preparedStops = []
     for (const stop of day.stops) {
-      if (stop.headerImage && isDataImageUri(stop.headerImage)) {
-        const existingRelPath = uploadedByDataUrl.get(stop.headerImage)
-        if (existingRelPath) {
-          preparedStops.push({ ...stop, headerImage: existingRelPath })
-        } else {
-          const parsedData = extractDataUrlBase64(stop.headerImage)
-          if (parsedData) {
-            const relPath = buildStopPhotoRelativePath(stop.id, stop.title)
-            await uploadRepoBinaryFile(
-              config,
-              `public/${relPath}`,
-              parsedData.base64,
-              `Add stop header photo for ${stop.title}`,
-            )
-            uploadedByDataUrl.set(stop.headerImage, relPath)
-            uploadedPhotosCount += 1
-            preparedStops.push({ ...stop, headerImage: relPath })
+      const photos = getStopPhotos(stop)
+      const hasEmbedded = photos.some((p) => isDataImageUri(p.url))
+      if (hasEmbedded) {
+        const nextPhotos = []
+        for (let idx = 0; idx < photos.length; idx += 1) {
+          const photo = photos[idx]
+          if (isDataImageUri(photo.url)) {
+            const existingRelPath = uploadedByDataUrl.get(photo.url)
+            if (existingRelPath) {
+              nextPhotos.push({ ...photo, url: existingRelPath })
+            } else {
+              const parsedData = extractDataUrlBase64(photo.url)
+              if (parsedData) {
+                const relPath = buildStopPhotoRelativePath(
+                  stop.id,
+                  stop.title,
+                  idx,
+                )
+                await uploadRepoBinaryFile(
+                  config,
+                  `public/${relPath}`,
+                  parsedData.base64,
+                  `Add stop header photo ${idx + 1} for ${stop.title}`,
+                )
+                uploadedByDataUrl.set(photo.url, relPath)
+                uploadedPhotosCount += 1
+                nextPhotos.push({ ...photo, url: relPath })
+              } else {
+                nextPhotos.push(photo)
+              }
+            }
           } else {
-            preparedStops.push(stop)
+            nextPhotos.push(photo)
           }
         }
+        preparedStops.push({
+          ...stop,
+          ...buildStopPhotoFields(nextPhotos, stop.title),
+        })
       } else {
         preparedStops.push(stop)
       }
