@@ -340,7 +340,12 @@ const CURATED_LOCATIONS: LocationSuggestion[] = [
   })),
 ]
 
-const searchCache = new Map<string, LocationSuggestion[]>()
+interface LiveSearchResult {
+  items: LocationSuggestion[]
+  googleFailed: boolean
+}
+
+const searchCache = new Map<string, LiveSearchResult>()
 const magicKeyCache = new Map<string, LocationSuggestion>()
 
 function formatCategory(key?: string, value?: string): string {
@@ -688,12 +693,13 @@ async function searchPlacesLive(
   countryCode: string | null,
   useGoogle: boolean,
   signal: AbortSignal,
-): Promise<LocationSuggestion[]> {
+): Promise<LiveSearchResult> {
   const regionCode = countryCode ? (ISO3_TO_REGION_CODE[countryCode] ?? null) : null
   const cacheKey = `${useGoogle ? 'g|' : ''}${query.toLowerCase()}|${countryCode ?? 'any'}|${biasCoords ? `${biasCoords.lat.toFixed(1)},${biasCoords.lng.toFixed(1)}` : 'global'}`
   const cached = searchCache.get(cacheKey)
   if (cached) return cached
 
+  let googleFailed = false
   if (useGoogle) {
     const matches = await googleSearchPlaces(query, {
       biasCoords,
@@ -712,10 +718,14 @@ async function searchPlacesLive(
         googlePlaceId: m.placeId,
         source: 'google',
       }))
-      searchCache.set(cacheKey, mapped)
-      return mapped
+      const result: LiveSearchResult = { items: mapped, googleFailed: false }
+      searchCache.set(cacheKey, result)
+      return result
     }
-    if (signal.aborted) return []
+    if (signal.aborted) return { items: [], googleFailed: false }
+    if (matches === null) {
+      googleFailed = true
+    }
   }
 
   const cleanQuery = stripQuotes(query) || query.trim()
@@ -796,10 +806,11 @@ async function searchPlacesLive(
   const batches = await Promise.all(tasks)
   const combined = batches.flat()
 
-  if (combined.length > 0) {
-    searchCache.set(cacheKey, combined)
+  const result: LiveSearchResult = { items: combined, googleFailed }
+  if (combined.length > 0 && !googleFailed) {
+    searchCache.set(cacheKey, result)
   }
-  return combined
+  return result
 }
 
 function getCategoryBucket(category: string): string {
@@ -930,11 +941,13 @@ export function LocationAutocomplete({
     query: string
     items: LocationSuggestion[]
     loading: boolean
-  }>({ query: '', items: [], loading: false })
+    googleFailed: boolean
+  }>({ query: '', items: [], loading: false, googleFailed: false })
   const containerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     return subscribeGoogleMapsKeyChange(() => {
+      searchCache.clear()
       setGoogleActive(hasGoogleMapsApiKey())
     })
   }, [])
@@ -1186,6 +1199,7 @@ export function LocationAutocomplete({
         query: searchQuery,
         items: prev.query === searchQuery ? prev.items : [],
         loading: true,
+        googleFailed: false,
       }))
       void searchPlacesLive(
         searchQuery,
@@ -1194,9 +1208,14 @@ export function LocationAutocomplete({
         googleActive,
         controller.signal,
       )
-        .then((items) => {
+        .then(({ items, googleFailed }) => {
           if (!controller.signal.aborted) {
-            setRemoteState({ query: searchQuery, items, loading: false })
+            setRemoteState({
+              query: searchQuery,
+              items,
+              loading: false,
+              googleFailed,
+            })
             setHighlightedIdx(0)
           }
         })
@@ -1366,14 +1385,21 @@ export function LocationAutocomplete({
               )}
             </div>
           ) : suggestions.length === 0 ? (
-            <div className="px-3 py-2.5 text-xs text-[#64748B]">
+            <div className="px-3 py-2.5 text-xs leading-relaxed text-[#64748B]">
               {loading
                 ? googleActive
                   ? 'Searching Google Maps...'
                   : 'Searching locations...'
-                : googleActive
-                  ? 'No matching place found. Try another spelling, or paste a Google Maps URL / coordinates.'
-                  : 'No match in free map data. Paste a Google Maps URL / coordinates, or connect a Google Maps API key in Publish & Sync for full Google Maps search.'}
+                : parsedPaste?.kind === 'search-query' &&
+                    parsedPaste.missingCoordsUrl
+                  ? 'This Google Maps URL did not include coordinates, and the place was not found in search. Paste coordinates like 42.78086, 140.73113 or a Google Maps URL containing @lat,lng.'
+                  : googleActive &&
+                      remoteState.query === searchQuery &&
+                      remoteState.googleFailed
+                    ? 'Google Maps rejected your API key (check Test Key in Publish & Sync), and no match was found in free map data. Paste a Google Maps URL with @lat,lng or coordinates.'
+                    : googleActive
+                      ? 'No matching place found. Try another spelling, or paste a Google Maps URL / coordinates.'
+                      : 'No match in free map data. Paste a Google Maps URL / coordinates, or connect a Google Maps API key in Publish & Sync for full Google Maps search.'}
             </div>
           ) : (
             <>
@@ -1438,6 +1464,15 @@ export function LocationAutocomplete({
                   )
                 })}
               </ul>
+              {googleActive &&
+                remoteState.query === searchQuery &&
+                remoteState.googleFailed &&
+                suggestions[0]?.source !== 'pasted' && (
+                  <div className="mt-1 border-t border-amber-100 bg-amber-50/70 px-2.5 pt-1.5 pb-1 text-[10px] font-medium text-amber-800">
+                    Google Maps key rejected · showing free map results (run Test
+                    Key in Publish &amp; Sync)
+                  </div>
+                )}
               {!googleActive &&
                 searchQuery.length >= 2 &&
                 suggestions[0]?.source !== 'pasted' && (

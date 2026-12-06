@@ -37,6 +37,7 @@ import {
   formatIsoDate,
   parseDisplayDateToIso,
 } from '../../utils/dates'
+import { parseGoogleMapsUrlOrCoords } from '../../utils/googleMaps'
 import {
   buildGoogleMapsPlaceUrl,
   type SimpleTransitMode,
@@ -320,7 +321,21 @@ export function AccommodationsSection({
     e.preventDefault()
     if (!dialog) return
 
-    const cleanLocation = dialog.location.trim()
+    const rawLocation = dialog.location.trim()
+    const parsedDirect =
+      dialog.lat === null || dialog.lng === null
+        ? parseGoogleMapsUrlOrCoords(rawLocation)
+        : null
+    const resolvedPaste =
+      parsedDirect?.kind === 'resolved' &&
+      parsedDirect.lat !== undefined &&
+      parsedDirect.lng !== undefined
+        ? parsedDirect
+        : null
+    const cleanLocation = resolvedPaste
+      ? resolvedPaste.name ||
+        `${resolvedPaste.lat!.toFixed(4)}, ${resolvedPaste.lng!.toFixed(4)}`
+      : rawLocation
     const cleanName =
       dialog.name.trim() || cleanLocation.split(',')[0]?.trim() || ''
     if (!cleanName || !dialog.checkInDate) return
@@ -355,8 +370,8 @@ export function AccommodationsSection({
       checkOutDate: safeCheckOut,
       location: cleanLocation || cleanName,
       address: dialog.address || cleanLocation || existing?.address || '',
-      lat: dialog.lat ?? undefined,
-      lng: dialog.lng ?? undefined,
+      lat: dialog.lat ?? resolvedPaste?.lat ?? undefined,
+      lng: dialog.lng ?? resolvedPaste?.lng ?? undefined,
       googlePlaceId: dialog.googlePlaceId,
       defaultTransitMode: dialog.defaultTransitMode,
       familyPerk: existing?.familyPerk || '',

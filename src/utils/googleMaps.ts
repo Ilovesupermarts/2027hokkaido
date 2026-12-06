@@ -84,11 +84,15 @@ export interface ParsedGoogleMapsInput {
   lat?: number
   lng?: number
   shortUrl?: string
+  /** True when a full Google Maps URL had no inline coordinates and fell back to name search */
+  missingCoordsUrl?: boolean
 }
 
 const HAS_CJK_RE = /[\u3040-\u30ff\u3400-\u9fff]/
-const SHORT_GMAPS_URL_RE = /https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps)\/\S+/i
-const FULL_GMAPS_URL_RE = /https?:\/\/(?:www\.)?(?:google\.[^/\s]+\/maps|maps\.google\.[^/\s]+)\S*/i
+const SHORT_GMAPS_URL_RE =
+  /https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|share\.google)\/\S+/i
+const FULL_GMAPS_URL_START_RE =
+  /(?:https?:\/\/)?(?:www\.|m\.)?(?:google\.[^/\s]+\/maps|maps\.google\.[^/\s]+)/i
 
 const HOKKAIDO_VIEWPORT = {
   low: { latitude: 41.3, longitude: 139.3 },
@@ -114,9 +118,9 @@ export function parseGoogleMapsUrlOrCoords(
   const text = raw.trim()
   if (!text) return null
 
-  // Direct "lat, lng" coordinates (e.g. "41.9195, 140.6632")
+  // Direct "lat, lng" coordinates (e.g. "41.9195, 140.6632" or "(42.78086, 140.73113)")
   const coordOnly = text.match(
-    /^(-?\d{1,2}(?:\.\d+)?)\s*,\s*(-?\d{1,3}(?:\.\d+)?)$/,
+    /^\(?\s*(-?\d{1,2}(?:\.\d+)?)\s*[,，]\s*(-?\d{1,3}(?:\.\d+)?)\s*\)?$/,
   )
   if (coordOnly) {
     const lat = Number.parseFloat(coordOnly[1])
@@ -130,7 +134,7 @@ export function parseGoogleMapsUrlOrCoords(
     }
   }
 
-  // Short share link (maps.app.goo.gl or goo.gl/maps) — either standalone or inside a mobile Share snippet
+  // Short share link (maps.app.goo.gl, goo.gl/maps, share.google) — standalone or inside a mobile Share snippet
   const shortMatch = text.match(SHORT_GMAPS_URL_RE)
   if (shortMatch) {
     const shortUrl = shortMatch[0]
@@ -149,33 +153,62 @@ export function parseGoogleMapsUrlOrCoords(
     return { kind: 'short-link', shortUrl }
   }
 
-  const fullUrlMatch = text.match(FULL_GMAPS_URL_RE)
-  const urlText = fullUrlMatch ? fullUrlMatch[0] : text
-  if (!/google\.[^/]+\/maps|maps\.google\./i.test(urlText)) {
+  // Locate full Google Maps URL without truncating at spaces inside decoded place names
+  // (e.g. Chrome address bar copies ".../maps/place/ニセコ 第二有島だちょう牧場/@42.7808564,140.7311267,...")
+  const urlStartMatch = FULL_GMAPS_URL_START_RE.exec(text)
+  if (!urlStartMatch) {
     return null
   }
+  const urlStartIdx = urlStartMatch.index
+  const prefixText = text
+    .slice(0, urlStartIdx)
+    .replace(/[\s,，:：-]+$/g, '')
+    .trim()
+  const afterStart = text.slice(urlStartIdx)
+  const lineEndIdx = afterStart.search(/[\r\n]/)
+  const urlText = (
+    lineEndIdx >= 0 ? afterStart.slice(0, lineEndIdx) : afterStart
+  ).trim()
 
   // Extract place name from /maps/place/<Place+Name>/ or ?q=<Place+Name>
   let name: string | undefined
   const placeMatch = urlText.match(/\/maps\/place\/([^/@?]+)/i)
   if (placeMatch?.[1]) {
-    name = decodeUrlPlacePart(placeMatch[1])
+    const decoded = decodeUrlPlacePart(placeMatch[1])
+    if (
+      decoded &&
+      !/^-?\d{1,2}\.\d+\s*,\s*\+?-?\d{1,3}\.\d+$/.test(decoded)
+    ) {
+      name = decoded
+    }
   } else {
     const queryParamMatch = urlText.match(/[?&](?:q|query)=([^&]+)/i)
     if (queryParamMatch?.[1]) {
       const decoded = decodeUrlPlacePart(queryParamMatch[1])
-      if (!/^-?\d{1,2}\.\d+\s*,\s*-?\d{1,3}\.\d+$/.test(decoded)) {
+      if (
+        decoded &&
+        !/^-?\d{1,2}\.\d+\s*,\s*\+?-?\d{1,3}\.\d+$/.test(decoded)
+      ) {
         name = decoded
       }
     }
   }
+  if (!name && prefixText.length >= 2) {
+    name = prefixText
+  }
+
+  // Normalize percent-encoded coordinate delimiters (%21 -> !, %2C -> ,) before matching
+  const coordScanText = urlText
+    .replace(/%21/gi, '!')
+    .replace(/%2c/gi, ',')
+    .replace(/%20/gi, ' ')
 
   // Prefer exact pin coordinates (!3d<lat>!4d<lng>) over viewport center (@<lat>,<lng>)
   let lat: number | undefined
   let lng: number | undefined
 
   const pinMatches = Array.from(
-    urlText.matchAll(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/g),
+    coordScanText.matchAll(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/g),
   )
   const lastPin = pinMatches[pinMatches.length - 1]
   if (lastPin) {
@@ -184,7 +217,9 @@ export function parseGoogleMapsUrlOrCoords(
   }
 
   if (lat === undefined || lng === undefined) {
-    const atMatch = urlText.match(/@(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/)
+    const atMatch = coordScanText.match(
+      /@(-?\d{1,2}\.\d+)\s*,\s*\+?(-?\d{1,3}\.\d+)/,
+    )
     if (atMatch) {
       lat = Number.parseFloat(atMatch[1])
       lng = Number.parseFloat(atMatch[2])
@@ -192,8 +227,18 @@ export function parseGoogleMapsUrlOrCoords(
   }
 
   if (lat === undefined || lng === undefined) {
-    const qMatch = urlText.match(
-      /[?&](?:q|ll|destination)=(-?\d{1,2}\.\d+),(-?\d{1,3}\.\d+)/,
+    const pathCoordMatch = coordScanText.match(
+      /\/maps\/(?:place|search)\/(-?\d{1,2}\.\d+)\s*,\s*\+?(-?\d{1,3}\.\d+)/i,
+    )
+    if (pathCoordMatch) {
+      lat = Number.parseFloat(pathCoordMatch[1])
+      lng = Number.parseFloat(pathCoordMatch[2])
+    }
+  }
+
+  if (lat === undefined || lng === undefined) {
+    const qMatch = coordScanText.match(
+      /[?&](?:q|query|ll|sll|center|destination|daddr)=(-?\d{1,2}\.\d+)\s*,\s*\+?(-?\d{1,3}\.\d+)/i,
     )
     if (qMatch) {
       lat = Number.parseFloat(qMatch[1])
@@ -224,6 +269,7 @@ export function parseGoogleMapsUrlOrCoords(
     return {
       kind: 'search-query',
       name,
+      missingCoordsUrl: true,
     }
   }
 
@@ -929,6 +975,124 @@ export interface GoogleMapsKeyTestResult {
   message: string
 }
 
+interface GoogleErrorBody {
+  error?: {
+    code?: number
+    status?: string
+    message?: string
+    details?: {
+      reason?: string
+      metadata?: Record<string, string>
+    }[]
+  }
+}
+
+async function parseGoogleErrorSummary(res: Response): Promise<string> {
+  try {
+    const data = (await res.json()) as GoogleErrorBody
+    const err = data.error
+    const rawMsg = err?.message?.trim() || ''
+    const reason =
+      err?.details?.find((d) => typeof d.reason === 'string')?.reason ?? ''
+    const lower = `${reason} ${rawMsg}`.toLowerCase()
+
+    if (lower.includes('billing_disabled') || lower.includes('billing')) {
+      return 'Billing is not enabled on this Google Cloud project — link a billing account in Google Cloud Console → Billing (personal usage still stays within the free monthly tier).'
+    }
+    if (
+      lower.includes('http_referrer_blocked') ||
+      lower.includes('referer') ||
+      lower.includes('referrer')
+    ) {
+      const origin =
+        typeof window !== 'undefined' && window.location?.origin
+          ? window.location.origin
+          : 'your domain'
+      return `HTTP referrer blocked (${origin}) — add both ${origin} and ${origin}/* under Website restrictions in Google Cloud Console and click Save.`
+    }
+    if (
+      lower.includes('api_key_invalid') ||
+      lower.includes('api key not valid')
+    ) {
+      return 'Invalid API key — make sure you copied the full 39-character key with no missing characters or spaces.'
+    }
+    if (rawMsg) {
+      return `${err?.status ? `${err.status}: ` : ''}${rawMsg}`
+    }
+    return `HTTP ${res.status}`
+  } catch {
+    return `HTTP ${res.status}`
+  }
+}
+
+async function probePlacesApi(
+  apiKey: string,
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch(
+      'https://places.googleapis.com/v1/places:autocomplete',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey,
+        },
+        body: JSON.stringify({ input: 'Hakodate' }),
+      },
+    )
+    if (!res.ok) {
+      return { ok: false, error: await parseGoogleErrorSummary(res) }
+    }
+    const data = (await res.json()) as { suggestions?: unknown[] }
+    if (Array.isArray(data.suggestions) && data.suggestions.length > 0) {
+      return { ok: true }
+    }
+    return { ok: false, error: 'Places API returned no results.' }
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Network error',
+    }
+  }
+}
+
+async function probeRoutesApi(
+  apiKey: string,
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch(
+      'https://routes.googleapis.com/directions/v2:computeRoutes',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey,
+          'X-Goog-FieldMask': 'routes.duration,routes.distanceMeters',
+        },
+        body: JSON.stringify({
+          origin: { location: { latLng: { latitude: 35.6812, longitude: 139.7671 } } },
+          destination: { location: { latLng: { latitude: 35.6595, longitude: 139.7004 } } },
+          travelMode: 'DRIVE',
+          languageCode: 'en',
+        }),
+      },
+    )
+    if (!res.ok) {
+      return { ok: false, error: await parseGoogleErrorSummary(res) }
+    }
+    const data = (await res.json()) as { routes?: unknown[] }
+    if (Array.isArray(data.routes) && data.routes.length > 0) {
+      return { ok: true }
+    }
+    return { ok: false, error: 'Routes API returned no routes.' }
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Network error',
+    }
+  }
+}
+
 export async function testGoogleMapsApiKey(
   apiKey: string,
 ): Promise<GoogleMapsKeyTestResult> {
@@ -941,18 +1105,13 @@ export async function testGoogleMapsApiKey(
     }
   }
 
-  const [placesRes, routesRes] = await Promise.all([
-    googlePlacesAutocomplete('Hakodate', { apiKey: clean }),
-    googleComputeRoute(
-      { lat: 35.6812, lng: 139.7671 },
-      { lat: 35.6595, lng: 139.7004 },
-      'drive',
-      clean,
-    ),
+  const [placesProbe, routesProbe] = await Promise.all([
+    probePlacesApi(clean),
+    probeRoutesApi(clean),
   ])
 
-  const placesOk = Array.isArray(placesRes) && placesRes.length > 0
-  const routesOk = routesRes !== null
+  const placesOk = placesProbe.ok
+  const routesOk = routesProbe.ok
 
   if (placesOk && routesOk) {
     return {
@@ -966,22 +1125,32 @@ export async function testGoogleMapsApiKey(
     return {
       placesOk: true,
       routesOk: false,
-      message:
-        'Places API (New) works, but Routes API failed — enable "Routes API" in Google Cloud Console for live Google transit timing.',
+      message: `Places API (New) works, but Routes API failed: ${routesProbe.error ?? 'Enable "Routes API" in Google Cloud Console.'}`,
     }
   }
   if (!placesOk && routesOk) {
     return {
       placesOk: false,
       routesOk: true,
-      message:
-        'Routes API works, but Places API (New) failed — enable "Places API (New)" in Google Cloud Console for Google location search.',
+      message: `Routes API works, but Places API (New) failed: ${placesProbe.error ?? 'Enable "Places API (New)" in Google Cloud Console.'}`,
     }
   }
+
+  const sharedReason =
+    placesProbe.error && placesProbe.error === routesProbe.error
+      ? placesProbe.error
+      : [
+          placesProbe.error ? `Places API: ${placesProbe.error}` : null,
+          routesProbe.error ? `Routes API: ${routesProbe.error}` : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+
   return {
     placesOk: false,
     routesOk: false,
-    message:
-      'Key rejected. Make sure billing is enabled, both "Places API (New)" and "Routes API" are enabled, and your domain is allowed under HTTP referrers.',
+    message: sharedReason
+      ? `Key rejected — ${sharedReason}`
+      : 'Key rejected. Make sure billing is enabled, both "Places API (New)" and "Routes API" are enabled, and your domain is allowed under HTTP referrers.',
   }
 }

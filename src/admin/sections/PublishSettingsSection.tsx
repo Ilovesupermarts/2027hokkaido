@@ -571,6 +571,19 @@ export function PublishSettingsSection({
           </h3>
           <ol className="mt-2 list-decimal space-y-1 pl-4 text-[11px] leading-relaxed text-[#475569]">
             <li>
+              In{' '}
+              <a
+                href="https://console.cloud.google.com/billing"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#1B365D] underline"
+              >
+                Google Cloud Console → Billing ↗
+              </a>
+              , make sure your project is linked to an active billing account
+              (required by Google even for free-tier usage).
+            </li>
+            <li>
               Open{' '}
               <a
                 href="https://console.cloud.google.com/apis/library"
@@ -578,7 +591,7 @@ export function PublishSettingsSection({
                 rel="noopener noreferrer"
                 className="font-semibold text-[#1B365D] underline"
               >
-                Google Cloud Console → APIs &amp; Services → Library ↗
+                APIs &amp; Services → Library ↗
               </a>{' '}
               and enable both <strong>Places API (New)</strong> and{' '}
               <strong>Routes API</strong>.
@@ -587,12 +600,17 @@ export function PublishSettingsSection({
               Go to <strong>Credentials → Create Credentials → API key</strong>.
             </li>
             <li>
-              Under <strong>Application restrictions → Websites</strong>, add{' '}
+              Under <strong>Application restrictions → Websites</strong>, add
+              both{' '}
+              <code className="rounded bg-slate-200/70 px-1 py-0.5 font-mono-code text-[10px]">
+                https://{githubConfig.owner.toLowerCase()}.github.io
+              </code>{' '}
+              and{' '}
               <code className="rounded bg-slate-200/70 px-1 py-0.5 font-mono-code text-[10px]">
                 https://{githubConfig.owner.toLowerCase()}.github.io/*
-              </code>{' '}
-              and restrict APIs to <em>Places API (New)</em> &amp;{' '}
-              <em>Routes API</em>.
+              </code>
+              , restrict APIs to <em>Places API (New)</em> &amp;{' '}
+              <em>Routes API</em>, and click <strong>Save</strong>.
             </li>
             <li>
               Paste the key above and click <strong>Test Key</strong>. (Personal

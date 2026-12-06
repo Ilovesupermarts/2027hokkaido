@@ -40,6 +40,7 @@ import {
   formatIsoDate,
   parseDisplayDateToIso,
 } from '../../utils/dates'
+import { parseGoogleMapsUrlOrCoords } from '../../utils/googleMaps'
 import {
   buildGoogleMapsDirectionsUrl,
   calculateTransitDuration,
@@ -677,7 +678,21 @@ export function DaysStopsSection({
     if (!activeDay || !stopDialog) return
 
     const cleanTitle = stopDialog.title.trim()
-    const cleanLocation = stopDialog.location.trim()
+    const rawLocation = stopDialog.location.trim()
+    const parsedDirect =
+      stopDialog.lat === null || stopDialog.lng === null
+        ? parseGoogleMapsUrlOrCoords(rawLocation)
+        : null
+    const resolvedPaste =
+      parsedDirect?.kind === 'resolved' &&
+      parsedDirect.lat !== undefined &&
+      parsedDirect.lng !== undefined
+        ? parsedDirect
+        : null
+    const cleanLocation = resolvedPaste
+      ? resolvedPaste.name ||
+        `${resolvedPaste.lat!.toFixed(4)}, ${resolvedPaste.lng!.toFixed(4)}`
+      : rawLocation
     const cleanPurpose = stopDialog.purpose.trim()
     const cleanDesc = isRichTextEmpty(stopDialog.description)
       ? ''
@@ -688,9 +703,17 @@ export function DaysStopsSection({
     const fallbackCity = findCuratedCityByName(activeDay.region)
     const lastStop = activeDay.stops[activeDay.stops.length - 1]
     const resolvedLat =
-      stopDialog.lat ?? lastStop?.lat ?? fallbackCity?.lat ?? 43.0621
+      stopDialog.lat ??
+      resolvedPaste?.lat ??
+      lastStop?.lat ??
+      fallbackCity?.lat ??
+      43.0621
     const resolvedLng =
-      stopDialog.lng ?? lastStop?.lng ?? fallbackCity?.lng ?? 141.3544
+      stopDialog.lng ??
+      resolvedPaste?.lng ??
+      lastStop?.lng ??
+      fallbackCity?.lng ??
+      141.3544
     const finalTitle = cleanTitle || cleanLocation.split(',')[0] || 'New Stop'
 
     if (stopDialog.mode === 'add') {
