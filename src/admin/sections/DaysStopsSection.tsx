@@ -72,6 +72,7 @@ import {
   type CitySuggestion,
   type HistoricalWeatherSuggestion,
 } from '../../utils/weatherAndCities'
+import { StopPhotoImg } from '../../components/StopPhotoImg'
 import { getStopPurpose } from '../../data/purposes'
 import { CityAutocomplete } from '../components/CityAutocomplete'
 import { FormattedDatePicker } from '../components/FormattedDatePicker'
@@ -1846,14 +1847,13 @@ export function DaysStopsSection({
                         {(() => {
                           const photos = getStopPhotos(stop)
                           const cover = photos[0]
-                          const imgSrc = resolveStopImageUrl(cover?.url)
-                          if (!imgSrc) return null
+                          if (!cover || !resolveStopImageUrl(cover.url)) return null
                           return (
                             <div className="mt-2.5">
                               <div className="relative overflow-hidden rounded-xl border border-[#E5E9F0] bg-slate-100">
-                                <img
-                                  src={imgSrc}
-                                  alt={cover?.alt?.trim() || stop.title}
+                                <StopPhotoImg
+                                  rawUrl={cover.url}
+                                  alt={cover.alt?.trim() || stop.title}
                                   loading="lazy"
                                   className="aspect-[16/9] max-h-44 w-full object-cover"
                                 />

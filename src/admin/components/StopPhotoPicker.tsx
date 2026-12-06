@@ -14,6 +14,7 @@ import {
   Upload,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { StopPhotoImg } from '../../components/StopPhotoImg'
 import type { StopPhoto } from '../../types/itinerary'
 import {
   googleFetchMorePlacePhotos,
@@ -510,10 +511,10 @@ export function StopPhotoPicker({
 
             <div className="relative">
               {activePreviewUrl && !previewFailed ? (
-                <img
-                  src={activePreviewUrl}
+                <StopPhotoImg
+                  rawUrl={activePhoto.url}
                   alt={activePhoto.alt || title || 'Stop header preview'}
-                  onError={() => setFailedPreviewUrl(activePreviewUrl)}
+                  onFinalError={() => setFailedPreviewUrl(activePreviewUrl)}
                   className="aspect-[16/9] max-h-48 w-full object-cover"
                 />
               ) : (
@@ -533,7 +534,7 @@ export function StopPhotoPicker({
           {/* Selected Gallery Strip (click to preview/reorder/delete) */}
           <div className="grid grid-cols-4 gap-1.5 sm:grid-cols-8">
             {selectedPhotos.map((photo, idx) => {
-              const thumbUrl = resolveStopImageUrl(photo.url)
+              const hasThumb = Boolean(resolveStopImageUrl(photo.url))
               const isCurrent = idx === clampedActiveIdx
               return (
                 <button
@@ -547,9 +548,9 @@ export function StopPhotoPicker({
                   }`}
                   title={idx === 0 ? 'Cover photo (Photo 1)' : `Photo ${idx + 1}`}
                 >
-                  {thumbUrl ? (
-                    <img
-                      src={thumbUrl}
+                  {hasThumb ? (
+                    <StopPhotoImg
+                      rawUrl={photo.url}
                       alt={`Selected photo ${idx + 1}`}
                       loading="lazy"
                       className="aspect-[4/3] w-full object-cover"
@@ -729,6 +730,7 @@ export function StopPhotoPicker({
                         : `Google Maps photo of ${title}`
                     }
                     loading="lazy"
+                    referrerPolicy="no-referrer"
                     className="aspect-[16/10] w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                   <div className="flex items-center justify-between gap-1 bg-white px-2 py-1 text-[10px] text-[#64748B]">

@@ -5,6 +5,63 @@ import type { ItineraryStop, StopPhoto } from '../types/itinerary'
  */
 export const MAX_STOP_PHOTOS = 8
 
+const DEFAULT_REPO_OWNER = 'Ilovesupermarts'
+const DEFAULT_REPO_NAME = '2027hokkaido'
+const DEFAULT_REPO_BRANCH = 'main'
+const GITHUB_CFG_STORAGE_KEY = 'hokkaido2027_github_publish_cfg_v1'
+
+const localStopPhotoPreviewCache = new Map<string, string>()
+
+function normalizeRelativePhotoPath(raw: string): string {
+  return raw.trim().replace(/^\/+/, '')
+}
+
+function getConfiguredRepoInfo(): {
+  owner: string
+  repo: string
+  branch: string
+} {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const raw = window.localStorage.getItem(GITHUB_CFG_STORAGE_KEY)
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          owner?: string
+          repo?: string
+          branch?: string
+        }
+        return {
+          owner: parsed.owner?.trim() || DEFAULT_REPO_OWNER,
+          repo: parsed.repo?.trim() || DEFAULT_REPO_NAME,
+          branch: parsed.branch?.trim() || DEFAULT_REPO_BRANCH,
+        }
+      }
+    }
+  } catch {
+    // ignore storage read errors
+  }
+  return {
+    owner: DEFAULT_REPO_OWNER,
+    repo: DEFAULT_REPO_NAME,
+    branch: DEFAULT_REPO_BRANCH,
+  }
+}
+
+/**
+ * Caches a newly uploaded stop photo's local data URL against its repo-relative path
+ * (e.g. "stop-photos/d2-s1-tokyo-station.jpg") so Admin Studio renders it instantly
+ * right after GitHub Publish without waiting ~60s for GitHub Pages to finish rebuilding.
+ */
+export function registerStopPhotoPreview(
+  relativePath: string,
+  dataUrl: string,
+): void {
+  const key = normalizeRelativePhotoPath(relativePath)
+  if (key && dataUrl.trim()) {
+    localStopPhotoPreviewCache.set(key, dataUrl.trim())
+  }
+}
+
 /**
  * Utilities for resolving, normalizing, and compressing stop header images.
  */
@@ -22,10 +79,37 @@ export function resolveStopImageUrl(raw?: string): string | null {
   if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
     return null
   }
+  const normalizedPath = normalizeRelativePhotoPath(trimmed)
+  const cachedPreview = localStopPhotoPreviewCache.get(normalizedPath)
+  if (cachedPreview) {
+    return cachedPreview
+  }
   const base = import.meta.env.BASE_URL || '/'
   const normalizedBase = base.endsWith('/') ? base : `${base}/`
-  const normalizedPath = trimmed.replace(/^\/+/, '')
   return `${normalizedBase}${normalizedPath}`
+}
+
+/**
+ * Returns an immediate raw.githubusercontent.com fallback URL for repo-relative
+ * stop-photos/* assets, which is live within 1 second of a GitHub Publish commit
+ * (even while GitHub Pages is still rebuilding).
+ */
+export function getStopImageFallbackUrl(raw?: string): string | null {
+  const trimmed = raw?.trim()
+  if (!trimmed) return null
+  if (
+    /^(?:https?:\/\/|data:|blob:|[a-z][a-z0-9+.-]*:)/i.test(trimmed)
+  ) {
+    return null
+  }
+  const normalizedPath = normalizeRelativePhotoPath(trimmed)
+  if (!normalizedPath) return null
+  const { owner, repo, branch } = getConfiguredRepoInfo()
+  const encodedPath = normalizedPath
+    .split('/')
+    .map(encodeURIComponent)
+    .join('/')
+  return `https://raw.githubusercontent.com/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/${encodeURIComponent(branch)}/public/${encodedPath}`
 }
 
 export function isDataImageUri(raw?: string): boolean {
@@ -219,6 +303,7 @@ export async function compressImageUrlToJpegDataUrl(
   return new Promise<string | null>((resolve) => {
     const img = new Image()
     img.crossOrigin = 'anonymous'
+    img.referrerPolicy = 'no-referrer'
     img.decoding = 'async'
     img.onload = () => {
       resolve(drawImageToJpegDataUrl(img, maxWidth, quality))
