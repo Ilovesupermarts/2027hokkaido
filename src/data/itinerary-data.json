@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T05:36:08.942Z",
+  "updatedAt": "2026-12-06T05:36:31.776Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -903,8 +903,8 @@
           "transitToNext": {
             "mode": "drive",
             "duration": "8 min",
-            "distanceKm": 4.4,
-            "label": "Car · 4.4 km"
+            "distanceKm": 3.9,
+            "label": "Car · 3.9 km"
           },
           "location": "Campana Rokkatei, 1161 Shimizuyama, Furano, Hokkaido 076-0048",
           "googlePlaceId": "ChIJZdfu9mNNc18R_4UNKiBGWCw"
@@ -919,16 +919,18 @@
           "japaneseName": "フラノマルシェ・フラノマルシェ2",
           "purpose": "shopping",
           "category": "sightseeing",
-          "neighborhood": "Saiwaicho, Furano",
-          "address": "Saiwaicho, Furano, Hokkaido",
-          "lat": 43.3423,
-          "lng": 142.3835,
+          "neighborhood": "13-1 Saiwaichō, Furano, Hokkaido 076-0024",
+          "address": "Furano Marche, 13-1 Saiwaichō, Furano, Hokkaido 076-0024",
+          "lat": 43.34223,
+          "lng": 142.38714,
           "summary": "Wrap up your Furano finale back in town at this cheerful, level-walk gourmet plaza. Browse the farm market before 6:00 PM for sweet Furano onions, tender asparagus, fruit jams, and freshly baked melon bread, then cross over into Furano Marche 2 for a relaxed farewell valley dinner of local roast beef bowls, aromatic soup curry, or artisanal handmade onigiri.",
           "familyTip": "",
           "bookingStatus": "walk-in",
           "tags": [
             "Food & Shopping"
-          ]
+          ],
+          "location": "Furano Marche, 13-1 Saiwaichō, Furano, Hokkaido 076-0024",
+          "googlePlaceId": "ChIJy47IT2RNc18Rj9fZvT1syUM"
         }
       ]
     },
