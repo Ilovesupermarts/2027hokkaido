@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T07:49:28.884Z",
+  "updatedAt": "2026-12-06T07:54:26.461Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -607,9 +607,9 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "1 hr 9 min",
-            "distanceKm": 52.4,
-            "label": "Car · 52 km"
+            "duration": "47 min",
+            "distanceKm": 39,
+            "label": "Car · 39 km"
           },
           "googlePlaceId": "ChIJbW56TulNnl8Rx6FW8Z7qMek",
           "headerPhotos": [
@@ -659,20 +659,37 @@
           "time": "",
           "duration": "",
           "showTime": false,
-          "title": "Mt. Hakodate Ropeway (Backup Evening)",
+          "title": "Aeon Kamiiso Store イオン上磯店",
           "japaneseName": "函館山ロープウェイ",
-          "purpose": "sightseeing",
+          "purpose": "shopping",
           "category": "sightseeing",
-          "neighborhood": "Motomachi, Hakodate",
-          "address": "Motomachi, Hakodate, Hokkaido",
-          "lat": 41.7591,
-          "lng": 140.7042,
+          "neighborhood": "4-chōme-44-1 Nanaehama, Hokuto, Hokkaido 049-0111",
+          "address": "Aeon Kamiiso Store, 4-chōme-44-1 Nanaehama, Hokuto, Hokkaido 049-0111",
+          "lat": 41.82181,
+          "lng": 140.71227,
           "summary": "Enjoy a relaxed second chance to glide up for Hakodate’s glittering twilight and night panorama if skies were misty or everyone rested early on Saturday—followed by a leisurely farewell seafood dinner in Hakodate!",
           "familyTip": "",
           "bookingStatus": "walk-in",
           "tags": [
             "Sightseeing"
-          ]
+          ],
+          "location": "Aeon Kamiiso Store, 4-chōme-44-1 Nanaehama, Hokuto, Hokkaido 049-0111",
+          "googlePlaceId": "ChIJkStFK7_2nl8RHwMf44tBY1w",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d3-s4-aeon-kamiiso-store.jpg",
+              "alt": "Aeon Kamiiso Store イオン上磯店",
+              "attribution": "Photo · SyuYou O RF (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d3-s4-aeon-kamiiso-store-2.jpg",
+              "alt": "Aeon Kamiiso Store イオン上磯店",
+              "attribution": "Photo · Maxドンキー (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d3-s4-aeon-kamiiso-store.jpg",
+          "headerImageAlt": "Aeon Kamiiso Store イオン上磯店",
+          "headerImageAttribution": "Photo · SyuYou O RF (Google Maps)"
         }
       ]
     },
