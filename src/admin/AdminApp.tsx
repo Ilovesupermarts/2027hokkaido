@@ -31,6 +31,7 @@ import {
   saveBaseRemoteUpdatedAt,
   saveLocalBackupBundle,
   saveLocalItineraryBundle,
+  trySaveLocalItineraryBundle,
 } from '../data/store'
 import { resolveActivePalette } from '../theme/haishokuTheme'
 import type { ItineraryBundle } from '../types/itinerary'
@@ -178,13 +179,21 @@ export function AdminApp() {
         draft,
         DEFAULT_ITINERARY_BUNDLE,
       )
-      const stamped = matchesBundled
-        ? cloneBundle(draft)
-        : saveLocalItineraryBundle(draft)
 
-      if (!matchesBundled) {
-        setDraft(stamped)
-        setSavedSnapshot(JSON.stringify(stamped))
+      let stamped: ItineraryBundle
+      let savedLocallyBeforePublish = false
+
+      if (matchesBundled) {
+        stamped = cloneBundle(draft)
+        savedLocallyBeforePublish = true
+      } else {
+        const localRes = trySaveLocalItineraryBundle(draft)
+        stamped = localRes.bundle
+        savedLocallyBeforePublish = localRes.savedLocally
+        if (localRes.savedLocally) {
+          setDraft(stamped)
+          setSavedSnapshot(JSON.stringify(stamped))
+        }
       }
 
       if (hasGithubToken) {
@@ -205,14 +214,12 @@ export function AdminApp() {
           }
 
           const finalBundle = result.publishedBundle ?? stamped
-          if (result.publishedBundle && result.uploadedPhotosCount) {
-            const savedFinal = saveLocalItineraryBundle(
-              finalBundle,
-              finalBundle.updatedAt,
-            )
-            setDraft(savedFinal)
-            setSavedSnapshot(JSON.stringify(savedFinal))
-          }
+          const postPublishLocal = trySaveLocalItineraryBundle(
+            finalBundle,
+            finalBundle.updatedAt,
+          )
+          setDraft(postPublishLocal.bundle)
+          setSavedSnapshot(JSON.stringify(postPublishLocal.bundle))
 
           const publishedStamp =
             finalBundle.updatedAt || new Date().toISOString()
@@ -237,7 +244,9 @@ export function AdminApp() {
           }
           setBanner({
             tone: 'error',
-            title: 'Updated locally, but GitHub publish failed',
+            title: savedLocallyBeforePublish
+              ? 'Updated locally, but GitHub publish failed'
+              : 'GitHub publish failed',
             detail:
               err instanceof Error
                 ? err.message
@@ -245,6 +254,14 @@ export function AdminApp() {
             showConnectGithub: true,
           })
         }
+      } else if (!savedLocallyBeforePublish) {
+        setBanner({
+          tone: 'error',
+          title: 'Browser storage full — too many unsynced photos',
+          detail:
+            'Your browser’s ~5 MB local storage is full from pending photos. Connect a GitHub token in Publish & Sync so photos upload directly to GitHub instead of browser storage, or remove a few photos and save in smaller batches.',
+          showConnectGithub: true,
+        })
       } else {
         setBanner({
           tone: 'success',
