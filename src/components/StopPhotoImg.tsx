@@ -1,11 +1,11 @@
-import { useState, type ImgHTMLAttributes } from 'react'
+import { useState, type ComponentProps } from 'react'
 import {
   getStopImageFallbackUrl,
   resolveStopImageUrl,
 } from '../utils/stopImages'
 
 interface StopPhotoImgProps
-  extends Omit<ImgHTMLAttributes<HTMLImageElement>, 'src' | 'onError'> {
+  extends Omit<ComponentProps<'img'>, 'src' | 'onError'> {
   rawUrl?: string
   onFinalError?: () => void
 }

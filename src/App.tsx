@@ -14,6 +14,11 @@ import { IntroShowcase } from './components/IntroShowcase'
 import { ItineraryMap } from './components/ItineraryMap'
 import { MobileBottomNav } from './components/MobileBottomNav'
 import { OverviewPanel } from './components/OverviewPanel'
+import {
+  PhotoLightbox,
+  type LightboxPhoto,
+  type PhotoLightboxState,
+} from './components/PhotoLightbox'
 import { TimelinePanel } from './components/TimelinePanel'
 import { INTRO_PHOTOS } from './data/introContent'
 import { deriveShortDateRange, useItineraryBundle } from './data/store'
@@ -118,6 +123,27 @@ export function App() {
   const itineraryTouchStartYRef = useRef<number | null>(null)
   const itineraryTouchWasPartialRef = useRef(false)
   const hasFittedOnEnterRef = useRef(false)
+  const [photoLightbox, setPhotoLightbox] = useState<PhotoLightboxState | null>(
+    null,
+  )
+  const isPhotoLightboxOpen = photoLightbox !== null
+  const isPhotoLightboxOpenRef = useRef(false)
+
+  useEffect(() => {
+    isPhotoLightboxOpenRef.current = isPhotoLightboxOpen
+  }, [isPhotoLightboxOpen])
+
+  const handleOpenPhotoLightbox = useCallback(
+    (photos: LightboxPhoto[], initialIndex: number, title?: string) => {
+      if (photos.length === 0) return
+      setPhotoLightbox({ photos, initialIndex, title })
+    },
+    [],
+  )
+
+  const handleClosePhotoLightbox = useCallback(() => {
+    setPhotoLightbox(null)
+  }, [])
 
   // Keep mobile default view synced with device orientation (portrait -> timeline, landscape -> split)
   // and track desktop breakpoint so Leaflet visibility stays accurate across resizes.
@@ -230,7 +256,11 @@ export function App() {
     if (!hasIntroPhotos) return
 
     const onTouchStart = (e: globalThis.TouchEvent) => {
-      if (isItineraryDockedRef.current || e.touches.length !== 1) {
+      if (
+        isPhotoLightboxOpenRef.current ||
+        isItineraryDockedRef.current ||
+        e.touches.length !== 1
+      ) {
         itineraryTouchStartYRef.current = null
         itineraryTouchWasPartialRef.current = false
         return
@@ -253,7 +283,12 @@ export function App() {
       itineraryTouchStartYRef.current = null
       itineraryTouchWasPartialRef.current = false
 
-      if (!wasPartial || startY === null || e.changedTouches.length === 0) {
+      if (
+        isPhotoLightboxOpenRef.current ||
+        !wasPartial ||
+        startY === null ||
+        e.changedTouches.length === 0
+      ) {
         return
       }
 
@@ -443,7 +478,10 @@ export function App() {
 
   const timelineSwipe = useTimelineSwipe({
     containerRef: timelineAsideRef,
-    enabled: isItineraryDocked && (isDesktopLayout || showMobileTimeline),
+    enabled:
+      !isPhotoLightboxOpen &&
+      isItineraryDocked &&
+      (isDesktopLayout || showMobileTimeline),
     canGoPrev: prevDayId !== null,
     canGoNext: nextDayId !== null,
     onSwipe: handleTimelineSwipe,
@@ -480,13 +518,20 @@ export function App() {
   }, [swipeTransition, timelineSwipe.isDragging])
 
   return (
-    <div className="relative w-full bg-transparent">
-      <InkWashBackground
-        palette={activePalette}
-        scrollBridge={scrollBridge}
-        dayBiasIndex={activeDayBiasIndex}
-        paused={isIntroCovering}
-      />
+    <>
+      <div
+        inert={isPhotoLightboxOpen}
+        aria-hidden={isPhotoLightboxOpen || undefined}
+        className={`relative w-full bg-transparent ${
+          isPhotoLightboxOpen ? 'pointer-events-none select-none' : ''
+        }`}
+      >
+        <InkWashBackground
+          palette={activePalette}
+          scrollBridge={scrollBridge}
+          dayBiasIndex={activeDayBiasIndex}
+          paused={isIntroCovering || isPhotoLightboxOpen}
+        />
 
       {hasIntroPhotos && (
         <IntroShowcase
@@ -542,6 +587,7 @@ export function App() {
               locateTrigger={locateTrigger}
               onSelectStopFromMap={handleSelectStopFromMap}
               onHoverStop={setHoveredStopId}
+              onOpenPhotoLightbox={handleOpenPhotoLightbox}
               isVisible={isDesktopLayout || showMobileMap}
               compactMobile={!isDesktopLayout && mobileView === 'split'}
             />
@@ -630,7 +676,7 @@ export function App() {
                   activePalette={activePalette}
                   scrollBridge={scrollBridge}
                   onSelectDay={handleSelectDay}
-                  scrollLocked={!isItineraryDocked}
+                  scrollLocked={!isItineraryDocked || isPhotoLightboxOpen}
                 />
               ) : (
                 <TimelinePanel
@@ -650,7 +696,8 @@ export function App() {
                   onLocateStopOnMap={handleLocateStopOnMap}
                   onHoverStop={setHoveredStopId}
                   onFocusDayOnMap={handleSelectDay}
-                  scrollLocked={!isItineraryDocked}
+                  onOpenPhotoLightbox={handleOpenPhotoLightbox}
+                  scrollLocked={!isItineraryDocked || isPhotoLightboxOpen}
                 />
               )}
             </div>
@@ -663,7 +710,17 @@ export function App() {
           activePalette={activePalette}
         />
       </main>
-    </div>
+      </div>
+
+      {photoLightbox && (
+        <PhotoLightbox
+          photos={photoLightbox.photos}
+          initialIndex={photoLightbox.initialIndex}
+          title={photoLightbox.title}
+          onClose={handleClosePhotoLightbox}
+        />
+      )}
+    </>
   )
 }
 

@@ -41,6 +41,7 @@ import {
   resolveStopImageUrl,
 } from '../utils/stopImages'
 import { formatNoOrphans, formatRichTextForDisplay } from '../utils/typography'
+import type { LightboxPhoto } from './PhotoLightbox'
 
 type TileStyleId = 'esri-street' | 'esri-topo' | 'esri-imagery'
 
@@ -83,6 +84,11 @@ interface ItineraryMapProps {
   locateTrigger?: number
   onSelectStopFromMap: (stop: ItineraryStop) => void
   onHoverStop: (stopId: string | null) => void
+  onOpenPhotoLightbox?: (
+    photos: LightboxPhoto[],
+    index: number,
+    title?: string,
+  ) => void
   isVisible: boolean
   compactMobile?: boolean
 }
@@ -139,7 +145,7 @@ function buildPopupHtml(
       }
       ${
         headerImgUrl
-          ? `<div style="position:relative; margin-top:8px;"><img src="${escapeHtml(headerImgUrl)}" alt="${escapeHtml(coverPhoto?.alt?.trim() || stop.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="${imgErrorHandler}" style="width:100%; height:92px; object-fit:cover; border-radius:8px; display:block; border:1px solid ${t.border};" />${
+          ? `<div data-lightbox-stop-id="${escapeHtml(stop.id)}" role="button" tabindex="0" aria-label="View full size photo of ${escapeHtml(stop.title)}" style="position:relative; margin-top:8px; cursor:zoom-in;"><img src="${escapeHtml(headerImgUrl)}" alt="${escapeHtml(coverPhoto?.alt?.trim() || stop.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="${imgErrorHandler}" style="width:100%; height:92px; object-fit:cover; border-radius:8px; display:block; border:1px solid ${t.border};" />${
               photoCount > 1
                 ? `<span style="position:absolute; right:6px; bottom:6px; background:rgba(0,0,0,0.58); color:#fff; font-size:0.625rem; font-weight:600; padding:1px 6px; border-radius:9999px;">1 / ${photoCount}</span>`
                 : ''
@@ -213,6 +219,7 @@ export function ItineraryMap({
   locateTrigger = 0,
   onSelectStopFromMap,
   onHoverStop,
+  onOpenPhotoLightbox,
   isVisible,
   compactMobile = false,
 }: ItineraryMapProps) {
@@ -225,10 +232,16 @@ export function ItineraryMap({
   const wasVisibleRef = useRef<boolean>(isVisible)
   const prevCompactMobileRef = useRef<boolean>(compactMobile)
   const pendingFitRef = useRef<boolean>(false)
+  const onOpenPhotoLightboxRef = useRef(onOpenPhotoLightbox)
+  const flatVisibleStopsRef = useRef<{ day: ItineraryDay; stop: ItineraryStop }[]>([])
 
   const [tileStyle, setTileStyle] = useState<TileStyleId>('esri-street')
   const [showRoutes, setShowRoutes] = useState(true)
   const [gmapsKeyRev, setGmapsKeyRev] = useState(0)
+
+  useEffect(() => {
+    onOpenPhotoLightboxRef.current = onOpenPhotoLightbox
+  }, [onOpenPhotoLightbox])
 
   useEffect(() => {
     return subscribeGoogleMapsKeyChange(() => {
@@ -244,6 +257,10 @@ export function ItineraryMap({
       ),
     [visibleDays],
   )
+
+  useEffect(() => {
+    flatVisibleStopsRef.current = flatVisibleStops
+  }, [flatVisibleStops])
 
   const selectedIndex = useMemo(
     () => flatVisibleStops.findIndex((entry) => entry.stop.id === selectedStopId),
@@ -282,6 +299,63 @@ export function ItineraryMap({
     markerLayerRef.current = L.layerGroup().addTo(map)
     mapRef.current = map
 
+    let popupListenerController: AbortController | null = null
+
+    const handlePopupOpen = (e: L.PopupEvent) => {
+      popupListenerController?.abort()
+      popupListenerController = new AbortController()
+      const { signal } = popupListenerController
+
+      const popupEl = e.popup.getElement()
+      const trigger = popupEl?.querySelector<HTMLElement>(
+        '[data-lightbox-stop-id]',
+      )
+      if (!trigger) return
+
+      const openForStop = (ev: Event) => {
+        ev.preventDefault()
+        ev.stopPropagation()
+        const stopId = trigger.dataset.lightboxStopId
+        if (!stopId) return
+        const entry = flatVisibleStopsRef.current.find(
+          (item) => item.stop.id === stopId,
+        )
+        if (!entry) return
+        const photos: LightboxPhoto[] = getStopPhotos(entry.stop)
+          .map((photo): LightboxPhoto | null => {
+            if (!resolveStopImageUrl(photo.url)) return null
+            return {
+              rawUrl: photo.url,
+              alt: photo.alt?.trim() || entry.stop.title,
+              attribution: photo.attribution?.trim() || undefined,
+            }
+          })
+          .filter((item): item is LightboxPhoto => item !== null)
+        if (photos.length > 0) {
+          onOpenPhotoLightboxRef.current?.(photos, 0, entry.stop.title)
+        }
+      }
+
+      trigger.addEventListener('click', openForStop, { signal })
+      trigger.addEventListener(
+        'keydown',
+        (ev: KeyboardEvent) => {
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            openForStop(ev)
+          }
+        },
+        { signal },
+      )
+    }
+
+    const handlePopupClose = () => {
+      popupListenerController?.abort()
+      popupListenerController = null
+    }
+
+    map.on('popupopen', handlePopupOpen)
+    map.on('popupclose', handlePopupClose)
+
     const resizeObserver = new ResizeObserver(() => {
       const el = containerRef.current
       if (!el || el.clientWidth <= 0 || el.clientHeight <= 0) return
@@ -290,6 +364,9 @@ export function ItineraryMap({
     resizeObserver.observe(containerRef.current)
 
     return () => {
+      popupListenerController?.abort()
+      map.off('popupopen', handlePopupOpen)
+      map.off('popupclose', handlePopupClose)
       resizeObserver.disconnect()
       map.remove()
       mapRef.current = null
