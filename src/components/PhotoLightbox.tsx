@@ -47,12 +47,15 @@ export function PhotoLightbox({
   const [failedUrls, setFailedUrls] = useState<string[]>([])
 
   const overlayRef = useRef<HTMLDivElement>(null)
+  const frameRef = useRef<HTMLDivElement>(null)
   const closeBtnRef = useRef<HTMLButtonElement>(null)
   const imgRef = useRef<HTMLImageElement>(null)
   const activeIndexRef = useRef(safeInitial)
   const targetIndexRef = useRef(safeInitial)
   const phaseRef = useRef<TransitionPhase>('idle')
   const isClosingRef = useRef(false)
+  const suppressNextClickRef = useRef(false)
+  const mouseDownOnBackdropRef = useRef(false)
   const fadeTimerRef = useRef<number | null>(null)
   const loadFallbackTimerRef = useRef<number | null>(null)
   const closeTimerRef = useRef<number | null>(null)
@@ -63,6 +66,18 @@ export function PhotoLightbox({
   const currentPhoto = photos[activeIndex] ?? photos[0]
   const canPrev = activeIndex > 0
   const canNext = activeIndex < photos.length - 1
+
+  const isBackdropTarget = useCallback((target: EventTarget | null): boolean => {
+    if (!(target instanceof Node)) return false
+    if (frameRef.current?.contains(target)) return false
+    if (
+      target instanceof HTMLElement &&
+      target.closest('button, [data-lightbox-controls="true"]') !== null
+    ) {
+      return false
+    }
+    return true
+  }, [])
 
   const clearTransitionTimers = useCallback(() => {
     if (fadeTimerRef.current !== null) {
@@ -241,7 +256,8 @@ export function PhotoLightbox({
     return () => window.removeEventListener('keydown', onKeyDown, true)
   }, [handleClose, navigateTo, photos.length])
 
-  // Native touch & wheel handling: locks background scroll/touch completely and powers swipe navigation
+  // Native touch & wheel handling: locks background scroll/touch completely,
+  // powers swipe navigation, and closes on clean tap outside the photo
   useEffect(() => {
     const el = overlayRef.current
     if (!el) return
@@ -252,10 +268,13 @@ export function PhotoLightbox({
       startTime: number
       axis: 'horizontal' | 'vertical' | null
       lastDx: number
+      startedOnBackdrop: boolean
+      didMove: boolean
     } | null = null
 
     const onTouchStart = (e: globalThis.TouchEvent) => {
       e.stopPropagation()
+      suppressNextClickRef.current = false
       if (isClosingRef.current) return
       if (e.touches.length !== 1) {
         touchGesture = null
@@ -264,7 +283,7 @@ export function PhotoLightbox({
       }
       if (
         e.target instanceof HTMLElement &&
-        e.target.closest('button') !== null
+        e.target.closest('button, [data-lightbox-controls="true"]') !== null
       ) {
         touchGesture = null
         return
@@ -276,6 +295,8 @@ export function PhotoLightbox({
         startTime: performance.now(),
         axis: null,
         lastDx: 0,
+        startedOnBackdrop: isBackdropTarget(e.target),
+        didMove: false,
       }
     }
 
@@ -285,11 +306,18 @@ export function PhotoLightbox({
       if (e.cancelable) {
         e.preventDefault()
       }
-      if (!touchGesture || photos.length <= 1 || e.touches.length !== 1) return
+      if (!touchGesture || e.touches.length !== 1) return
 
       const touch = e.touches[0]
       const dx = touch.clientX - touchGesture.startX
       const dy = touch.clientY - touchGesture.startY
+
+      if (Math.max(Math.abs(dx), Math.abs(dy)) >= AXIS_LOCK_PX) {
+        touchGesture.didMove = true
+        suppressNextClickRef.current = true
+      }
+
+      if (photos.length <= 1) return
 
       if (touchGesture.axis === null) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) < AXIS_LOCK_PX) {
@@ -320,13 +348,27 @@ export function PhotoLightbox({
       const gesture = touchGesture
       touchGesture = null
 
+      const endTouch = e.changedTouches[0]
+      const dx = endTouch ? endTouch.clientX - gesture.startX : gesture.lastDx
+      const dy = endTouch ? endTouch.clientY - gesture.startY : 0
+
+      // Clean tap anywhere outside the photo frame closes the lightbox immediately
+      if (
+        gesture.startedOnBackdrop &&
+        !gesture.didMove &&
+        Math.hypot(dx, dy) <= 10
+      ) {
+        suppressNextClickRef.current = true
+        setDragFade(0)
+        handleClose()
+        return
+      }
+
       if (gesture.axis !== 'horizontal' || photos.length <= 1) {
         setDragFade(0)
         return
       }
 
-      const endTouch = e.changedTouches[0]
-      const dx = endTouch ? endTouch.clientX - gesture.startX : gesture.lastDx
       const elapsedMs = Math.max(1, performance.now() - gesture.startTime)
       const velocity = Math.abs(dx) / elapsedMs
       const shouldCommit =
@@ -369,7 +411,7 @@ export function PhotoLightbox({
       el.removeEventListener('touchcancel', onTouchCancel)
       el.removeEventListener('wheel', onWheel)
     }
-  }, [navigateTo, photos.length])
+  }, [handleClose, isBackdropTarget, navigateTo, photos.length])
 
   // Optional desktop mouse drag swipe support
   const mouseDragRef = useRef<{
@@ -377,26 +419,41 @@ export function PhotoLightbox({
     startY: number
     startTime: number
     active: boolean
+    didDrag: boolean
   } | null>(null)
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     e.stopPropagation()
-    if (!isMulti || isClosingRef.current || e.button !== 0) return
-    if (e.target instanceof HTMLElement && e.target.closest('button')) return
+    suppressNextClickRef.current = false
+    mouseDownOnBackdropRef.current = isBackdropTarget(e.target)
+    if (isClosingRef.current || e.button !== 0) return
+    if (
+      e.target instanceof HTMLElement &&
+      e.target.closest('button, [data-lightbox-controls="true"]')
+    ) {
+      return
+    }
     mouseDragRef.current = {
       startX: e.clientX,
       startY: e.clientY,
       startTime: performance.now(),
       active: true,
+      didDrag: false,
     }
   }
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     const drag = mouseDragRef.current
-    if (!drag || !drag.active || !isMulti) return
+    if (!drag || !drag.active) return
     const dx = e.clientX - drag.startX
     const dy = e.clientY - drag.startY
-    if (Math.abs(dx) < AXIS_LOCK_PX || Math.abs(dx) < Math.abs(dy)) return
+    if (Math.max(Math.abs(dx), Math.abs(dy)) >= AXIS_LOCK_PX) {
+      drag.didDrag = true
+      suppressNextClickRef.current = true
+    }
+    if (!isMulti || Math.abs(dx) < AXIS_LOCK_PX || Math.abs(dx) < Math.abs(dy)) {
+      return
+    }
     const curIdx = activeIndexRef.current
     const canMove =
       (dx < 0 && curIdx < photos.length - 1) || (dx > 0 && curIdx > 0)
@@ -409,6 +466,9 @@ export function PhotoLightbox({
     const drag = mouseDragRef.current
     if (!drag) return
     mouseDragRef.current = null
+    if (drag.didDrag) {
+      suppressNextClickRef.current = true
+    }
     if (!isMulti) return
     const dx = e.clientX - drag.startX
     const elapsedMs = Math.max(1, performance.now() - drag.startTime)
@@ -448,7 +508,16 @@ export function PhotoLightbox({
       role="dialog"
       aria-modal="true"
       aria-label={title ? `${title} photo viewer` : 'Photo viewer'}
-      onClick={(e) => e.stopPropagation()}
+      onClick={(e) => {
+        e.stopPropagation()
+        if (suppressNextClickRef.current) {
+          suppressNextClickRef.current = false
+          return
+        }
+        if (mouseDownOnBackdropRef.current && isBackdropTarget(e.target)) {
+          handleClose()
+        }
+      }}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={finishMouseDrag}
@@ -488,6 +557,7 @@ export function PhotoLightbox({
 
       {/* White-Bordered Photo Frame with Drop Shadow & Top-Right Close Button */}
       <div
+        ref={frameRef}
         className="relative inline-block rounded-[10px] bg-white p-2 shadow-[0_24px_64px_rgba(0,0,0,0.58),0_8px_22px_rgba(0,0,0,0.34)] transition-all ease-out sm:rounded-xl sm:p-2.5"
         style={{
           opacity: cardOpacity,
@@ -549,7 +619,10 @@ export function PhotoLightbox({
       {(isMulti || currentPhoto.attribution) && (
         <div className="mt-3.5 flex max-w-[calc(100vw-40px)] flex-col items-center gap-1.5 sm:mt-4">
           {isMulti && (
-            <div className="flex items-center gap-2.5 rounded-full bg-black/45 px-3 py-1.5 backdrop-blur-xs">
+            <div
+              data-lightbox-controls="true"
+              className="flex items-center gap-2.5 rounded-full bg-black/45 px-3 py-1.5 backdrop-blur-xs"
+            >
               <div
                 className="flex items-center gap-1.5"
                 role="tablist"
