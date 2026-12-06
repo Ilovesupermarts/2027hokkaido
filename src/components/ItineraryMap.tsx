@@ -35,6 +35,7 @@ import {
   haversineKm,
 } from '../utils/routing'
 import { isRichTextEmpty } from '../utils/sanitizeHtml'
+import { resolveStopImageUrl } from '../utils/stopImages'
 import { formatNoOrphans, formatRichTextForDisplay } from '../utils/typography'
 
 type TileStyleId = 'esri-street' | 'esri-topo' | 'esri-imagery'
@@ -101,6 +102,7 @@ function buildPopupHtml(
   const t = palette.tokens
   const mapsUrl = buildGoogleMapsPlaceUrl(stop)
   const loc = getStopLocationLabel(stop)
+  const headerImgUrl = resolveStopImageUrl(stop.headerImage)
   const summaryHtml = !isRichTextEmpty(stop.summary)
     ? formatRichTextForDisplay(stop.summary)
     : ''
@@ -121,6 +123,11 @@ function buildPopupHtml(
       ${
         loc
           ? `<div style="font-size:0.6875rem; color:${t.inkMuted}; margin-top:2px; text-wrap:pretty; hyphens:none;">${escapeHtml(formatNoOrphans(loc, { mode: 'body' }))}</div>`
+          : ''
+      }
+      ${
+        headerImgUrl
+          ? `<img src="${escapeHtml(headerImgUrl)}" alt="${escapeHtml(stop.headerImageAlt?.trim() || stop.title)}" loading="lazy" onerror="this.style.display='none'" style="width:100%; height:92px; object-fit:cover; border-radius:8px; margin-top:8px; display:block; border:1px solid ${t.border};" />`
           : ''
       }
       ${
@@ -902,12 +909,28 @@ export function ItineraryMap({
     const targetLatLng: [number, number] = [entry.stop.lat, entry.stop.lng]
     const minZoom = (selectedDayId === 'all' || selectedDayId === 'overview') ? 12 : 14
 
+    const computePopupCenteredLatLng = (
+      zoom: number,
+      viewportHeight: number,
+    ): [number, number] => {
+      // Shift map center slightly north so the pin sits in the lower-middle and the
+      // popup (with header thumbnail) has ample room below the top floating controls.
+      const offsetY = Math.min(135, Math.max(48, Math.round(viewportHeight * 0.24)))
+      const projected = map.project(targetLatLng, zoom)
+      const shifted = map.unproject(
+        L.point(projected.x, projected.y - offsetY),
+        zoom,
+      )
+      return [shifted.lat, shifted.lng]
+    }
+
     const applyInstantFocus = () => {
       if (el.clientWidth <= 0 || el.clientHeight <= 0) return
       map.invalidateSize({ animate: false })
       const curZoom = Number.isFinite(map.getZoom()) ? map.getZoom() : minZoom
       const targetZoom = Math.min(18, Math.max(curZoom, minZoom))
-      map.setView(targetLatLng, targetZoom, { animate: false })
+      const focusLatLng = computePopupCenteredLatLng(targetZoom, el.clientHeight)
+      map.setView(focusLatLng, targetZoom, { animate: false })
       const marker = markersByIdRef.current[selectedStopId]
       if (marker && !marker.isPopupOpen()) {
         marker.openPopup()
@@ -930,7 +953,8 @@ export function ItineraryMap({
 
     if (wasVisible && !compactChanged && hasValidView) {
       const targetZoom = Math.min(18, Math.max(curZoom, minZoom))
-      map.flyTo(targetLatLng, targetZoom, {
+      const focusLatLng = computePopupCenteredLatLng(targetZoom, size.y)
+      map.flyTo(focusLatLng, targetZoom, {
         duration: 0.65,
         easeLinearity: 0.25,
       })

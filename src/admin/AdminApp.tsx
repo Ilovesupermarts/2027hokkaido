@@ -204,15 +204,30 @@ export function AdminApp() {
             return
           }
 
-          const publishedStamp = stamped.updatedAt || new Date().toISOString()
+          const finalBundle = result.publishedBundle ?? stamped
+          if (result.publishedBundle && result.uploadedPhotosCount) {
+            const savedFinal = saveLocalItineraryBundle(
+              finalBundle,
+              finalBundle.updatedAt,
+            )
+            setDraft(savedFinal)
+            setSavedSnapshot(JSON.stringify(savedFinal))
+          }
+
+          const publishedStamp =
+            finalBundle.updatedAt || new Date().toISOString()
           saveBaseRemoteUpdatedAt(publishedStamp)
           setBaseRemoteUpdatedAt(publishedStamp)
           setRemoteUpdateAvailable(null)
           setLastPublishResult(result)
+          const photoNote =
+            result.uploadedPhotosCount && result.uploadedPhotosCount > 0
+              ? ` Uploaded ${result.uploadedPhotosCount} stop photo${result.uploadedPhotosCount === 1 ? '' : 's'} to public/stop-photos/.`
+              : ''
           setBanner({
             tone: 'success',
             title: 'Main site updated & published to GitHub Pages!',
-            detail: `Instant preview is active now, and commit ${result.commitSha.slice(0, 7)} was pushed to ${githubConfig.owner}/${githubConfig.repo} (${githubConfig.branch}). GitHub Actions will finish deploying to all devices in ~1 minute.`,
+            detail: `Instant preview is active now, and commit ${result.commitSha.slice(0, 7)} was pushed to ${githubConfig.owner}/${githubConfig.repo} (${githubConfig.branch}).${photoNote} GitHub Actions will finish deploying to all devices in ~1 minute.`,
             publishResult: result,
           })
         } catch (err) {
@@ -817,6 +832,7 @@ export function AdminApp() {
               bundle={draft}
               onChange={handleDraftChange}
               onOpenAccommodations={() => setActiveSection('accommodations')}
+              onOpenPublish={() => setActiveSection('publish')}
             />
           )}
 

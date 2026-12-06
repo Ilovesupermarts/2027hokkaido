@@ -40,7 +40,33 @@ import {
   getStopLocationLabel,
 } from '../utils/routing'
 import { isRichTextEmpty } from '../utils/sanitizeHtml'
+import { resolveStopImageUrl } from '../utils/stopImages'
 import { formatNoOrphans, formatRichTextForDisplay } from '../utils/typography'
+
+function StopHeaderPhoto({ stop }: { stop: ItineraryStop }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const resolvedSrc = resolveStopImageUrl(stop.headerImage)
+
+  if (!resolvedSrc || failedSrc === resolvedSrc) return null
+
+  return (
+    <figure className="relative mt-2.5 overflow-hidden rounded-xl border border-[var(--wada-border)] bg-black/[0.04]">
+      <img
+        src={resolvedSrc}
+        alt={stop.headerImageAlt?.trim() || stop.title}
+        loading="lazy"
+        decoding="async"
+        onError={() => setFailedSrc(resolvedSrc)}
+        className="aspect-[16/9] max-h-56 w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.025]"
+      />
+      {stop.headerImageAttribution?.trim() && (
+        <figcaption className="pointer-events-none absolute right-2 bottom-2 max-w-[85%] truncate rounded-md bg-black/50 px-2 py-0.5 text-[0.625rem] font-medium text-white/90 backdrop-blur-xs">
+          {stop.headerImageAttribution.trim()}
+        </figcaption>
+      )}
+    </figure>
+  )
+}
 
 interface TimelinePanelProps {
   visibleDays: { day: ItineraryDay; stops: ItineraryStop[] }[]
@@ -605,6 +631,9 @@ export function TimelinePanel({
                                 </span>
                               </div>
                             )}
+
+                            {/* Header Image (before write-up) */}
+                            <StopHeaderPhoto stop={stop} />
 
                             {/* Description */}
                             {!isRichTextEmpty(stop.summary) && (

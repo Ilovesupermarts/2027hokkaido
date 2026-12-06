@@ -33,6 +33,9 @@ export interface ItineraryStop {
   googlePlaceId?: string;
   lat: number;
   lng: number;
+  headerImage?: string;
+  headerImageAlt?: string;
+  headerImageAttribution?: string;
   summary: string;
   familyTip: string;
   bookingStatus: BookingStatus;

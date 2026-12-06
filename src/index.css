@@ -821,7 +821,7 @@ html[data-font-size] .leaflet-popup-content {
 .popup-richtext.overview-richtext {
   font-size: 0.75rem;
   line-height: 1.48;
-  max-height: 160px;
+  max-height: 120px;
   overflow-y: auto;
 }
 

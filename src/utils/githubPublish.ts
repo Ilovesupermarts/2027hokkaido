@@ -3,6 +3,11 @@ import {
   isValidItineraryBundle,
 } from '../data/store'
 import type { ItineraryBundle } from '../types/itinerary'
+import {
+  buildStopPhotoRelativePath,
+  extractDataUrlBase64,
+  isDataImageUri,
+} from './stopImages'
 
 export const GITHUB_CONFIG_KEY = 'hokkaido2027_github_publish_cfg_v1'
 
@@ -30,6 +35,8 @@ export interface GithubPublishResult {
   actionsUrl: string
   liveSiteUrl: string
   noChanges?: boolean
+  uploadedPhotosCount?: number
+  publishedBundle?: ItineraryBundle
 }
 
 export interface GithubPublishOptions {
@@ -306,6 +313,53 @@ export async function fetchLatestFromGithub(
   return parsed
 }
 
+async function uploadRepoBinaryFile(
+  config: GithubPublishConfig,
+  repoFilePath: string,
+  base64Content: string,
+  commitMessage: string,
+): Promise<void> {
+  const token = config.token.trim()
+  const owner = encodeURIComponent(config.owner.trim())
+  const repo = encodeURIComponent(config.repo.trim())
+  const branch = config.branch.trim() || 'main'
+  const encodedPath = repoFilePath
+    .split('/')
+    .map(encodeURIComponent)
+    .join('/')
+  const url = `https://api.github.com/repos/${owner}/${repo}/contents/${encodedPath}`
+
+  let existingSha: string | undefined
+  const getRes = await fetch(`${url}?ref=${encodeURIComponent(branch)}`, {
+    headers: buildHeaders(token),
+    cache: 'no-store',
+  })
+  if (getRes.ok) {
+    const existing = (await getRes.json()) as { sha?: string }
+    existingSha = existing.sha
+  } else if (getRes.status !== 404) {
+    throw new Error(await parseGithubError(getRes, config))
+  }
+
+  const putRes = await fetch(url, {
+    method: 'PUT',
+    headers: {
+      ...buildHeaders(token),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      message: commitMessage,
+      content: base64Content,
+      branch,
+      ...(existingSha ? { sha: existingSha } : {}),
+    }),
+  })
+
+  if (!putRes.ok) {
+    throw new Error(await parseGithubError(putRes, config))
+  }
+}
+
 export async function publishItineraryToGithub(
   bundle: ItineraryBundle,
   config: GithubPublishConfig,
@@ -330,6 +384,44 @@ export async function publishItineraryToGithub(
   const baseUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`
   const actionsUrl = `https://github.com/${config.owner}/${config.repo}/actions`
   const liveSiteUrl = `https://${config.owner.toLowerCase()}.github.io/${config.repo}/`
+
+  // Step 0: Upload any embedded base64 stop photos into public/stop-photos/ so itinerary-data.json stays slim
+  let uploadedPhotosCount = 0
+  const uploadedByDataUrl = new Map<string, string>()
+  const preparedDays = []
+  for (const day of bundle.days) {
+    const preparedStops = []
+    for (const stop of day.stops) {
+      if (stop.headerImage && isDataImageUri(stop.headerImage)) {
+        const existingRelPath = uploadedByDataUrl.get(stop.headerImage)
+        if (existingRelPath) {
+          preparedStops.push({ ...stop, headerImage: existingRelPath })
+        } else {
+          const parsedData = extractDataUrlBase64(stop.headerImage)
+          if (parsedData) {
+            const relPath = buildStopPhotoRelativePath(stop.id, stop.title)
+            await uploadRepoBinaryFile(
+              config,
+              `public/${relPath}`,
+              parsedData.base64,
+              `Add stop header photo for ${stop.title}`,
+            )
+            uploadedByDataUrl.set(stop.headerImage, relPath)
+            uploadedPhotosCount += 1
+            preparedStops.push({ ...stop, headerImage: relPath })
+          } else {
+            preparedStops.push(stop)
+          }
+        }
+      } else {
+        preparedStops.push(stop)
+      }
+    }
+    preparedDays.push({ ...day, stops: preparedStops })
+  }
+
+  const bundleToPublish: ItineraryBundle =
+    uploadedPhotosCount > 0 ? { ...bundle, days: preparedDays } : bundle
 
   // Step 1: Fetch current file SHA and content so we never push a no-op or clobber a newer remote edit
   let existingSha: string | undefined
@@ -361,7 +453,11 @@ export async function publishItineraryToGithub(
   }
 
   // Guard 1: Prevent empty timestamp-only commits when itinerary content is already identical on GitHub
-  if (remoteBundle && bundlesHaveSameContent(bundle, remoteBundle)) {
+  if (
+    uploadedPhotosCount === 0 &&
+    remoteBundle &&
+    bundlesHaveSameContent(bundleToPublish, remoteBundle)
+  ) {
     return {
       commitSha: '',
       commitUrl: `https://github.com/${config.owner}/${config.repo}/commits/${branch}`,
@@ -389,10 +485,10 @@ export async function publishItineraryToGithub(
   }
 
   // Step 2: Commit pretty-printed UTF-8 JSON to branch
-  const serialized = `${JSON.stringify(bundle, null, 2)}\n`
+  const serialized = `${JSON.stringify(bundleToPublish, null, 2)}\n`
   const message =
     options?.customMessage?.trim() ||
-    `Update itinerary via Admin Studio (${bundle.tripMetadata.dateRange || bundle.tripMetadata.title})`
+    `Update itinerary via Admin Studio (${bundleToPublish.tripMetadata.dateRange || bundleToPublish.tripMetadata.title})`
 
   const putRes = await fetch(baseUrl, {
     method: 'PUT',
@@ -426,5 +522,7 @@ export async function publishItineraryToGithub(
     commitUrl,
     actionsUrl,
     liveSiteUrl,
+    uploadedPhotosCount,
+    publishedBundle: bundleToPublish,
   }
 }

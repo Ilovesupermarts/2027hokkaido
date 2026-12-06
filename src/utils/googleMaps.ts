@@ -1154,3 +1154,264 @@ export async function testGoogleMapsApiKey(
       : 'Key rejected. Make sure billing is enabled, both "Places API (New)" and "Routes API" are enabled, and your domain is allowed under HTTP referrers.',
   }
 }
+
+export interface GooglePlacePhoto {
+  name: string
+  widthPx: number
+  heightPx: number
+  photoUri: string
+  authorName?: string
+  authorUri?: string
+  isLandscape: boolean
+}
+
+export interface GooglePlacePhotosResult {
+  placeId: string
+  placeName?: string
+  photos: GooglePlacePhoto[]
+  error?: string
+}
+
+const placePhotosCache = new Map<string, GooglePlacePhotosResult>()
+
+function scorePlacePhotoForBanner(widthPx: number, heightPx: number): number {
+  if (!widthPx || !heightPx) return 0
+  const ratio = widthPx / heightPx
+  let score = 0
+  // Strongly prefer landscape photos suited for 16:9 header banners
+  if (ratio >= 1.25 && ratio <= 2.2) {
+    score += 100 - Math.abs(ratio - 1.6) * 20
+  } else if (ratio > 1.0) {
+    score += 55
+  } else {
+    score += 15
+  }
+  // Prefer crisp high-resolution originals
+  if (widthPx >= 1200) score += 25
+  else if (widthPx >= 800) score += 15
+  else if (widthPx >= 500) score += 5
+  return score
+}
+
+async function resolveGooglePhotoMediaUri(
+  photoName: string,
+  apiKey: string,
+  maxWidthPx: number,
+  signal?: AbortSignal,
+): Promise<string | null> {
+  try {
+    const url = `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=${maxWidthPx}&skipHttpRedirect=true`
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: {
+        'X-Goog-Api-Key': apiKey,
+      },
+      signal,
+    })
+    if (!res.ok) return null
+    const data = (await res.json()) as { photoUri?: string }
+    return data.photoUri?.trim() || null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Crawls official Google Maps photos for a stop using Places API (New).
+ * Automatically resolves missing placeIds using Text Search biased to the stop's coordinates,
+ * ranks landscape photos first for header banners, and resolves each photo's media URI.
+ */
+export async function googleFetchPlacePhotos(
+  target: {
+    placeId?: string
+    title: string
+    japaneseName?: string
+    location?: string
+    lat?: number
+    lng?: number
+  },
+  options: {
+    apiKey?: string
+    maxPhotos?: number
+    maxWidthPx?: number
+    forceRefresh?: boolean
+    signal?: AbortSignal
+  } = {},
+): Promise<GooglePlacePhotosResult> {
+  const apiKey = (options.apiKey ?? loadGoogleMapsApiKey()).trim()
+  if (!apiKey) {
+    return {
+      placeId: target.placeId ?? '',
+      photos: [],
+      error:
+        'Add your Google Maps API key in Publish & Sync first to crawl Google Maps photos.',
+    }
+  }
+
+  let resolvedPlaceId = target.placeId?.trim() || ''
+  let resolvedPlaceName = target.title.trim()
+
+  // Resolve placeId via Text Search if the stop doesn't have one yet
+  if (!resolvedPlaceId) {
+    const biasCoords =
+      typeof target.lat === 'number' &&
+      typeof target.lng === 'number' &&
+      Number.isFinite(target.lat) &&
+      Number.isFinite(target.lng) &&
+      (target.lat !== 0 || target.lng !== 0)
+        ? { lat: target.lat, lng: target.lng }
+        : null
+
+    const candidateQueries = [
+      target.japaneseName?.trim(),
+      target.title.replace(/\([^)]*\)/g, '').trim(),
+      target.location?.trim(),
+    ].filter((q): q is string => Boolean(q && q.length >= 2))
+
+    for (const q of candidateQueries) {
+      const results = await googlePlacesTextSearch(q, {
+        apiKey,
+        biasCoords,
+        regionCode: 'jp',
+        pageSize: 3,
+        signal: options.signal,
+      })
+      if (results && results.length > 0) {
+        resolvedPlaceId = results[0].placeId
+        resolvedPlaceName = results[0].name || resolvedPlaceName
+        break
+      }
+    }
+  }
+
+  if (!resolvedPlaceId) {
+    return {
+      placeId: '',
+      photos: [],
+      error: `Could not find a Google Maps Place ID for "${target.title}". Try selecting the location from the autocomplete dropdown first.`,
+    }
+  }
+
+  if (!options.forceRefresh) {
+    const cached = placePhotosCache.get(resolvedPlaceId)
+    if (cached) return cached
+  }
+
+  try {
+    const res = await fetch(
+      `https://places.googleapis.com/v1/places/${encodeURIComponent(resolvedPlaceId)}`,
+      {
+        method: 'GET',
+        headers: {
+          'X-Goog-Api-Key': apiKey,
+          'X-Goog-FieldMask': 'id,displayName,photos',
+        },
+        signal: options.signal,
+      },
+    )
+
+    if (!res.ok) {
+      const errMsg = await parseGoogleErrorSummary(res)
+      return {
+        placeId: resolvedPlaceId,
+        placeName: resolvedPlaceName,
+        photos: [],
+        error: `Google Places Photos error: ${errMsg}`,
+      }
+    }
+
+    const data = (await res.json()) as {
+      displayName?: { text?: string }
+      photos?: {
+        name?: string
+        widthPx?: number
+        heightPx?: number
+        authorAttributions?: {
+          displayName?: string
+          uri?: string
+        }[]
+      }[]
+    }
+
+    const placeName = data.displayName?.text?.trim() || resolvedPlaceName
+    const rawPhotos = (data.photos ?? []).filter(
+      (p): p is NonNullable<typeof p> & { name: string } =>
+        Boolean(p?.name && p.name.trim()),
+    )
+
+    if (rawPhotos.length === 0) {
+      return {
+        placeId: resolvedPlaceId,
+        placeName,
+        photos: [],
+        error: `Google Maps has no public photos listed for "${placeName}".`,
+      }
+    }
+
+    const maxPhotos = options.maxPhotos ?? 10
+    const maxWidthPx = options.maxWidthPx ?? 1200
+
+    const ranked = [...rawPhotos]
+      .sort(
+        (a, b) =>
+          scorePlacePhotoForBanner(b.widthPx ?? 0, b.heightPx ?? 0) -
+          scorePlacePhotoForBanner(a.widthPx ?? 0, a.heightPx ?? 0),
+      )
+      .slice(0, maxPhotos)
+
+    const resolvedUris = await Promise.all(
+      ranked.map((p) =>
+        resolveGooglePhotoMediaUri(p.name, apiKey, maxWidthPx, options.signal),
+      ),
+    )
+
+    const photos: GooglePlacePhoto[] = []
+    ranked.forEach((p, idx) => {
+      const photoUri = resolvedUris[idx]
+      if (!photoUri) return
+      const widthPx = p.widthPx ?? 0
+      const heightPx = p.heightPx ?? 0
+      const attr = p.authorAttributions?.[0]
+      photos.push({
+        name: p.name,
+        widthPx,
+        heightPx,
+        photoUri,
+        authorName: attr?.displayName?.trim() || undefined,
+        authorUri: attr?.uri?.trim() || undefined,
+        isLandscape: widthPx >= heightPx,
+      })
+    })
+
+    const result: GooglePlacePhotosResult = {
+      placeId: resolvedPlaceId,
+      placeName,
+      photos,
+      ...(photos.length === 0
+        ? { error: 'Could not load photo URLs from Google Places.' }
+        : {}),
+    }
+
+    if (photos.length > 0) {
+      placePhotosCache.set(resolvedPlaceId, result)
+    }
+    return result
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      return {
+        placeId: resolvedPlaceId,
+        placeName: resolvedPlaceName,
+        photos: [],
+      }
+    }
+    return {
+      placeId: resolvedPlaceId,
+      placeName: resolvedPlaceName,
+      photos: [],
+      error:
+        err instanceof Error
+          ? err.message
+          : 'Failed to load photos from Google Maps.',
+    }
+  }
+}

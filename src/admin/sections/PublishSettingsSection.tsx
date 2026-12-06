@@ -468,9 +468,11 @@ export function PublishSettingsSection({
               <p className="mt-0.5 text-xs text-[#64748B]">
                 Connect your Google Maps Platform API key to search the full
                 Google Maps database (every local shop, branch &amp; roadside
-                station in English or Japanese) and compute live Google Maps{' '}
-                <strong>Train / Car / Walk</strong> transit timings. Without a
-                key, the built-in free search and pasting Google Maps URLs or{' '}
+                station in English or Japanese), crawl &amp; select official{' '}
+                <strong>Google Maps stop photos</strong>, and compute live
+                Google Maps <strong>Train / Car / Walk</strong> transit timings.
+                Without a key, the built-in free search, photo upload/URLs, and
+                pasting Google Maps URLs or{' '}
                 <code className="rounded bg-slate-100 px-1 py-0.5 font-mono-code text-[10px]">
                   lat, lng
                 </code>{' '}

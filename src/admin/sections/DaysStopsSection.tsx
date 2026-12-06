@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ArrowUp,
   BedDouble,
+  Camera,
   Car,
   CloudSun,
   ExternalLink,
@@ -13,6 +14,7 @@ import {
   MapPin,
   Pencil,
   Plus,
+  Sparkles,
   TrainFront,
   Trash2,
   X,
@@ -40,7 +42,11 @@ import {
   formatIsoDate,
   parseDisplayDateToIso,
 } from '../../utils/dates'
-import { parseGoogleMapsUrlOrCoords } from '../../utils/googleMaps'
+import {
+  googleFetchPlacePhotos,
+  hasGoogleMapsApiKey,
+  parseGoogleMapsUrlOrCoords,
+} from '../../utils/googleMaps'
 import {
   buildGoogleMapsDirectionsUrl,
   calculateTransitDuration,
@@ -49,6 +55,10 @@ import {
   type SimpleTransitMode,
 } from '../../utils/routing'
 import { isRichTextEmpty, sanitizeRichTextHtml } from '../../utils/sanitizeHtml'
+import {
+  compressImageUrlToJpegDataUrl,
+  resolveStopImageUrl,
+} from '../../utils/stopImages'
 import {
   formatNoOrphans,
   formatRichTextForDisplay,
@@ -68,6 +78,7 @@ import {
 } from '../components/LocationAutocomplete'
 import { PurposeDropdown } from '../components/PurposeDropdown'
 import { RichTextEditor } from '../components/RichTextEditor'
+import { StopPhotoPicker } from '../components/StopPhotoPicker'
 import {
   CARD_CLS,
   DAY_ACCENT_SWATCHES,
@@ -79,19 +90,33 @@ interface DaysStopsSectionProps {
   bundle: ItineraryBundle
   onChange: (updater: (prev: ItineraryBundle) => ItineraryBundle) => void
   onOpenAccommodations?: () => void
+  onOpenPublish?: () => void
 }
 
 interface StopDialogState {
   mode: 'add' | 'edit'
   stopId?: string
   title: string
+  japaneseName?: string
   location: string
   purpose: string
   lat: number | null
   lng: number | null
   googlePlaceId?: string
   neighborhood: string
+  headerImage: string
+  headerImageAttribution: string
   description: string
+}
+
+interface BulkPhotoCrawlState {
+  running: boolean
+  completed: number
+  total: number
+  updated: number
+  currentLabel: string
+  message: string | null
+  error: string | null
 }
 
 const TRANSIT_OPTIONS: {
@@ -112,12 +137,18 @@ export function DaysStopsSection({
   bundle,
   onChange,
   onOpenAccommodations,
+  onOpenPublish,
 }: DaysStopsSectionProps) {
   const { days, accommodations } = bundle
   const [selectedDayId, setSelectedDayId] = useState<string>(
     () => days[0]?.id ?? '',
   )
   const [stopDialog, setStopDialog] = useState<StopDialogState | null>(null)
+  const [bulkCrawlMenuOpen, setBulkCrawlMenuOpen] = useState(false)
+  const [bulkPhotoState, setBulkPhotoState] =
+    useState<BulkPhotoCrawlState | null>(null)
+  const bulkAbortRef = useRef<AbortController | null>(null)
+  const bulkMenuRef = useRef<HTMLDivElement>(null)
   const [openTransitPickerStopId, setOpenTransitPickerStopId] = useState<
     string | null
   >(null)
@@ -604,16 +635,198 @@ export function DaysStopsSection({
     setSelectedDayId(remaining[0]?.id ?? '')
   }
 
+  useEffect(() => {
+    if (!bulkCrawlMenuOpen) return
+    const handlePointerDown = (e: MouseEvent) => {
+      if (
+        bulkMenuRef.current &&
+        !bulkMenuRef.current.contains(e.target as Node)
+      ) {
+        setBulkCrawlMenuOpen(false)
+      }
+    }
+    window.addEventListener('mousedown', handlePointerDown)
+    return () => window.removeEventListener('mousedown', handlePointerDown)
+  }, [bulkCrawlMenuOpen])
+
+  useEffect(() => {
+    return () => {
+      bulkAbortRef.current?.abort()
+    }
+  }, [])
+
+  const handleBulkCrawlPhotos = async (
+    scope: 'day-missing' | 'day-all' | 'trip-missing' | 'trip-all',
+  ) => {
+    setBulkCrawlMenuOpen(false)
+    if (!hasGoogleMapsApiKey()) {
+      setBulkPhotoState({
+        running: false,
+        completed: 0,
+        total: 0,
+        updated: 0,
+        currentLabel: '',
+        message: null,
+        error:
+          'Add your Google Maps API key in Publish & Sync first to auto-crawl Google Maps photos.',
+      })
+      return
+    }
+
+    const targetDays =
+      scope === 'day-missing' || scope === 'day-all'
+        ? activeDay
+          ? [activeDay]
+          : []
+        : days
+    const onlyMissing = scope === 'day-missing' || scope === 'trip-missing'
+
+    const queue: { dayId: string; stop: ItineraryStop }[] = []
+    for (const day of targetDays) {
+      for (const stop of day.stops) {
+        if (!onlyMissing || !stop.headerImage?.trim()) {
+          queue.push({ dayId: day.id, stop })
+        }
+      }
+    }
+
+    if (queue.length === 0) {
+      setBulkPhotoState({
+        running: false,
+        completed: 0,
+        total: 0,
+        updated: 0,
+        currentLabel: '',
+        message: 'Every stop in that selection already has a header photo!',
+        error: null,
+      })
+      return
+    }
+
+    bulkAbortRef.current?.abort()
+    const controller = new AbortController()
+    bulkAbortRef.current = controller
+
+    let updated = 0
+    let firstError: string | null = null
+
+    setBulkPhotoState({
+      running: true,
+      completed: 0,
+      total: queue.length,
+      updated: 0,
+      currentLabel: queue[0].stop.title,
+      message: null,
+      error: null,
+    })
+
+    for (let i = 0; i < queue.length; i += 1) {
+      if (controller.signal.aborted) break
+      const { dayId, stop } = queue[i]
+      setBulkPhotoState((prev) =>
+        prev
+          ? {
+              ...prev,
+              completed: i,
+              currentLabel: stop.title,
+            }
+          : null,
+      )
+
+      const res = await googleFetchPlacePhotos(
+        {
+          placeId: stop.googlePlaceId,
+          title: stop.title,
+          japaneseName: stop.japaneseName,
+          location: getStopLocationLabel(stop),
+          lat: stop.lat,
+          lng: stop.lng,
+        },
+        {
+          maxPhotos: 4,
+          maxWidthPx: 1200,
+          signal: controller.signal,
+        },
+      )
+
+      if (controller.signal.aborted) break
+
+      const bestPhoto = res.photos[0]
+      if (bestPhoto) {
+        const captured = await compressImageUrlToJpegDataUrl(
+          bestPhoto.photoUri,
+          { maxWidth: 960, quality: 0.78 },
+        )
+        const attribution = bestPhoto.authorName
+          ? `Photo · ${bestPhoto.authorName} (Google Maps)`
+          : 'Photo · Google Maps'
+        const finalUrl = captured ?? bestPhoto.photoUri
+        updated += 1
+        updateStop(dayId, stop.id, (curr) => ({
+          ...curr,
+          googlePlaceId: res.placeId || curr.googlePlaceId,
+          headerImage: finalUrl,
+          headerImageAlt: curr.headerImageAlt || curr.title,
+          headerImageAttribution: attribution,
+        }))
+      } else if (res.error && !firstError) {
+        firstError = res.error
+      }
+
+      setBulkPhotoState((prev) =>
+        prev
+          ? {
+              ...prev,
+              completed: i + 1,
+              updated,
+            }
+          : null,
+      )
+    }
+
+    if (controller.signal.aborted) {
+      setBulkPhotoState({
+        running: false,
+        completed: updated,
+        total: queue.length,
+        updated,
+        currentLabel: '',
+        message: `Cancelled. Updated ${updated} stop photo${updated === 1 ? '' : 's'} so far.`,
+        error: null,
+      })
+      return
+    }
+
+    setBulkPhotoState({
+      running: false,
+      completed: queue.length,
+      total: queue.length,
+      updated,
+      currentLabel: '',
+      message:
+        updated > 0
+          ? `Crawled Google Maps and updated ${updated} of ${queue.length} stop photo${queue.length === 1 ? '' : 's'}. Click "Update Main Site" to save and publish them.`
+          : null,
+      error:
+        updated === 0
+          ? firstError || 'Could not find Google Maps photos for those stops.'
+          : null,
+    })
+  }
+
   const openAddStopDialog = () => {
     setStopDialog({
       mode: 'add',
       title: '',
+      japaneseName: '',
       location: '',
       purpose: '',
       lat: null,
       lng: null,
       googlePlaceId: undefined,
       neighborhood: activeDay?.region ?? '',
+      headerImage: '',
+      headerImageAttribution: '',
       description: '',
     })
   }
@@ -623,12 +836,15 @@ export function DaysStopsSection({
       mode: 'edit',
       stopId: stop.id,
       title: stop.title,
+      japaneseName: stop.japaneseName,
       location: getStopLocationLabel(stop),
       purpose: stop.purpose ?? '',
       lat: stop.lat,
       lng: stop.lng,
       googlePlaceId: stop.googlePlaceId,
       neighborhood: stop.neighborhood,
+      headerImage: stop.headerImage ?? '',
+      headerImageAttribution: stop.headerImageAttribution ?? '',
       description: stop.summary,
     })
   }
@@ -698,6 +914,10 @@ export function DaysStopsSection({
         `${resolvedPaste.lat!.toFixed(4)}, ${resolvedPaste.lng!.toFixed(4)}`
       : rawLocation
     const cleanPurpose = stopDialog.purpose.trim()
+    const cleanHeaderImage = stopDialog.headerImage.trim() || undefined
+    const cleanHeaderAttribution = cleanHeaderImage
+      ? stopDialog.headerImageAttribution.trim() || undefined
+      : undefined
     const cleanDesc = isRichTextEmpty(stopDialog.description)
       ? ''
       : sanitizeRichTextHtml(stopDialog.description)
@@ -736,6 +956,9 @@ export function DaysStopsSection({
         googlePlaceId: stopDialog.googlePlaceId,
         lat: resolvedLat,
         lng: resolvedLng,
+        headerImage: cleanHeaderImage,
+        headerImageAlt: cleanHeaderImage ? finalTitle : undefined,
+        headerImageAttribution: cleanHeaderAttribution,
         summary: cleanDesc,
         familyTip: '',
         bookingStatus: 'walk-in',
@@ -792,6 +1015,11 @@ export function DaysStopsSection({
           neighborhood: stopDialog.neighborhood || cleanLocation || existing.neighborhood,
           lat: resolvedLat,
           lng: resolvedLng,
+          headerImage: cleanHeaderImage,
+          headerImageAlt: cleanHeaderImage
+            ? existing.headerImageAlt || finalTitle
+            : undefined,
+          headerImageAttribution: cleanHeaderAttribution,
           summary: cleanDesc,
         }
         updateStop(activeDay.id, existing.id, () => updatedStop)
@@ -1228,21 +1456,153 @@ export function DaysStopsSection({
                   Day {activeDay.dayNumber} Stops ({activeDay.stops.length})
                 </h3>
                 <p className="text-xs text-[#64748B]">
-                  Add stops with a title, map location, and description, then
-                  choose Train, Car, or Walk transit between accommodation and
-                  stops.
+                  Add stops with a title, map location, header photo, and
+                  description, then choose Train, Car, or Walk transit between
+                  accommodation and stops.
                 </p>
               </div>
-              <button
-                id="admin-add-stop-btn"
-                type="button"
-                onClick={openAddStopDialog}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E7A6E] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#176158]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Add Stop</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <div ref={bulkMenuRef} className="relative">
+                  <button
+                    type="button"
+                    disabled={Boolean(bulkPhotoState?.running)}
+                    onClick={() => setBulkCrawlMenuOpen((prev) => !prev)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE2EC] bg-white px-3 py-2 text-xs font-semibold text-[#1B365D] shadow-2xs transition-colors hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    {bulkPhotoState?.running ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-3.5 w-3.5 text-[#1E7A6E]" />
+                    )}
+                    <span>Crawl Google Maps Photos</span>
+                  </button>
+
+                  {bulkCrawlMenuOpen && (
+                    <div className="absolute right-0 z-30 mt-1.5 w-64 rounded-2xl border border-[#DCE2EC] bg-white p-1.5 shadow-xl">
+                      <div className="px-2.5 py-1.5 text-[10px] font-bold tracking-wider text-[#64748B] uppercase">
+                        Auto-Pick Best Landscape Photo
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleBulkCrawlPhotos('day-missing')}
+                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#111827] hover:bg-slate-100"
+                      >
+                        <span>Fill missing on Day {activeDay.dayNumber}</span>
+                        <span className="font-mono-code text-[10px] text-[#64748B]">
+                          {
+                            activeDay.stops.filter((s) => !s.headerImage?.trim())
+                              .length
+                          }
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleBulkCrawlPhotos('trip-missing')}
+                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#111827] hover:bg-slate-100"
+                      >
+                        <span>Fill all missing across trip</span>
+                        <span className="font-mono-code text-[10px] text-[#64748B]">
+                          {days.reduce(
+                            (sum, d) =>
+                              sum +
+                              d.stops.filter((s) => !s.headerImage?.trim())
+                                .length,
+                            0,
+                          )}
+                        </span>
+                      </button>
+                      <div className="my-1 border-t border-[#F1F5F9]" />
+                      <button
+                        type="button"
+                        onClick={() => void handleBulkCrawlPhotos('day-all')}
+                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#475569] hover:bg-slate-100"
+                      >
+                        <span>Refresh all Day {activeDay.dayNumber} photos</span>
+                        <span className="font-mono-code text-[10px] text-[#64748B]">
+                          {activeDay.stops.length}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleBulkCrawlPhotos('trip-all')}
+                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#475569] hover:bg-slate-100"
+                      >
+                        <span>Refresh every stop in trip</span>
+                        <span className="font-mono-code text-[10px] text-[#64748B]">
+                          {days.reduce((sum, d) => sum + d.stops.length, 0)}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  id="admin-add-stop-btn"
+                  type="button"
+                  onClick={openAddStopDialog}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E7A6E] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#176158]"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Add Stop</span>
+                </button>
+              </div>
             </div>
+
+            {bulkPhotoState && (
+              <div
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+                  bulkPhotoState.error
+                    ? 'border-amber-200 bg-amber-50 text-amber-900'
+                    : bulkPhotoState.running
+                      ? 'border-sky-200 bg-sky-50 text-sky-900'
+                      : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  {bulkPhotoState.running ? (
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-sky-600" />
+                  ) : (
+                    <Camera className="h-4 w-4 shrink-0" />
+                  )}
+                  <span className="min-w-0">
+                    {bulkPhotoState.running
+                      ? `Crawling Google Maps photos (${bulkPhotoState.completed + 1} / ${bulkPhotoState.total}): ${bulkPhotoState.currentLabel}...`
+                      : bulkPhotoState.error || bulkPhotoState.message}
+                  </span>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {bulkPhotoState.error &&
+                    !hasGoogleMapsApiKey() &&
+                    onOpenPublish && (
+                      <button
+                        type="button"
+                        onClick={onOpenPublish}
+                        className="rounded-lg bg-amber-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-800"
+                      >
+                        Open Publish &amp; Sync
+                      </button>
+                    )}
+                  {bulkPhotoState.running ? (
+                    <button
+                      type="button"
+                      onClick={() => bulkAbortRef.current?.abort()}
+                      className="rounded-lg border border-current/25 bg-white px-2.5 py-1 text-[11px] font-semibold hover:bg-slate-50"
+                    >
+                      Cancel
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setBulkPhotoState(null)}
+                      className="rounded-lg p-1 opacity-70 hover:bg-black/5 hover:opacity-100"
+                      aria-label="Dismiss photo crawl status"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
 
             {activeDay.stops.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-[#CBD5E1] bg-white p-8 text-center">
@@ -1482,6 +1842,26 @@ export function DaysStopsSection({
                             </span>
                           </div>
                         )}
+
+                        {(() => {
+                          const imgSrc = resolveStopImageUrl(stop.headerImage)
+                          if (!imgSrc) return null
+                          return (
+                            <div className="relative mt-2.5 overflow-hidden rounded-xl border border-[#E5E9F0] bg-slate-100">
+                              <img
+                                src={imgSrc}
+                                alt={stop.headerImageAlt?.trim() || stop.title}
+                                loading="lazy"
+                                className="aspect-[16/9] max-h-44 w-full object-cover"
+                              />
+                              {stop.headerImageAttribution?.trim() && (
+                                <span className="pointer-events-none absolute right-2 bottom-2 max-w-[85%] truncate rounded-md bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white/95">
+                                  {stop.headerImageAttribution.trim()}
+                                </span>
+                              )}
+                            </div>
+                          )
+                        })()}
 
                         {!isRichTextEmpty(stop.summary) && (
                           <div
@@ -2010,6 +2390,45 @@ export function DaysStopsSection({
                   }
                 />
               </div>
+
+              <StopPhotoPicker
+                key={`photo-${stopDialog.stopId ?? 'new-stop'}`}
+                title={stopDialog.title}
+                japaneseName={stopDialog.japaneseName}
+                location={stopDialog.location}
+                lat={stopDialog.lat}
+                lng={stopDialog.lng}
+                googlePlaceId={stopDialog.googlePlaceId}
+                headerImage={stopDialog.headerImage}
+                headerImageAttribution={stopDialog.headerImageAttribution}
+                onChangePhoto={({
+                  headerImage,
+                  headerImageAttribution,
+                  resolvedPlaceId,
+                }) =>
+                  setStopDialog((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          headerImage,
+                          headerImageAttribution:
+                            headerImageAttribution !== undefined
+                              ? headerImageAttribution
+                              : prev.headerImageAttribution,
+                          googlePlaceId: resolvedPlaceId ?? prev.googlePlaceId,
+                        }
+                      : null,
+                  )
+                }
+                onOpenPublishSettings={
+                  onOpenPublish
+                    ? () => {
+                        setStopDialog(null)
+                        onOpenPublish()
+                      }
+                    : undefined
+                }
+              />
 
               <div>
                 <label htmlFor="stop-dialog-desc-input" className={LABEL_CLS}>
