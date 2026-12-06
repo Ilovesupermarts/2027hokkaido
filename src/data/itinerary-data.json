@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T07:00:06.909Z",
+  "updatedAt": "2026-12-06T07:05:18.214Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -126,7 +126,7 @@
       "title": "Bullet Train North, Legendary Burgers & Bayfront Glow",
       "subtitle": "Board the Hayabusa 5 Shinkansen to Hokkaido, pick up the Toyota Voxy, feast at Lucky Pierrot, and stroll Hakodate's red-brick bayfront.",
       "accentColor": "#1F6F78",
-      "weatherHint": "14°C–21°C · Mild coastal summer breeze",
+      "weatherHint": "15°C–22°C · Mostly cloudy",
       "overnightBase": "Hakodate (Night 1 of 2)",
       "stops": [
         {
@@ -154,7 +154,18 @@
             "duration": "3 hr 57 min",
             "distanceKm": 824,
             "label": "Tohoku / Hokkaido Shinkansen (Hayabusa 5)"
-          }
+          },
+          "googlePlaceId": "ChIJC3Cf2PuLGGAROO00ukl8JwA",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d2-s1-tokyo-station.jpg",
+              "alt": "Tokyo Station",
+              "attribution": "Photo · wdung wai wong (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d2-s1-tokyo-station.jpg",
+          "headerImageAlt": "Tokyo Station",
+          "headerImageAttribution": "Photo · wdung wai wong (Google Maps)"
         },
         {
           "id": "d2-s2",
@@ -180,7 +191,18 @@
             "mode": "drive",
             "duration": "5 min",
             "label": "Car · 5 min"
-          }
+          },
+          "googlePlaceId": "ChIJ4TOfGvH4nl8R3XQi2hpU-6I",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d2-s2-shin-hakodate-hokuto-station.jpg",
+              "alt": "Shin-Hakodate-Hokuto Station",
+              "attribution": "Photo · Masaaki Okuyama (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d2-s2-shin-hakodate-hokuto-station.jpg",
+          "headerImageAlt": "Shin-Hakodate-Hokuto Station",
+          "headerImageAttribution": "Photo · Masaaki Okuyama (Google Maps)"
         },
         {
           "id": "d2-s3",
