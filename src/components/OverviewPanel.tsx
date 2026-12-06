@@ -4,7 +4,8 @@ import { deriveCircuitRoute, deriveShortDateRange } from '../data/store'
 import type { SeasonalPalette } from '../theme/haishokuTheme'
 import type { InkScrollBridge } from '../theme/inkScrollBridge'
 import type { ItineraryBundle } from '../types/itinerary'
-import { isRichTextEmpty, sanitizeRichTextHtml } from '../utils/sanitizeHtml'
+import { isRichTextEmpty } from '../utils/sanitizeHtml'
+import { formatNoOrphans, formatRichTextForDisplay } from '../utils/typography'
 
 interface OverviewPanelProps {
   bundle: ItineraryBundle
@@ -23,7 +24,7 @@ export function OverviewPanel({
 }: OverviewPanelProps) {
   const { tokens } = activePalette
   const sanitizedHtml = useMemo(
-    () => sanitizeRichTextHtml(bundle.overviewContent),
+    () => formatRichTextForDisplay(bundle.overviewContent),
     [bundle.overviewContent],
   )
   const isEmpty = useMemo(() => isRichTextEmpty(sanitizedHtml), [sanitizedHtml])
@@ -109,18 +110,20 @@ export function OverviewPanel({
 
             <h2
               id="overview-panel-heading"
-              className="font-editorial mt-2 text-lg font-bold text-[var(--wada-ink)] sm:text-[1.375rem]"
+              className="font-editorial mt-2 text-lg font-bold text-balance text-[var(--wada-ink)] sm:text-[1.375rem]"
             >
-              {heading}
+              {formatNoOrphans(heading, { mode: 'title' })}
             </h2>
 
             {circuitRoute && (
-              <div className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-[var(--wada-ink-muted)]">
+              <div className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-[var(--wada-ink-muted)]">
                 <MapPin
-                  className="h-3.5 w-3.5 shrink-0"
+                  className="mt-0.5 h-3.5 w-3.5 shrink-0"
                   style={{ color: tokens.secondaryDeep }}
                 />
-                <span>{circuitRoute}</span>
+                <span className="text-pretty">
+                  {formatNoOrphans(circuitRoute, { mode: 'body' })}
+                </span>
               </div>
             )}
           </header>

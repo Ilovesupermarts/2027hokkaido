@@ -103,7 +103,7 @@ function extractSafeTextAlign(el: Element): string | null {
 
 function sanitizeNode(node: Node, outDoc: Document): Node | DocumentFragment | null {
   if (node.nodeType === Node.TEXT_NODE) {
-    return outDoc.createTextNode(node.textContent ?? '')
+    return outDoc.createTextNode((node.textContent ?? '').replace(/\u2060/g, ''))
   }
 
   if (node.nodeType !== Node.ELEMENT_NODE) {

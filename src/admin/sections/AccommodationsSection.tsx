@@ -42,6 +42,7 @@ import {
   buildGoogleMapsPlaceUrl,
   type SimpleTransitMode,
 } from '../../utils/routing'
+import { formatNoOrphans } from '../../utils/typography'
 import { FormattedDatePicker } from '../components/FormattedDatePicker'
 import {
   LocationAutocomplete,
@@ -581,8 +582,8 @@ export function AccommodationsSection({
                     <BedDouble className="h-4 w-4" />
                   </div>
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-                    <h3 className="text-sm font-bold text-[#111827]">
-                      {acc.name}
+                    <h3 className="text-sm font-bold text-balance text-[#111827]">
+                      {formatNoOrphans(acc.name, { mode: 'title' })}
                     </h3>
                     {summary.nights && (
                       <span className="shrink-0 rounded-md bg-[#1E7A6E]/10 px-2 py-0.5 font-mono-code text-[10.5px] font-bold text-[#1E7A6E]">
@@ -606,7 +607,9 @@ export function AccommodationsSection({
                 {locLabel && (
                   <div className="mt-1.5 flex items-start gap-1.5 text-xs text-[#64748B]">
                     <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#1E7A6E]" />
-                    <span className="min-w-0 break-words">{locLabel}</span>
+                    <span className="min-w-0 break-words text-pretty">
+                      {formatNoOrphans(locLabel, { mode: 'body' })}
+                    </span>
                   </div>
                 )}
 

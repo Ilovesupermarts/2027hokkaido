@@ -39,7 +39,8 @@ import {
   formatDistanceKm,
   getStopLocationLabel,
 } from '../utils/routing'
-import { isRichTextEmpty, sanitizeRichTextHtml } from '../utils/sanitizeHtml'
+import { isRichTextEmpty } from '../utils/sanitizeHtml'
+import { formatNoOrphans, formatRichTextForDisplay } from '../utils/typography'
 
 interface TimelinePanelProps {
   visibleDays: { day: ItineraryDay; stops: ItineraryStop[] }[]
@@ -316,9 +317,9 @@ export function TimelinePanel({
                     </div>
                     <h2
                       id={`day-heading-${day.id}`}
-                      className="font-editorial mt-1.5 text-base font-bold text-[var(--wada-ink)] sm:text-[1.1875rem]"
+                      className="font-editorial mt-1.5 text-base font-bold text-balance text-[var(--wada-ink)] sm:text-[1.1875rem]"
                     >
-                      {day.title}
+                      {formatNoOrphans(day.title, { mode: 'title' })}
                     </h2>
                     {dayAcc.headerAccommodation && (
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[var(--wada-ink-soft)]">
@@ -326,7 +327,11 @@ export function TimelinePanel({
                           className="h-3.5 w-3.5 shrink-0"
                           style={{ color: dayColor }}
                         />
-                        <span>{dayAcc.headerAccommodation.name}</span>
+                        <span className="text-balance">
+                          {formatNoOrphans(dayAcc.headerAccommodation.name, {
+                            mode: 'title',
+                          })}
+                        </span>
                         {dayAcc.isCheckoutOnlyDay && (
                           <span className="rounded-md bg-black/5 px-1.5 py-0.5 text-[0.625rem] font-semibold text-[var(--wada-ink-muted)]">
                             Check-out
@@ -367,7 +372,9 @@ export function TimelinePanel({
                       className="h-3.5 w-3.5 shrink-0"
                       style={{ color: tokens.secondary }}
                     />
-                    <span>{day.weatherHint}</span>
+                    <span className="text-pretty">
+                      {formatNoOrphans(day.weatherHint, { mode: 'body' })}
+                    </span>
                   </div>
                 )}
               </div>
@@ -405,8 +412,10 @@ export function TimelinePanel({
                                 ? 'Start · Check-out Accommodation'
                                 : 'Start · Accommodation'}
                             </div>
-                            <div className="mt-0.5 text-[0.875rem] leading-snug font-bold break-words text-[var(--wada-ink)]">
-                              {startAcc.name}
+                            <div className="mt-0.5 text-[0.875rem] leading-snug font-bold break-words text-balance text-[var(--wada-ink)]">
+                              {formatNoOrphans(startAcc.name, {
+                                mode: 'title',
+                              })}
                             </div>
                             {getAccommodationLocationLabel(startAcc) && (
                               <a
@@ -418,8 +427,11 @@ export function TimelinePanel({
                                 title="Open accommodation in Google Maps"
                               >
                                 <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
-                                <span className="min-w-0 break-words">
-                                  {getAccommodationLocationLabel(startAcc)}
+                                <span className="min-w-0 break-words text-pretty">
+                                  {formatNoOrphans(
+                                    getAccommodationLocationLabel(startAcc),
+                                    { mode: 'body' },
+                                  )}
                                 </span>
                               </a>
                             )}
@@ -463,8 +475,11 @@ export function TimelinePanel({
                               !/^(Train|Car|Walk)\s*·/.test(
                                 startTransitLeg.label,
                               ) && (
-                                <span className="text-[0.6875rem] text-[var(--wada-ink-soft)]">
-                                  · {startTransitLeg.label}
+                                <span className="text-[0.6875rem] text-pretty text-[var(--wada-ink-soft)]">
+                                  ·{' '}
+                                  {formatNoOrphans(startTransitLeg.label, {
+                                    mode: 'body',
+                                  })}
                                 </span>
                               )}
                             {typeof startTransitLeg.distanceKm === 'number' &&
@@ -576,16 +591,18 @@ export function TimelinePanel({
                                 {pinNumber}
                               </span>
 
-                              <h3 className="min-w-0 flex-1 text-[0.9375rem] font-bold text-[var(--wada-ink)]">
-                                {stop.title}
+                              <h3 className="min-w-0 flex-1 text-[0.9375rem] leading-snug font-bold text-balance text-[var(--wada-ink)]">
+                                {formatNoOrphans(stop.title, { mode: 'title' })}
                               </h3>
                             </div>
 
                             {/* Location */}
                             {locLabel && (
-                              <div className="mt-1.5 flex items-center gap-1 text-xs text-[var(--wada-ink-muted)]">
-                                <MapPin className="h-3 w-3 shrink-0" />
-                                <span>{locLabel}</span>
+                              <div className="mt-1.5 flex items-start gap-1 text-xs text-[var(--wada-ink-muted)]">
+                                <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
+                                <span className="min-w-0 break-words text-pretty">
+                                  {formatNoOrphans(locLabel, { mode: 'body' })}
+                                </span>
                               </div>
                             )}
 
@@ -599,7 +616,7 @@ export function TimelinePanel({
                                   }
                                 }}
                                 dangerouslySetInnerHTML={{
-                                  __html: sanitizeRichTextHtml(stop.summary),
+                                  __html: formatRichTextForDisplay(stop.summary),
                                 }}
                               />
                             )}
@@ -696,8 +713,11 @@ export function TimelinePanel({
                                 !/^(Train|Car|Walk)\s*·/.test(
                                   stop.transitToNext.label,
                                 ) && (
-                                  <span className="text-[0.6875rem] text-[var(--wada-ink-soft)]">
-                                    · {stop.transitToNext.label}
+                                  <span className="text-[0.6875rem] text-pretty text-[var(--wada-ink-soft)]">
+                                    ·{' '}
+                                    {formatNoOrphans(stop.transitToNext.label, {
+                                      mode: 'body',
+                                    })}
                                   </span>
                                 )}
                               {typeof stop.transitToNext.distanceKm ===
@@ -760,8 +780,11 @@ export function TimelinePanel({
                               !/^(Train|Car|Walk)\s*·/.test(
                                 endTransitLeg.label,
                               ) && (
-                                <span className="text-[0.6875rem] text-[var(--wada-ink-soft)]">
-                                  · {endTransitLeg.label}
+                                <span className="text-[0.6875rem] text-pretty text-[var(--wada-ink-soft)]">
+                                  ·{' '}
+                                  {formatNoOrphans(endTransitLeg.label, {
+                                    mode: 'body',
+                                  })}
                                 </span>
                               )}
                             {typeof endTransitLeg.distanceKm === 'number' &&
@@ -819,8 +842,8 @@ export function TimelinePanel({
                                 ? 'End · Check-in Accommodation'
                                 : 'End · Accommodation'}
                             </div>
-                            <div className="mt-0.5 text-[0.875rem] leading-snug font-bold break-words text-[var(--wada-ink)]">
-                              {endAcc.name}
+                            <div className="mt-0.5 text-[0.875rem] leading-snug font-bold break-words text-balance text-[var(--wada-ink)]">
+                              {formatNoOrphans(endAcc.name, { mode: 'title' })}
                             </div>
                             {getAccommodationLocationLabel(endAcc) && (
                               <a
@@ -832,8 +855,11 @@ export function TimelinePanel({
                                 title="Open accommodation in Google Maps"
                               >
                                 <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
-                                <span className="min-w-0 break-words">
-                                  {getAccommodationLocationLabel(endAcc)}
+                                <span className="min-w-0 break-words text-pretty">
+                                  {formatNoOrphans(
+                                    getAccommodationLocationLabel(endAcc),
+                                    { mode: 'body' },
+                                  )}
                                 </span>
                               </a>
                             )}
