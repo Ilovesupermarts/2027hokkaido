@@ -35,7 +35,7 @@ import {
   haversineKm,
 } from '../utils/routing'
 import { isRichTextEmpty } from '../utils/sanitizeHtml'
-import { resolveStopImageUrl } from '../utils/stopImages'
+import { getStopPhotos, resolveStopImageUrl } from '../utils/stopImages'
 import { formatNoOrphans, formatRichTextForDisplay } from '../utils/typography'
 
 type TileStyleId = 'esri-street' | 'esri-topo' | 'esri-imagery'
@@ -102,7 +102,10 @@ function buildPopupHtml(
   const t = palette.tokens
   const mapsUrl = buildGoogleMapsPlaceUrl(stop)
   const loc = getStopLocationLabel(stop)
-  const headerImgUrl = resolveStopImageUrl(stop.headerImage)
+  const stopPhotos = getStopPhotos(stop)
+  const coverPhoto = stopPhotos[0]
+  const headerImgUrl = resolveStopImageUrl(coverPhoto?.url)
+  const photoCount = stopPhotos.length
   const summaryHtml = !isRichTextEmpty(stop.summary)
     ? formatRichTextForDisplay(stop.summary)
     : ''
@@ -127,7 +130,11 @@ function buildPopupHtml(
       }
       ${
         headerImgUrl
-          ? `<img src="${escapeHtml(headerImgUrl)}" alt="${escapeHtml(stop.headerImageAlt?.trim() || stop.title)}" loading="lazy" onerror="this.style.display='none'" style="width:100%; height:92px; object-fit:cover; border-radius:8px; margin-top:8px; display:block; border:1px solid ${t.border};" />`
+          ? `<div style="position:relative; margin-top:8px;"><img src="${escapeHtml(headerImgUrl)}" alt="${escapeHtml(coverPhoto?.alt?.trim() || stop.title)}" loading="lazy" onerror="this.parentElement.style.display='none'" style="width:100%; height:92px; object-fit:cover; border-radius:8px; display:block; border:1px solid ${t.border};" />${
+              photoCount > 1
+                ? `<span style="position:absolute; right:6px; bottom:6px; background:rgba(0,0,0,0.58); color:#fff; font-size:0.625rem; font-weight:600; padding:1px 6px; border-radius:9999px;">1 / ${photoCount}</span>`
+                : ''
+            }</div>`
           : ''
       }
       ${

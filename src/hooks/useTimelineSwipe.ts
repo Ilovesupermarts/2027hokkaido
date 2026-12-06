@@ -40,6 +40,9 @@ function hasHorizontallyScrollableAncestor(
 ): boolean {
   let node = target instanceof HTMLElement ? target : null
   while (node && node !== boundary) {
+    if (node.dataset.noDaySwipe === 'true') {
+      return true
+    }
     if (node.scrollWidth > node.clientWidth + 2) {
       const overflowX = window.getComputedStyle(node).overflowX
       if (overflowX === 'auto' || overflowX === 'scroll') {

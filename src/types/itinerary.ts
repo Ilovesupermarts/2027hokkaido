@@ -17,6 +17,12 @@ export interface TransitLeg {
   notes?: string;
 }
 
+export interface StopPhoto {
+  url: string;
+  alt?: string;
+  attribution?: string;
+}
+
 export interface ItineraryStop {
   id: string;
   dayId: string;
@@ -36,6 +42,7 @@ export interface ItineraryStop {
   headerImage?: string;
   headerImageAlt?: string;
   headerImageAttribution?: string;
+  headerPhotos?: StopPhoto[];
   summary: string;
   familyTip: string;
   bookingStatus: BookingStatus;

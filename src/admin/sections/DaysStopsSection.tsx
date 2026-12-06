@@ -25,6 +25,7 @@ import type {
   ItineraryBundle,
   ItineraryDay,
   ItineraryStop,
+  StopPhoto,
   TransitMode,
 } from '../../types/itinerary'
 import {
@@ -56,7 +57,9 @@ import {
 } from '../../utils/routing'
 import { isRichTextEmpty, sanitizeRichTextHtml } from '../../utils/sanitizeHtml'
 import {
+  buildStopPhotoFields,
   compressImageUrlToJpegDataUrl,
+  getStopPhotos,
   resolveStopImageUrl,
 } from '../../utils/stopImages'
 import {
@@ -104,8 +107,7 @@ interface StopDialogState {
   lng: number | null
   googlePlaceId?: string
   neighborhood: string
-  headerImage: string
-  headerImageAttribution: string
+  headerPhotos: StopPhoto[]
   description: string
 }
 
@@ -684,7 +686,7 @@ export function DaysStopsSection({
     const queue: { dayId: string; stop: ItineraryStop }[] = []
     for (const day of targetDays) {
       for (const stop of day.stops) {
-        if (!onlyMissing || !stop.headerImage?.trim()) {
+        if (!onlyMissing || getStopPhotos(stop).length === 0) {
           queue.push({ dayId: day.id, stop })
         }
       }
@@ -765,9 +767,16 @@ export function DaysStopsSection({
         updateStop(dayId, stop.id, (curr) => ({
           ...curr,
           googlePlaceId: res.placeId || curr.googlePlaceId,
-          headerImage: finalUrl,
-          headerImageAlt: curr.headerImageAlt || curr.title,
-          headerImageAttribution: attribution,
+          ...buildStopPhotoFields(
+            [
+              {
+                url: finalUrl,
+                alt: curr.headerImageAlt || curr.title,
+                attribution,
+              },
+            ],
+            curr.title,
+          ),
         }))
       } else if (res.error && !firstError) {
         firstError = res.error
@@ -825,8 +834,7 @@ export function DaysStopsSection({
       lng: null,
       googlePlaceId: undefined,
       neighborhood: activeDay?.region ?? '',
-      headerImage: '',
-      headerImageAttribution: '',
+      headerPhotos: [],
       description: '',
     })
   }
@@ -843,8 +851,7 @@ export function DaysStopsSection({
       lng: stop.lng,
       googlePlaceId: stop.googlePlaceId,
       neighborhood: stop.neighborhood,
-      headerImage: stop.headerImage ?? '',
-      headerImageAttribution: stop.headerImageAttribution ?? '',
+      headerPhotos: getStopPhotos(stop),
       description: stop.summary,
     })
   }
@@ -914,10 +921,6 @@ export function DaysStopsSection({
         `${resolvedPaste.lat!.toFixed(4)}, ${resolvedPaste.lng!.toFixed(4)}`
       : rawLocation
     const cleanPurpose = stopDialog.purpose.trim()
-    const cleanHeaderImage = stopDialog.headerImage.trim() || undefined
-    const cleanHeaderAttribution = cleanHeaderImage
-      ? stopDialog.headerImageAttribution.trim() || undefined
-      : undefined
     const cleanDesc = isRichTextEmpty(stopDialog.description)
       ? ''
       : sanitizeRichTextHtml(stopDialog.description)
@@ -939,6 +942,7 @@ export function DaysStopsSection({
       fallbackCity?.lng ??
       141.3544
     const finalTitle = cleanTitle || cleanLocation.split(',')[0] || 'New Stop'
+    const photoFields = buildStopPhotoFields(stopDialog.headerPhotos, finalTitle)
 
     if (stopDialog.mode === 'add') {
       const newStop: ItineraryStop = {
@@ -956,9 +960,7 @@ export function DaysStopsSection({
         googlePlaceId: stopDialog.googlePlaceId,
         lat: resolvedLat,
         lng: resolvedLng,
-        headerImage: cleanHeaderImage,
-        headerImageAlt: cleanHeaderImage ? finalTitle : undefined,
-        headerImageAttribution: cleanHeaderAttribution,
+        ...photoFields,
         summary: cleanDesc,
         familyTip: '',
         bookingStatus: 'walk-in',
@@ -1015,11 +1017,7 @@ export function DaysStopsSection({
           neighborhood: stopDialog.neighborhood || cleanLocation || existing.neighborhood,
           lat: resolvedLat,
           lng: resolvedLng,
-          headerImage: cleanHeaderImage,
-          headerImageAlt: cleanHeaderImage
-            ? existing.headerImageAlt || finalTitle
-            : undefined,
-          headerImageAttribution: cleanHeaderAttribution,
+          ...photoFields,
           summary: cleanDesc,
         }
         updateStop(activeDay.id, existing.id, () => updatedStop)
@@ -1490,8 +1488,9 @@ export function DaysStopsSection({
                         <span>Fill missing on Day {activeDay.dayNumber}</span>
                         <span className="font-mono-code text-[10px] text-[#64748B]">
                           {
-                            activeDay.stops.filter((s) => !s.headerImage?.trim())
-                              .length
+                            activeDay.stops.filter(
+                              (s) => getStopPhotos(s).length === 0,
+                            ).length
                           }
                         </span>
                       </button>
@@ -1505,8 +1504,9 @@ export function DaysStopsSection({
                           {days.reduce(
                             (sum, d) =>
                               sum +
-                              d.stops.filter((s) => !s.headerImage?.trim())
-                                .length,
+                              d.stops.filter(
+                                (s) => getStopPhotos(s).length === 0,
+                              ).length,
                             0,
                           )}
                         </span>
@@ -1844,20 +1844,43 @@ export function DaysStopsSection({
                         )}
 
                         {(() => {
-                          const imgSrc = resolveStopImageUrl(stop.headerImage)
+                          const photos = getStopPhotos(stop)
+                          const cover = photos[0]
+                          const imgSrc = resolveStopImageUrl(cover?.url)
                           if (!imgSrc) return null
                           return (
-                            <div className="relative mt-2.5 overflow-hidden rounded-xl border border-[#E5E9F0] bg-slate-100">
-                              <img
-                                src={imgSrc}
-                                alt={stop.headerImageAlt?.trim() || stop.title}
-                                loading="lazy"
-                                className="aspect-[16/9] max-h-44 w-full object-cover"
-                              />
-                              {stop.headerImageAttribution?.trim() && (
-                                <span className="pointer-events-none absolute right-2 bottom-2 max-w-[85%] truncate rounded-md bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white/95">
-                                  {stop.headerImageAttribution.trim()}
-                                </span>
+                            <div className="mt-2.5">
+                              <div className="relative overflow-hidden rounded-xl border border-[#E5E9F0] bg-slate-100">
+                                <img
+                                  src={imgSrc}
+                                  alt={cover?.alt?.trim() || stop.title}
+                                  loading="lazy"
+                                  className="aspect-[16/9] max-h-44 w-full object-cover"
+                                />
+                                {photos.length > 1 && (
+                                  <span className="pointer-events-none absolute top-2 right-2 rounded-full bg-black/60 px-2 py-0.5 font-mono-code text-[10px] font-bold text-white backdrop-blur-xs">
+                                    {photos.length} photos
+                                  </span>
+                                )}
+                                {cover?.attribution?.trim() && (
+                                  <span className="pointer-events-none absolute right-2 bottom-2 max-w-[85%] truncate rounded-md bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white/95">
+                                    {cover.attribution.trim()}
+                                  </span>
+                                )}
+                              </div>
+                              {photos.length > 1 && (
+                                <div className="mt-1.5 flex items-center justify-center gap-1">
+                                  {photos.map((_, pIdx) => (
+                                    <span
+                                      key={pIdx}
+                                      className={`block h-1.5 rounded-full ${
+                                        pIdx === 0
+                                          ? 'w-3.5 bg-[#1E7A6E]'
+                                          : 'w-1.5 bg-slate-300'
+                                      }`}
+                                    />
+                                  ))}
+                                </div>
                               )}
                             </div>
                           )
@@ -2399,22 +2422,13 @@ export function DaysStopsSection({
                 lat={stopDialog.lat}
                 lng={stopDialog.lng}
                 googlePlaceId={stopDialog.googlePlaceId}
-                headerImage={stopDialog.headerImage}
-                headerImageAttribution={stopDialog.headerImageAttribution}
-                onChangePhoto={({
-                  headerImage,
-                  headerImageAttribution,
-                  resolvedPlaceId,
-                }) =>
+                photos={stopDialog.headerPhotos}
+                onChangePhotos={({ photos, resolvedPlaceId }) =>
                   setStopDialog((prev) =>
                     prev
                       ? {
                           ...prev,
-                          headerImage,
-                          headerImageAttribution:
-                            headerImageAttribution !== undefined
-                              ? headerImageAttribution
-                              : prev.headerImageAttribution,
+                          headerPhotos: photos,
                           googlePlaceId: resolvedPlaceId ?? prev.googlePlaceId,
                         }
                       : null,
