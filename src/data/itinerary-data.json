@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T08:59:30.000Z",
+  "updatedAt": "2026-12-06T09:03:31.311Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -892,8 +892,9 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "50 min",
-            "label": "Car · 50 min"
+            "duration": "35 min",
+            "distanceKm": 31.8,
+            "label": "Car · 32 km"
           },
           "headerImage": "stop-photos/d4-s3-toya-national-park-silo-observat.jpg",
           "headerImageAlt": "Toya National Park Silo Observation Deck",
@@ -926,10 +927,10 @@
           "japaneseName": "道の駅 ニセコビュープラザ",
           "purpose": "road-station",
           "category": "transit",
-          "neighborhood": "Motomachi, Niseko",
-          "address": "Motomachi, Niseko, Hokkaido",
-          "lat": 42.7994,
-          "lng": 140.7023,
+          "neighborhood": "77-10 Motomachi, Niseko, Abuta District, Hokkaido 048-1544",
+          "address": "Niseko View Plaza Rest Area, 77-10 Motomachi, Niseko, Abuta District, Hokkaido 048-1544",
+          "lat": 42.79954,
+          "lng": 140.70257,
           "summary": "Glide along the scenic mountain highway into Niseko’s beloved direct-from-the-farm roadside bazaar, framed by majestic Mt. Yotei on clear days. Browse vibrant vegetable stalls overflowing with sweet, tender June Hokkaido asparagus, and enjoy hot steamed potatoes, savoury local sausages, and artisan cheese tarts in the sunny courtyard.",
           "familyTip": "",
           "bookingStatus": "walk-in",
@@ -938,9 +939,47 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "10 min",
-            "label": "Car · 10 min"
-          }
+            "duration": "6 min",
+            "distanceKm": 4.1,
+            "label": "Car · 4.1 km"
+          },
+          "location": "Niseko View Plaza Rest Area, 77-10 Motomachi, Niseko, Abuta District, Hokkaido 048-1544",
+          "googlePlaceId": "ChIJO-7UnWOuCl8RdIzbwhhfH2c",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d4-s4-niseko-view-plaza-rest-area.jpg",
+              "alt": "Niseko View Plaza Rest Area",
+              "attribution": "Photo · 328sakura (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s4-niseko-view-plaza-rest-area-2.jpg",
+              "alt": "Niseko View Plaza Rest Area",
+              "attribution": "Photo · どんべえ (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s4-niseko-view-plaza-rest-area-3.jpg",
+              "alt": "Niseko View Plaza Rest Area",
+              "attribution": "Photo · ゆきしずり (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s4-niseko-view-plaza-rest-area-4.jpg",
+              "alt": "Niseko View Plaza Rest Area",
+              "attribution": "Photo · 榎本明彦（えのも） (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s4-niseko-view-plaza-rest-area-5.jpg",
+              "alt": "Niseko View Plaza Rest Area",
+              "attribution": "Photo · tomokky (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s4-niseko-view-plaza-rest-area-6.jpg",
+              "alt": "Niseko View Plaza Rest Area",
+              "attribution": "Photo · New Beginning 1970 (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d4-s4-niseko-view-plaza-rest-area.jpg",
+          "headerImageAlt": "Niseko View Plaza Rest Area",
+          "headerImageAttribution": "Photo · 328sakura (Google Maps)"
         },
         {
           "id": "stop-1796488766154",
@@ -966,7 +1005,42 @@
             "duration": "13 min",
             "distanceKm": 9.7,
             "label": "Car · 9.7 km"
-          }
+          },
+          "headerPhotos": [
+            {
+              "url": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko.jpg",
+              "alt": "Ostrich Arishima 2nd farm Niseko",
+              "attribution": "Photo · たかえりさん（えり） (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko-2.jpg",
+              "alt": "Ostrich Arishima 2nd farm Niseko",
+              "attribution": "Photo · HT (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko-3.jpg",
+              "alt": "Ostrich Arishima 2nd farm Niseko",
+              "attribution": "Photo · はるか (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko-4.jpg",
+              "alt": "Ostrich Arishima 2nd farm Niseko",
+              "attribution": "Photo · 中村昌太郎 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko-5.jpg",
+              "alt": "Ostrich Arishima 2nd farm Niseko",
+              "attribution": "Photo · とーる (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko-6.jpg",
+              "alt": "Ostrich Arishima 2nd farm Niseko",
+              "attribution": "Photo · ニセコ 第二有島だちょう牧場 (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko.jpg",
+          "headerImageAlt": "Ostrich Arishima 2nd farm Niseko",
+          "headerImageAttribution": "Photo · たかえりさん（えり） (Google Maps)"
         },
         {
           "id": "d4-s5",
@@ -987,7 +1061,48 @@
           "bookingStatus": "walk-in",
           "tags": [
             "Food & Sweets"
-          ]
+          ],
+          "googlePlaceId": "ChIJO72qL8CvCl8RCD79oSW_yOE",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d4-s5-niseko-takahashi-dairy-farm-milk.jpg",
+              "alt": "Niseko Takahashi Dairy Farm MILK KOBO",
+              "attribution": "Photo · Ken Chow (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s5-niseko-takahashi-dairy-farm-milk-2.jpg",
+              "alt": "Niseko Takahashi Dairy Farm MILK KOBO",
+              "attribution": "Photo · Kelvin Wong (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s5-niseko-takahashi-dairy-farm-milk-3.jpg",
+              "alt": "Niseko Takahashi Dairy Farm MILK KOBO",
+              "attribution": "Photo · 【YOU】 【YOU】 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s5-niseko-takahashi-dairy-farm-milk-4.jpg",
+              "alt": "Niseko Takahashi Dairy Farm MILK KOBO",
+              "attribution": "Photo · 内宮萌佳 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s5-niseko-takahashi-dairy-farm-milk-5.jpg",
+              "alt": "Niseko Takahashi Dairy Farm MILK KOBO",
+              "attribution": "Photo · Fluffy (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s5-niseko-takahashi-dairy-farm-milk-6.jpg",
+              "alt": "Niseko Takahashi Dairy Farm MILK KOBO",
+              "attribution": "Photo · 胡瑞文 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s5-niseko-takahashi-dairy-farm-milk-7.jpg",
+              "alt": "Niseko Takahashi Dairy Farm MILK KOBO",
+              "attribution": "Photo · 大村岳雄 (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d4-s5-niseko-takahashi-dairy-farm-milk.jpg",
+          "headerImageAlt": "Niseko Takahashi Dairy Farm MILK KOBO",
+          "headerImageAttribution": "Photo · Ken Chow (Google Maps)"
         }
       ]
     },
