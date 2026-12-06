@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T07:39:06.873Z",
+  "updatedAt": "2026-12-06T07:47:17.225Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -495,7 +495,42 @@
             "label": "Car · 4.0 km"
           },
           "location": "Hakodate Morning Market Ekini Market, 9-19 Wakamatsuchō, Hakodate, Hokkaido 040-0063",
-          "googlePlaceId": "ChIJ9Th38KHznl8RlR8a2ny1fuQ"
+          "googlePlaceId": "ChIJ9Th38KHznl8RlR8a2ny1fuQ",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d3-s1-hakodate-morning-market-ekini-ma.jpg",
+              "alt": "Hakodate Morning Market Ekini Market 函館朝市 駅二市場",
+              "attribution": "Photo · Wannam Pantip (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d3-s1-hakodate-morning-market-ekini-ma-2.jpg",
+              "alt": "Hakodate Morning Market Ekini Market 函館朝市 駅二市場",
+              "attribution": "Photo · 阿雯 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d3-s1-hakodate-morning-market-ekini-ma-3.jpg",
+              "alt": "Hakodate Morning Market Ekini Market 函館朝市 駅二市場",
+              "attribution": "Photo · おうた (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d3-s1-hakodate-morning-market-ekini-ma-4.jpg",
+              "alt": "Hakodate Morning Market Ekini Market 函館朝市 駅二市場",
+              "attribution": "Photo · Wenhao Chen (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d3-s1-hakodate-morning-market-ekini-ma-5.jpg",
+              "alt": "Hakodate Morning Market Ekini Market 函館朝市 駅二市場",
+              "attribution": "Photo · zongxian li (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d3-s1-hakodate-morning-market-ekini-ma-6.jpg",
+              "alt": "Hakodate Morning Market Ekini Market 函館朝市 駅二市場",
+              "attribution": "Photo · JC MONTE CARLO (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d3-s1-hakodate-morning-market-ekini-ma.jpg",
+          "headerImageAlt": "Hakodate Morning Market Ekini Market 函館朝市 駅二市場",
+          "headerImageAttribution": "Photo · Wannam Pantip (Google Maps)"
         },
         {
           "id": "d3-s2",
@@ -521,7 +556,33 @@
             "mode": "drive",
             "duration": "55 min",
             "label": "Scenic coastal drive"
-          }
+          },
+          "googlePlaceId": "ChIJsw48tWv0nl8RnqjxKCD49XU",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d3-s2-gory-kaku-tower.jpg",
+              "alt": "Goryōkaku Tower",
+              "attribution": "Photo · 五稜郭タワー (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d3-s2-gory-kaku-tower-2.jpg",
+              "alt": "Goryōkaku Tower",
+              "attribution": "Photo · qi lee (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d3-s2-gory-kaku-tower-3.jpg",
+              "alt": "Goryōkaku Tower",
+              "attribution": "Photo · uemax (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d3-s2-gory-kaku-tower-4.jpg",
+              "alt": "Goryōkaku Tower",
+              "attribution": "Photo · carl hong (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d3-s2-gory-kaku-tower.jpg",
+          "headerImageAlt": "Goryōkaku Tower",
+          "headerImageAttribution": "Photo · 五稜郭タワー (Google Maps)"
         },
         {
           "id": "d3-s3",
@@ -547,7 +608,48 @@
             "mode": "drive",
             "duration": "55 min",
             "label": "Back to Hakodate for an afternoon hotel rest"
-          }
+          },
+          "googlePlaceId": "ChIJbW56TulNnl8Rx6FW8Z7qMek",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d3-s3-roadside-station-shikabe-geyser-.jpg",
+              "alt": "Roadside Station Shikabe Geyser Park (道の駅 しかべ間歇泉公園)",
+              "attribution": "Photo · 道の駅 しかべ間歇泉公園 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d3-s3-roadside-station-shikabe-geyser--2.jpg",
+              "alt": "Roadside Station Shikabe Geyser Park (道の駅 しかべ間歇泉公園)",
+              "attribution": "Photo · 丸山和夫 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d3-s3-roadside-station-shikabe-geyser--3.jpg",
+              "alt": "Roadside Station Shikabe Geyser Park (道の駅 しかべ間歇泉公園)",
+              "attribution": "Photo · anonymous Naha (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d3-s3-roadside-station-shikabe-geyser--4.jpg",
+              "alt": "Roadside Station Shikabe Geyser Park (道の駅 しかべ間歇泉公園)",
+              "attribution": "Photo · Neil - The Backpack Adventures (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d3-s3-roadside-station-shikabe-geyser--5.jpg",
+              "alt": "Roadside Station Shikabe Geyser Park (道の駅 しかべ間歇泉公園)",
+              "attribution": "Photo · Alec (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d3-s3-roadside-station-shikabe-geyser--6.jpg",
+              "alt": "Roadside Station Shikabe Geyser Park (道の駅 しかべ間歇泉公園)",
+              "attribution": "Photo · 食べ歩きマン (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d3-s3-roadside-station-shikabe-geyser--7.jpg",
+              "alt": "Roadside Station Shikabe Geyser Park (道の駅 しかべ間歇泉公園)",
+              "attribution": "Photo · 食べ歩きマン (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d3-s3-roadside-station-shikabe-geyser-.jpg",
+          "headerImageAlt": "Roadside Station Shikabe Geyser Park (道の駅 しかべ間歇泉公園)",
+          "headerImageAttribution": "Photo · 道の駅 しかべ間歇泉公園 (Google Maps)"
         },
         {
           "id": "d3-s4",
