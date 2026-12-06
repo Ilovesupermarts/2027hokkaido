@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T05:33:04.720Z",
+  "updatedAt": "2026-12-06T05:34:58.565Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -832,10 +832,10 @@
           "japaneseName": "展望花畑 四季彩の丘",
           "purpose": "nature-park",
           "category": "sightseeing",
-          "neighborhood": "Shinsei Dai-3, Biei",
-          "address": "Shinsei Dai-3, Biei, Hokkaido",
-          "lat": 43.5291,
-          "lng": 142.4647,
+          "neighborhood": "〒071-0473 Hokkaido, Kamikawa District, Biei, Shinsei, 第３",
+          "address": "Shikisai-no-oka, 〒071-0473 Hokkaido, Kamikawa District, Biei, Shinsei, 第３",
+          "lat": 43.52917,
+          "lng": 142.46508,
           "summary": "Feast your eyes on 15 sweeping hectares of rolling hills carpeted in vivid ribbons of June lupines, poppies, blue salvia, and early lavender. Skip walking the slopes completely—hop aboard the charming Norokko Tractor Bus for a breezy 15-minute sightseeing loop with a photo stop amid the blooms, or rent a 4-seater motorized golf cart to cruise the hillside in total comfort! Grab piping-hot sweet boiled corn and crispy potato korokke at the entrance market before leaving.",
           "familyTip": "",
           "bookingStatus": "walk-in",
@@ -844,9 +844,12 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "20 min",
-            "label": "Car · 20 min"
-          }
+            "duration": "18 min",
+            "distanceKm": 15.5,
+            "label": "Car · 16 km"
+          },
+          "location": "Shikisai-no-oka, 〒071-0473 Hokkaido, Kamikawa District, Biei, Shinsei, 第３",
+          "googlePlaceId": "ChIJDeIPuVXIDF8RPhiBRw83_ag"
         },
         {
           "id": "d7-s3",
@@ -858,10 +861,10 @@
           "japaneseName": "白金青い池",
           "purpose": "nature-park",
           "category": "sightseeing",
-          "neighborhood": "Shirogane, Biei",
-          "address": "Shirogane, Biei, Hokkaido",
-          "lat": 43.4933,
-          "lng": 142.6134,
+          "neighborhood": "Shirogane, Biei, Kamikawa District, Hokkaido 071-0235",
+          "address": "Shirogane Blue Pond (Aoiike), Shirogane, Biei, Kamikawa District, Hokkaido 071-0235",
+          "lat": 43.49347,
+          "lng": 142.61421,
           "summary": "Behold one of Hokkaido’s most magical natural spectacles, where mineral-rich mountain waters glow a striking cobalt-turquoise framed by slender silver birch trees and volcanic peaks. A flat, step-free three-minute path leads straight from the car park to the water’s edge—complete with a playful blue-pond soda and ice cream kiosk!",
           "familyTip": "",
           "bookingStatus": "walk-in",
@@ -870,9 +873,12 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "35 min",
-            "label": "Aim to arrive around 3:00 PM; summer hours 10:00 AM – 4:30 PM, café last order 4:00 PM"
-          }
+            "duration": "38 min",
+            "distanceKm": 33.9,
+            "label": "Car · 34 km"
+          },
+          "location": "Shirogane Blue Pond (Aoiike), Shirogane, Biei, Kamikawa District, Hokkaido 071-0235",
+          "googlePlaceId": "ChIJbyoi3mLMDF8RnndLnx8YzQQ"
         },
         {
           "id": "d7-s4",
