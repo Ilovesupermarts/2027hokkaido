@@ -34,7 +34,8 @@ import {
   getStopLocationLabel,
   haversineKm,
 } from '../utils/routing'
-import { isRichTextEmpty, sanitizeRichTextHtml } from '../utils/sanitizeHtml'
+import { isRichTextEmpty } from '../utils/sanitizeHtml'
+import { formatNoOrphans, formatRichTextForDisplay } from '../utils/typography'
 
 type TileStyleId = 'esri-street' | 'esri-topo' | 'esri-imagery'
 
@@ -101,7 +102,7 @@ function buildPopupHtml(
   const mapsUrl = buildGoogleMapsPlaceUrl(stop)
   const loc = getStopLocationLabel(stop)
   const summaryHtml = !isRichTextEmpty(stop.summary)
-    ? sanitizeRichTextHtml(stop.summary)
+    ? formatRichTextForDisplay(stop.summary)
     : ''
 
   return `
@@ -114,12 +115,12 @@ function buildPopupHtml(
           Day ${dayNumber}
         </span>
       </div>
-      <div style="font-weight:700; font-size:0.875rem; color:${t.ink}; line-height:1.3;">
-        ${escapeHtml(stop.title)}
+      <div style="font-weight:700; font-size:0.875rem; color:${t.ink}; line-height:1.3; text-wrap:balance; hyphens:none;">
+        ${escapeHtml(formatNoOrphans(stop.title, { mode: 'title' }))}
       </div>
       ${
         loc
-          ? `<div style="font-size:0.6875rem; color:${t.inkMuted}; margin-top:2px;">${escapeHtml(loc)}</div>`
+          ? `<div style="font-size:0.6875rem; color:${t.inkMuted}; margin-top:2px; text-wrap:pretty; hyphens:none;">${escapeHtml(formatNoOrphans(loc, { mode: 'body' }))}</div>`
           : ''
       }
       ${
@@ -152,17 +153,17 @@ function buildAccommodationPopupHtml(
       <div style="font-size:0.65rem; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:${pinColor}; margin-bottom:4px;">
         ${escapeHtml(roleLabel)}
       </div>
-      <div style="font-weight:700; font-size:0.875rem; color:${t.ink}; line-height:1.3;">
-        ${escapeHtml(acc.name)}
+      <div style="font-weight:700; font-size:0.875rem; color:${t.ink}; line-height:1.3; text-wrap:balance; hyphens:none;">
+        ${escapeHtml(formatNoOrphans(acc.name, { mode: 'title' }))}
       </div>
       ${
         acc.dates
-          ? `<div style="font-size:0.6875rem; font-weight:600; color:${t.inkSoft}; margin-top:3px;">${escapeHtml(acc.dates)}${acc.nights ? ` · ${escapeHtml(acc.nights)}` : ''}</div>`
+          ? `<div style="font-size:0.6875rem; font-weight:600; color:${t.inkSoft}; margin-top:3px;">${escapeHtml(formatNoOrphans(acc.dates, { mode: 'body' }))}${acc.nights ? ` · ${escapeHtml(acc.nights)}` : ''}</div>`
           : ''
       }
       ${
         loc
-          ? `<div style="font-size:0.6875rem; color:${t.inkMuted}; margin-top:2px;">${escapeHtml(loc)}</div>`
+          ? `<div style="font-size:0.6875rem; color:${t.inkMuted}; margin-top:2px; text-wrap:pretty; hyphens:none;">${escapeHtml(formatNoOrphans(loc, { mode: 'body' }))}</div>`
           : ''
       }
       <div style="display:flex; align-items:center; justify-content:flex-end; border-top:1px solid ${t.border}; padding-top:8px; margin-top:8px;">

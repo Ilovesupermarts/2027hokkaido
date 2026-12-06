@@ -77,6 +77,17 @@
   h4 {
     font-family: var(--font-display);
     letter-spacing: -0.02em;
+    text-wrap: balance;
+    hyphens: none;
+    -webkit-hyphens: none;
+    line-break: strict;
+  }
+
+  p {
+    text-wrap: pretty;
+    hyphens: none;
+    -webkit-hyphens: none;
+    line-break: strict;
   }
 }
 
@@ -571,6 +582,10 @@ html[data-font-size] .leaflet-popup-content {
   line-height: 1.72;
   word-wrap: break-word;
   overflow-wrap: break-word;
+  text-wrap: pretty;
+  hyphens: none;
+  -webkit-hyphens: none;
+  line-break: strict;
 }
 
 .overview-richtext > *:first-child {
@@ -584,6 +599,7 @@ html[data-font-size] .leaflet-popup-content {
 .overview-richtext p,
 .overview-richtext div {
   margin: 0.55em 0;
+  text-wrap: pretty;
 }
 
 .overview-richtext h2 {
@@ -593,6 +609,7 @@ html[data-font-size] .leaflet-popup-content {
   line-height: 1.3;
   color: var(--wada-ink);
   margin: 1.15em 0 0.45em;
+  text-wrap: balance;
 }
 
 .overview-richtext h3 {
@@ -602,6 +619,7 @@ html[data-font-size] .leaflet-popup-content {
   line-height: 1.35;
   color: var(--wada-ink);
   margin: 1.05em 0 0.4em;
+  text-wrap: balance;
 }
 
 .overview-richtext h4 {
@@ -610,6 +628,7 @@ html[data-font-size] .leaflet-popup-content {
   font-weight: 700;
   color: var(--wada-ink);
   margin: 0.9em 0 0.35em;
+  text-wrap: balance;
 }
 
 .overview-richtext strong,
@@ -660,6 +679,7 @@ html[data-font-size] .leaflet-popup-content {
 .overview-richtext li {
   margin: 0.3em 0;
   padding-left: 0.15rem;
+  text-wrap: pretty;
 }
 
 .overview-richtext li::marker {
@@ -683,6 +703,7 @@ html[data-font-size] .leaflet-popup-content {
   border-radius: 0 0.75rem 0.75rem 0;
   color: var(--wada-ink);
   font-style: italic;
+  text-wrap: pretty;
 }
 
 .overview-richtext hr {
@@ -740,6 +761,11 @@ html[data-font-size] .leaflet-popup-content {
   color: #94a3b8;
   pointer-events: none;
   display: block;
+}
+
+.admin-richtext[contenteditable='true'],
+.admin-richtext[contenteditable='true'] * {
+  text-wrap: wrap;
 }
 
 /* Compact rich-text styling for stop descriptions on main timeline, map popups, and Admin stop cards */

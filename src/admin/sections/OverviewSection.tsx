@@ -2,11 +2,11 @@ import { BookOpen, Eye, PenLine, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { resolveActivePalette } from '../../theme/haishokuTheme'
 import type { ItineraryBundle } from '../../types/itinerary'
+import { countRichTextWords, isRichTextEmpty } from '../../utils/sanitizeHtml'
 import {
-  countRichTextWords,
-  isRichTextEmpty,
-  sanitizeRichTextHtml,
-} from '../../utils/sanitizeHtml'
+  formatNoOrphans,
+  formatRichTextForDisplay,
+} from '../../utils/typography'
 import { RichTextEditor } from '../components/RichTextEditor'
 import { CARD_CLS, INPUT_CLS, LABEL_CLS } from '../ui'
 
@@ -25,7 +25,7 @@ export function OverviewSection({ bundle, onChange }: OverviewSectionProps) {
   )
 
   const sanitizedPreview = useMemo(
-    () => sanitizeRichTextHtml(content),
+    () => formatRichTextForDisplay(content),
     [content],
   )
   const wordCount = useMemo(() => countRichTextWords(content), [content])
@@ -168,10 +168,10 @@ export function OverviewSection({ bundle, onChange }: OverviewSectionProps) {
                 <span>OVERVIEW</span>
               </div>
               <h3
-                className="font-editorial mt-2 text-lg font-bold sm:text-xl"
+                className="font-editorial mt-2 text-lg font-bold text-balance sm:text-xl"
                 style={{ color: activePalette.tokens.ink }}
               >
-                {previewHeading}
+                {formatNoOrphans(previewHeading, { mode: 'title' })}
               </h3>
               <div
                 className="my-3.5 border-t"

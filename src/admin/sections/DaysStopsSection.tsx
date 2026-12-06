@@ -50,6 +50,10 @@ import {
 } from '../../utils/routing'
 import { isRichTextEmpty, sanitizeRichTextHtml } from '../../utils/sanitizeHtml'
 import {
+  formatNoOrphans,
+  formatRichTextForDisplay,
+} from '../../utils/typography'
+import {
   fetchHistoricalWeatherHint,
   findCuratedCityByName,
   type CitySuggestion,
@@ -1027,8 +1031,10 @@ export function DaysStopsSection({
                   DAY {activeDay.dayNumber}
                 </span>
                 <div>
-                  <h3 className="text-sm font-bold text-[#111827]">
-                    {activeDay.title || 'Untitled Day'}
+                  <h3 className="text-sm font-bold text-balance text-[#111827]">
+                    {formatNoOrphans(activeDay.title || 'Untitled Day', {
+                      mode: 'title',
+                    })}
                   </h3>
                   <p className="text-[11px] text-[#64748B]">
                     {formatDayDisplayDate(activeDay)} · {activeDay.region}
@@ -1306,14 +1312,14 @@ export function DaysStopsSection({
                             <span>Hide</span>
                           </button>
                         </div>
-                        <div className="mt-1.5 text-sm font-bold text-[#111827]">
-                          {startAcc.name}
+                        <div className="mt-1.5 text-sm leading-snug font-bold text-balance text-[#111827]">
+                          {formatNoOrphans(startAcc.name, { mode: 'title' })}
                         </div>
                         {startLocLabel && (
                           <div className="mt-0.5 flex items-start gap-1 text-[11px] text-[#64748B]">
                             <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-[#1E7A6E]" />
-                            <span className="min-w-0 break-words">
-                              {startLocLabel}
+                            <span className="min-w-0 break-words text-pretty">
+                              {formatNoOrphans(startLocLabel, { mode: 'body' })}
                             </span>
                           </div>
                         )}
@@ -1461,16 +1467,18 @@ export function DaysStopsSection({
                           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1B365D] font-display text-xs font-bold text-white">
                             {idx + 1}
                           </span>
-                          <span className="min-w-0 flex-1 text-sm font-bold text-[#111827]">
-                            {stop.title || 'Untitled Stop'}
+                          <span className="min-w-0 flex-1 text-sm leading-snug font-bold text-balance text-[#111827]">
+                            {formatNoOrphans(stop.title || 'Untitled Stop', {
+                              mode: 'title',
+                            })}
                           </span>
                         </div>
 
                         {locLabel && (
                           <div className="mt-1.5 flex items-start gap-1.5 text-xs text-[#475569]">
                             <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-[#1E7A6E]" />
-                            <span className="min-w-0 break-words">
-                              {locLabel}
+                            <span className="min-w-0 break-words text-pretty">
+                              {formatNoOrphans(locLabel, { mode: 'body' })}
                             </span>
                           </div>
                         )}
@@ -1479,7 +1487,7 @@ export function DaysStopsSection({
                           <div
                             className="overview-richtext stop-richtext admin-richtext admin-stop-richtext mt-2"
                             dangerouslySetInnerHTML={{
-                              __html: sanitizeRichTextHtml(stop.summary),
+                              __html: formatRichTextForDisplay(stop.summary),
                             }}
                           />
                         )}
@@ -1606,8 +1614,11 @@ export function DaysStopsSection({
                                       !/^(Train|Car|Walk)\s*·/.test(
                                         transit.label,
                                       ) && (
-                                        <span className="text-[11px] font-medium text-[#334155]">
-                                          · {transit.label}
+                                        <span className="text-[11px] font-medium text-pretty text-[#334155]">
+                                          ·{' '}
+                                          {formatNoOrphans(transit.label, {
+                                            mode: 'body',
+                                          })}
                                         </span>
                                       )}
                                   </>
@@ -1845,14 +1856,14 @@ export function DaysStopsSection({
                             <span>Hide</span>
                           </button>
                         </div>
-                        <div className="mt-1.5 text-sm font-bold text-[#111827]">
-                          {endAcc.name}
+                        <div className="mt-1.5 text-sm leading-snug font-bold text-balance text-[#111827]">
+                          {formatNoOrphans(endAcc.name, { mode: 'title' })}
                         </div>
                         {endLocLabel && (
                           <div className="mt-0.5 flex items-start gap-1 text-[11px] text-[#64748B]">
                             <MapPin className="mt-0.5 h-3 w-3 shrink-0 text-[#1E7A6E]" />
-                            <span className="min-w-0 break-words">
-                              {endLocLabel}
+                            <span className="min-w-0 break-words text-pretty">
+                              {formatNoOrphans(endLocLabel, { mode: 'body' })}
                             </span>
                           </div>
                         )}

@@ -2,6 +2,7 @@ import { ArrowDown, ChevronDown } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { INTRO_PHOTOS, useIntroContent } from '../data/introContent'
 import type { InkScrollBridge } from '../theme/inkScrollBridge'
+import { formatNoOrphans } from '../utils/typography'
 
 interface IntroShowcaseProps {
   scrollBridge: InkScrollBridge
@@ -590,7 +591,7 @@ export function IntroShowcase({
         >
           <h1
             id="intro-main-title"
-            className="intro-title-shadow font-display max-w-5xl text-[clamp(24px,6.3vw,60px)] leading-[1.08] font-extrabold tracking-[0.06em] text-[#FFFDF9] uppercase sm:tracking-[0.1em]"
+            className="intro-title-shadow font-display max-w-5xl text-[clamp(24px,6.3vw,60px)] leading-[1.08] font-extrabold tracking-[0.06em] text-balance text-[#FFFDF9] uppercase sm:tracking-[0.1em]"
           >
             {titleLineEntries.map((line) => (
               <span key={line.key} className="block">
@@ -602,7 +603,7 @@ export function IntroShowcase({
                       animationDelay: `${wordIndex * 90}ms`,
                     }}
                   >
-                    {word}
+                    {formatNoOrphans(word, { mode: 'title' })}
                   </span>
                 ))}
               </span>
@@ -620,7 +621,7 @@ export function IntroShowcase({
           {/* Generous Sub-text fading in smoothly on scroll (read from public/intro-subtext.txt) */}
           <p
             id="intro-subtext"
-            className="intro-subtext-shadow font-editorial mt-4 max-w-4xl px-1 text-[clamp(22px,5.5vw,36px)] leading-[1.34] font-semibold text-[#FFFDF9] sm:mt-5 sm:leading-[1.36]"
+            className="intro-subtext-shadow font-editorial mt-4 max-w-4xl px-1 text-[clamp(22px,5.5vw,36px)] leading-[1.34] font-semibold text-balance text-[#FFFDF9] sm:mt-5 sm:leading-[1.36]"
           >
             {subtextSegments.map((segment, idx) => (
               <span
@@ -634,7 +635,7 @@ export function IntroShowcase({
                   transform: 'translate3d(0, 14px, 0)',
                 }}
               >
-                {segment}
+                {formatNoOrphans(segment, { mode: 'title' })}
               </span>
             ))}
           </p>
@@ -698,25 +699,58 @@ export function IntroShowcase({
               }}
             >
               <div className="space-y-2.5">
-                {descriptionWordEntries.structured.map((words, pIdx) => (
-                  <p
-                    key={pIdx}
-                    className="text-[0.78125rem] leading-[1.62] font-normal tracking-[0.005em] text-[#FFFDF9] sm:text-[0.90625rem] sm:leading-[1.72]"
-                  >
-                    {words.map(({ word, globalIndex }) => (
-                      <span
-                        key={globalIndex}
-                        ref={(el) => {
-                          descriptionWordRefs.current[globalIndex] = el
-                        }}
-                        className="mr-[0.3em] inline-block last:mr-0"
-                        style={{ opacity: 0.34 }}
-                      >
-                        {word}
-                      </span>
-                    ))}
-                  </p>
-                ))}
+                {descriptionWordEntries.structured.map((words, pIdx) => {
+                  const canGroupLastTwo =
+                    words.length >= 2 &&
+                    words[words.length - 2].word.length +
+                      words[words.length - 1].word.length +
+                      1 <=
+                      22
+                  const leadingWords = canGroupLastTwo
+                    ? words.slice(0, -2)
+                    : words
+                  const trailingPair = canGroupLastTwo ? words.slice(-2) : []
+
+                  return (
+                    <p
+                      key={pIdx}
+                      className="text-[0.78125rem] leading-[1.62] font-normal tracking-[0.005em] text-pretty text-[#FFFDF9] sm:text-[0.90625rem] sm:leading-[1.72]"
+                    >
+                      {leadingWords.map(({ word, globalIndex }) => (
+                        <span
+                          key={globalIndex}
+                          ref={(el) => {
+                            descriptionWordRefs.current[globalIndex] = el
+                          }}
+                          className="mr-[0.3em] inline-block last:mr-0"
+                          style={{ opacity: 0.34 }}
+                        >
+                          {formatNoOrphans(word, { mode: 'body' })}
+                        </span>
+                      ))}
+                      {trailingPair.length === 2 && (
+                        <span className="inline-block whitespace-nowrap">
+                          {trailingPair.map(({ word, globalIndex }, tIdx) => (
+                            <span
+                              key={globalIndex}
+                              ref={(el) => {
+                                descriptionWordRefs.current[globalIndex] = el
+                              }}
+                              className={
+                                tIdx === 0
+                                  ? 'mr-[0.3em] inline-block'
+                                  : 'inline-block'
+                              }
+                              style={{ opacity: 0.34 }}
+                            >
+                              {formatNoOrphans(word, { mode: 'body' })}
+                            </span>
+                          ))}
+                        </span>
+                      )}
+                    </p>
+                  )
+                })}
               </div>
             </div>
 
