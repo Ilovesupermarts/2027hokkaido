@@ -1030,19 +1030,25 @@ export function ItineraryMap({
           id="map-fit-route-btn"
           type="button"
           onClick={() => fitToVisibleStops(true)}
-          className="washi-bar inline-flex items-center gap-1.5 rounded-xl border p-2 text-xs font-semibold text-[var(--wada-ink)] shadow-sm transition-all hover:bg-white sm:px-3 sm:py-2"
+          className={`washi-bar inline-flex items-center gap-1.5 rounded-xl border p-2 text-xs font-semibold text-[var(--wada-ink)] shadow-sm transition-all hover:bg-white ${
+            compactMobile ? '' : 'sm:px-3 sm:py-2'
+          }`}
           title="Fit map to visible pins"
           aria-label="Fit map to route"
         >
           <Maximize2 className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Fit Route</span>
+          <span className={compactMobile ? 'hidden' : 'hidden sm:inline'}>
+            Fit Route
+          </span>
         </button>
 
         <button
           id="map-toggle-routes-btn"
           type="button"
           onClick={() => setShowRoutes((v) => !v)}
-          className={`inline-flex items-center gap-1.5 rounded-xl border p-2 text-xs font-semibold shadow-sm backdrop-blur-md transition-all sm:px-3 sm:py-2 ${
+          className={`inline-flex items-center gap-1.5 rounded-xl border p-2 text-xs font-semibold shadow-sm backdrop-blur-md transition-all ${
+            compactMobile ? '' : 'sm:px-3 sm:py-2'
+          } ${
             showRoutes
               ? 'border-transparent text-white'
               : 'washi-bar text-[var(--wada-ink-soft)] hover:bg-white'
@@ -1052,19 +1058,23 @@ export function ItineraryMap({
           aria-label="Toggle route lines"
         >
           <Route className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">Routes</span>
+          <span className={compactMobile ? 'hidden' : 'hidden sm:inline'}>
+            Routes
+          </span>
         </button>
 
         <button
           id="map-tile-style-btn"
           type="button"
           onClick={cycleTileStyle}
-          className="washi-bar inline-flex items-center gap-1.5 rounded-xl border p-2 text-xs font-semibold text-[var(--wada-ink)] shadow-sm transition-all hover:bg-white sm:px-3 sm:py-2"
+          className={`washi-bar inline-flex items-center gap-1.5 rounded-xl border p-2 text-xs font-semibold text-[var(--wada-ink)] shadow-sm transition-all hover:bg-white ${
+            compactMobile ? '' : 'sm:px-3 sm:py-2'
+          }`}
           title="Switch map tile theme"
           aria-label="Switch map style"
         >
           <Layers className="h-3.5 w-3.5" />
-          <span className="hidden sm:inline">
+          <span className={compactMobile ? 'hidden' : 'hidden sm:inline'}>
             {TILE_STYLES[tileStyle].label}
           </span>
         </button>

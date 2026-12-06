@@ -30,6 +30,35 @@ import {
 import { createInkScrollBridge } from './theme/inkScrollBridge'
 import type { ItineraryStop } from './types/itinerary'
 
+type ViewportOrientation = 'portrait' | 'landscape'
+
+const DESKTOP_MEDIA_QUERY = '(min-width: 1024px)'
+const LANDSCAPE_MEDIA_QUERY = '(orientation: landscape)'
+
+function getViewportOrientation(): ViewportOrientation {
+  if (typeof window === 'undefined') return 'portrait'
+  if (typeof window.matchMedia === 'function') {
+    return window.matchMedia(LANDSCAPE_MEDIA_QUERY).matches
+      ? 'landscape'
+      : 'portrait'
+  }
+  return window.innerWidth > window.innerHeight ? 'landscape' : 'portrait'
+}
+
+function getIsDesktopLayout(): boolean {
+  if (typeof window === 'undefined') return false
+  if (typeof window.matchMedia === 'function') {
+    return window.matchMedia(DESKTOP_MEDIA_QUERY).matches
+  }
+  return window.innerWidth >= 1024
+}
+
+function getDefaultMobileView(
+  orientation: ViewportOrientation,
+): MobileViewMode {
+  return orientation === 'landscape' ? 'split' : 'timeline'
+}
+
 export function App() {
   const { bundle } = useItineraryBundle()
   const itineraryDays = bundle.days
@@ -69,7 +98,13 @@ export function App() {
   const [selectionSource, setSelectionSource] = useState<'timeline' | 'map'>(
     'timeline',
   )
-  const [mobileView, setMobileView] = useState<MobileViewMode>('timeline')
+  const [isDesktopLayout, setIsDesktopLayout] = useState<boolean>(() =>
+    getIsDesktopLayout(),
+  )
+  const orientationRef = useRef<ViewportOrientation>(getViewportOrientation())
+  const [mobileView, setMobileView] = useState<MobileViewMode>(() =>
+    getDefaultMobileView(getViewportOrientation()),
+  )
   const [fitTrigger, setFitTrigger] = useState(0)
   const [locateTrigger, setLocateTrigger] = useState(0)
   const [isIntroCovering, setIsIntroCovering] = useState(hasIntroPhotos)
@@ -78,6 +113,47 @@ export function App() {
   const itineraryTouchStartYRef = useRef<number | null>(null)
   const itineraryTouchWasPartialRef = useRef(false)
   const hasFittedOnEnterRef = useRef(false)
+
+  // Keep mobile default view synced with device orientation (portrait -> timeline, landscape -> split)
+  // and track desktop breakpoint so Leaflet visibility stays accurate across resizes.
+  useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      typeof window.matchMedia !== 'function'
+    ) {
+      return
+    }
+
+    const landscapeQuery = window.matchMedia(LANDSCAPE_MEDIA_QUERY)
+    const desktopQuery = window.matchMedia(DESKTOP_MEDIA_QUERY)
+
+    const syncOrientation = () => {
+      const nextOrientation: ViewportOrientation = landscapeQuery.matches
+        ? 'landscape'
+        : 'portrait'
+      if (nextOrientation !== orientationRef.current) {
+        orientationRef.current = nextOrientation
+        setMobileView(getDefaultMobileView(nextOrientation))
+      }
+    }
+
+    const syncDesktop = () => {
+      setIsDesktopLayout(desktopQuery.matches)
+    }
+
+    syncOrientation()
+    syncDesktop()
+
+    landscapeQuery.addEventListener('change', syncOrientation)
+    desktopQuery.addEventListener('change', syncDesktop)
+    window.addEventListener('orientationchange', syncOrientation)
+
+    return () => {
+      landscapeQuery.removeEventListener('change', syncOrientation)
+      desktopQuery.removeEventListener('change', syncDesktop)
+      window.removeEventListener('orientationchange', syncOrientation)
+    }
+  }, [])
 
   useEffect(() => {
     document.title = `${bundle.tripMetadata.title} — Travel Itinerary & Map`
@@ -261,7 +337,9 @@ export function App() {
       setSelectedDayId(dayId)
       setSelectedStopId(null)
       if (dayId === 'overview') {
-        setMobileView((prev) => (prev === 'map' ? 'timeline' : prev))
+        setMobileView((prev) =>
+          prev === 'map' ? getDefaultMobileView(orientationRef.current) : prev,
+        )
       }
       setFitTrigger((n) => n + 1)
       scrollBridge.nudgeSwirl(0.75)
@@ -335,11 +413,11 @@ export function App() {
           dayColorMap={dayColorMap}
         />
 
-        <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden max-lg:landscape:flex-row lg:flex-row">
           <section
-            className={`order-1 lg:order-2 lg:block lg:h-auto lg:min-h-0 lg:flex-1 lg:border-b-0 ${
+            className={`order-1 max-lg:landscape:order-2 lg:order-2 lg:block lg:h-auto lg:min-h-0 lg:flex-1 lg:shrink lg:border-b-0 ${
               mobileView === 'split'
-                ? 'block h-[37%] min-h-[200px] shrink-0 border-b border-[var(--wada-border-strong)]'
+                ? 'block h-[37%] min-h-[200px] shrink-0 border-b border-[var(--wada-border-strong)] max-lg:landscape:h-auto max-lg:landscape:min-h-0 max-lg:landscape:flex-1 max-lg:landscape:shrink max-lg:landscape:border-b-0'
                 : mobileView === 'map'
                   ? 'block min-h-0 flex-1'
                   : 'hidden'
@@ -360,14 +438,18 @@ export function App() {
               locateTrigger={locateTrigger}
               onSelectStopFromMap={handleSelectStopFromMap}
               onHoverStop={setHoveredStopId}
-              isVisible={showMobileMap}
-              compactMobile={mobileView === 'split'}
+              isVisible={isDesktopLayout || showMobileMap}
+              compactMobile={!isDesktopLayout && mobileView === 'split'}
             />
           </section>
 
           <aside
-            className={`order-2 flex min-h-0 flex-col bg-transparent lg:order-1 lg:flex lg:w-[48%] lg:flex-none lg:border-r lg:border-[var(--wada-border-strong)] xl:w-[45%] ${
-              showMobileTimeline ? 'flex flex-1' : 'hidden'
+            className={`order-2 flex min-h-0 flex-col bg-transparent max-lg:landscape:order-1 lg:order-1 lg:flex lg:w-[48%] lg:flex-none lg:border-r lg:border-[var(--wada-border-strong)] xl:w-[45%] ${
+              mobileView === 'split'
+                ? 'flex flex-1 max-lg:landscape:w-[48%] max-lg:landscape:flex-none max-lg:landscape:border-r max-lg:landscape:border-[var(--wada-border-strong)]'
+                : showMobileTimeline
+                  ? 'flex flex-1'
+                  : 'hidden'
             }`}
           >
             {effectiveSelectedDayId === 'overview' ? (
