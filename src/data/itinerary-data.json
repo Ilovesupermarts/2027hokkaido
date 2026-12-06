@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T07:12:36.782Z",
+  "updatedAt": "2026-12-06T07:27:28.443Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -161,6 +161,16 @@
               "url": "stop-photos/d2-s1-tokyo-station.jpg",
               "alt": "Tokyo Station",
               "attribution": "Photo · wdung wai wong (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d2-s1-tokyo-station-2.jpg",
+              "alt": "Tokyo Station",
+              "attribution": "Photo · ルパン三食 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d2-s1-tokyo-station-3.jpg",
+              "alt": "Tokyo Station",
+              "attribution": "Photo · Hiroshi Koizümi (Google Maps)"
             }
           ],
           "headerImage": "stop-photos/d2-s1-tokyo-station.jpg",
@@ -198,6 +208,16 @@
               "url": "stop-photos/d2-s2-shin-hakodate-hokuto-station.jpg",
               "alt": "Shin-Hakodate-Hokuto Station",
               "attribution": "Photo · Masaaki Okuyama (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d2-s2-shin-hakodate-hokuto-station-2.jpg",
+              "alt": "Shin-Hakodate-Hokuto Station",
+              "attribution": "Photo · 吉田拓哉 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d2-s2-shin-hakodate-hokuto-station-3.jpg",
+              "alt": "Shin-Hakodate-Hokuto Station",
+              "attribution": "Photo · ock88 (Google Maps)"
             }
           ],
           "headerImage": "stop-photos/d2-s2-shin-hakodate-hokuto-station.jpg",
@@ -227,7 +247,8 @@
           "transitToNext": {
             "mode": "drive",
             "duration": "2 min",
-            "label": "Car · 2 min"
+            "distanceKm": 0.78,
+            "label": "Car · 780 m"
           },
           "googlePlaceId": "ChIJx5P2nqH4nl8RKdF3Fq29_J4",
           "headerPhotos": [
@@ -266,10 +287,10 @@
           "japaneseName": "ラッキーピエロ 峠下総本店",
           "purpose": "lunch",
           "category": "food",
-          "neighborhood": "Tōgeshita, Nanae",
-          "address": "Tōgeshita, Nanae, Hokkaido",
-          "lat": 41.9244,
-          "lng": 140.6621,
+          "neighborhood": "337-11 Tōgeshita, Nanae, Kameda District, Hokkaido 041-1102",
+          "address": "Lucky Pierrot Nanae Tōgeshita General Head Shop, 337-11 Tōgeshita, Nanae, Kameda District, Hokkaido 041-1102",
+          "lat": 41.9246,
+          "lng": 140.66202,
           "summary": "Welcome to a true Hakodate icon found nowhere else outside southern Hokkaido! Open daily from 10:00 AM, this grand flagship estate is a joyful countryside wonderland themed like a forest \"Birdwatching Museum,\" complete with gardens, a merry-go-round, a massive dining hall, and flat barrier-free access. Snap a cheerful family photo in the famous \"Big Red Chair\" (said to bring good fortune!) and ring the Lucky Bell before feasting on Hakodate’s beloved Chinese Chicken Burger alongside comforting family favourites like steaming curry rice, fluffy omurice, crispy tonkatsu, and yakisoba.",
           "familyTip": "",
           "bookingStatus": "walk-in",
@@ -278,8 +299,9 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "35 min",
-            "label": "Car · 35 min"
+            "duration": "28 min",
+            "distanceKm": 21.2,
+            "label": "Car · 21 km"
           },
           "googlePlaceId": "ChIJixYA56P4nl8RK-HZmlE4KHw",
           "headerPhotos": [
@@ -311,7 +333,8 @@
           ],
           "headerImage": "stop-photos/d2-s4-lucky-pierrot-nanae-t-geshita-ge.jpg",
           "headerImageAlt": "Lucky Pierrot Nanae Tōgeshita General Head Shop (ラッキーピエロ 峠下総本店)",
-          "headerImageAttribution": "Photo · ふくちゃん (Google Maps)"
+          "headerImageAttribution": "Photo · ふくちゃん (Google Maps)",
+          "location": "Lucky Pierrot Nanae Tōgeshita General Head Shop, 337-11 Tōgeshita, Nanae, Kameda District, Hokkaido 041-1102"
         },
         {
           "id": "d2-s5",
@@ -323,10 +346,10 @@
           "japaneseName": "金森赤レンガ倉庫",
           "purpose": "shopping",
           "category": "sightseeing",
-          "neighborhood": "Suehirocho, Hakodate",
-          "address": "Suehirocho, Hakodate, Hokkaido",
-          "lat": 41.7666,
-          "lng": 140.7166,
+          "neighborhood": "14-12 Suehirochō, Hakodate, Hokkaido 040-0053",
+          "address": "Kanemori Red Brick Warehouse, 14-12 Suehirochō, Hakodate, Hokkaido 040-0053",
+          "lat": 41.76649,
+          "lng": 140.71638,
           "summary": "After checking into our bayfront hotel for a refreshing afternoon rest, step back in time along Hakodate’s picturesque harbour. These lovingly preserved Meiji-era brick warehouses—including Bay Hakodate and Youbutsukan—house flat, air-conditioned indoor shopping galleries linked by level waterfront boardwalks. Browse delicate glassware, whimsical music boxes, and regional souvenirs completely sheltered from the sea breeze, and don’t miss bite-sized Petite Merveille cheese soufflés paired with chilled Hokkaido milk before an early harbour-side dinner (shops close at 7:00 PM)!",
           "familyTip": "",
           "bookingStatus": "walk-in",
@@ -335,9 +358,52 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "5 min",
-            "label": "Car · 5 min"
-          }
+            "duration": "13 min",
+            "distanceKm": 5.4,
+            "label": "Car · 5.4 km"
+          },
+          "location": "Kanemori Red Brick Warehouse, 14-12 Suehirochō, Hakodate, Hokkaido 040-0053",
+          "googlePlaceId": "ChIJo1BfeKjznl8R-KEsd6JreQ4",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d2-s5-kanemori-red-brick-warehouse.jpg",
+              "alt": "Kanemori Red Brick Warehouse",
+              "attribution": "Photo · ちよこみんと (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d2-s5-kanemori-red-brick-warehouse-2.jpg",
+              "alt": "Kanemori Red Brick Warehouse",
+              "attribution": "Photo · hrm nrt (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d2-s5-kanemori-red-brick-warehouse-3.jpg",
+              "alt": "Kanemori Red Brick Warehouse",
+              "attribution": "Photo · 東北グルメ (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d2-s5-kanemori-red-brick-warehouse-4.jpg",
+              "alt": "Kanemori Red Brick Warehouse",
+              "attribution": "Photo · 文勝江 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d2-s5-kanemori-red-brick-warehouse-5.jpg",
+              "alt": "Kanemori Red Brick Warehouse",
+              "attribution": "Photo · Freddy Lee (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d2-s5-kanemori-red-brick-warehouse-6.jpg",
+              "alt": "Kanemori Red Brick Warehouse",
+              "attribution": "Photo · Z Y (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d2-s5-kanemori-red-brick-warehouse-7.jpg",
+              "alt": "Kanemori Red Brick Warehouse",
+              "attribution": "Photo · 郭品汝 (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d2-s5-kanemori-red-brick-warehouse.jpg",
+          "headerImageAlt": "Kanemori Red Brick Warehouse",
+          "headerImageAttribution": "Photo · ちよこみんと (Google Maps)"
         },
         {
           "id": "d2-s6",
