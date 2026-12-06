@@ -44,6 +44,7 @@ import {
 import { isRichTextEmpty } from '../utils/sanitizeHtml'
 import { getStopPhotos, resolveStopImageUrl } from '../utils/stopImages'
 import { formatNoOrphans, formatRichTextForDisplay } from '../utils/typography'
+import { StopPhotoImg } from './StopPhotoImg'
 
 function StopHeaderPhoto({
   stop,
@@ -60,15 +61,15 @@ function StopHeaderPhoto({
   const resolvedPhotos = getStopPhotos(stop)
     .map((photo) => {
       const resolvedSrc = resolveStopImageUrl(photo.url)
-      if (!resolvedSrc || failedUrls.includes(resolvedSrc)) return null
+      if (!resolvedSrc || failedUrls.includes(photo.url)) return null
       return {
-        src: resolvedSrc,
+        rawUrl: photo.url,
         alt: photo.alt?.trim() || stop.title,
         attribution: photo.attribution?.trim() || '',
       }
     })
     .filter(
-      (item): item is { src: string; alt: string; attribution: string } =>
+      (item): item is { rawUrl: string; alt: string; attribution: string } =>
         item !== null,
     )
 
@@ -85,8 +86,8 @@ function StopHeaderPhoto({
   const clampedIndex = Math.min(activeIndex, resolvedPhotos.length - 1)
   const isMulti = resolvedPhotos.length > 1
 
-  const markFailed = (src: string) => {
-    setFailedUrls((prev) => (prev.includes(src) ? prev : [...prev, src]))
+  const markFailed = (rawUrl: string) => {
+    setFailedUrls((prev) => (prev.includes(rawUrl) ? prev : [...prev, rawUrl]))
   }
 
   const scrollToPhoto = (nextIndex: number) => {
@@ -116,12 +117,12 @@ function StopHeaderPhoto({
     const only = resolvedPhotos[0]
     return (
       <figure className="relative mt-2.5 overflow-hidden rounded-xl border border-[var(--wada-border)] bg-black/[0.04]">
-        <img
-          src={only.src}
+        <StopPhotoImg
+          rawUrl={only.rawUrl}
           alt={only.alt}
           loading="lazy"
           decoding="async"
-          onError={() => markFailed(only.src)}
+          onFinalError={() => markFailed(only.rawUrl)}
           className="aspect-[16/9] max-h-56 w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.025]"
         />
         {only.attribution && (
@@ -151,16 +152,16 @@ function StopHeaderPhoto({
         >
           {resolvedPhotos.map((photo, idx) => (
             <figure
-              key={`${photo.src}-${idx}`}
+              key={`${photo.rawUrl}-${idx}`}
               className="relative w-full shrink-0 snap-center snap-always"
             >
-              <img
-                src={photo.src}
+              <StopPhotoImg
+                rawUrl={photo.rawUrl}
                 alt={`${photo.alt} (${idx + 1} of ${resolvedPhotos.length})`}
-                loading={idx === 0 ? 'lazy' : 'lazy'}
+                loading="lazy"
                 decoding="async"
                 draggable={false}
-                onError={() => markFailed(photo.src)}
+                onFinalError={() => markFailed(photo.rawUrl)}
                 className="aspect-[16/9] max-h-56 w-full select-none object-cover"
               />
               {photo.attribution && (
@@ -213,7 +214,7 @@ function StopHeaderPhoto({
           const isCurrent = idx === clampedIndex
           return (
             <button
-              key={`dot-${photo.src}-${idx}`}
+              key={`dot-${photo.rawUrl}-${idx}`}
               type="button"
               role="tab"
               aria-selected={isCurrent}

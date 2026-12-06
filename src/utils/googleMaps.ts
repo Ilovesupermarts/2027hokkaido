@@ -1162,6 +1162,7 @@ export interface GooglePlacePhoto {
   photoUri: string
   authorName?: string
   authorUri?: string
+  sourcePlaceName?: string
   isLandscape: boolean
 }
 
@@ -1169,6 +1170,7 @@ export interface GooglePlacePhotosResult {
   placeId: string
   placeName?: string
   photos: GooglePlacePhoto[]
+  hasMore?: boolean
   error?: string
 }
 
@@ -1412,6 +1414,305 @@ export async function googleFetchPlacePhotos(
         err instanceof Error
           ? err.message
           : 'Failed to load photos from Google Maps.',
+    }
+  }
+}
+
+interface RawPlacePhotoCandidate {
+  name: string
+  widthPx: number
+  heightPx: number
+  authorName?: string
+  authorUri?: string
+  sourcePlaceName?: string
+}
+
+interface ExtraPhotoPoolState {
+  candidates: RawPlacePhotoCandidate[]
+  fetchedTextSearch: boolean
+  fetchedNearby: boolean
+}
+
+const extraPhotoPoolCache = new Map<string, ExtraPhotoPoolState>()
+
+interface PlacesSearchWithPhotosResponse {
+  places?: {
+    id?: string
+    displayName?: { text?: string }
+    photos?: {
+      name?: string
+      widthPx?: number
+      heightPx?: number
+      authorAttributions?: {
+        displayName?: string
+        uri?: string
+      }[]
+    }[]
+  }[]
+}
+
+function appendCandidatesFromPlaces(
+  pool: ExtraPhotoPoolState,
+  places: PlacesSearchWithPhotosResponse['places'],
+): void {
+  const existingNames = new Set(pool.candidates.map((c) => c.name))
+  // Interleave photos round-robin across sub-places so each batch shows variety
+  const perPlaceQueues: RawPlacePhotoCandidate[][] = []
+
+  for (const place of places ?? []) {
+    const placeName = place.displayName?.text?.trim() || undefined
+    const sorted = [...(place.photos ?? [])]
+      .filter(
+        (p): p is NonNullable<typeof p> & { name: string } =>
+          Boolean(p?.name && p.name.trim() && !existingNames.has(p.name)),
+      )
+      .sort(
+        (a, b) =>
+          scorePlacePhotoForBanner(b.widthPx ?? 0, b.heightPx ?? 0) -
+          scorePlacePhotoForBanner(a.widthPx ?? 0, a.heightPx ?? 0),
+      )
+
+    if (sorted.length > 0) {
+      perPlaceQueues.push(
+        sorted.map((p) => {
+          const attr = p.authorAttributions?.[0]
+          return {
+            name: p.name,
+            widthPx: p.widthPx ?? 0,
+            heightPx: p.heightPx ?? 0,
+            authorName: attr?.displayName?.trim() || undefined,
+            authorUri: attr?.uri?.trim() || undefined,
+            sourcePlaceName: placeName,
+          }
+        }),
+      )
+    }
+  }
+
+  let addedAny = true
+  let round = 0
+  while (addedAny) {
+    addedAny = false
+    for (const q of perPlaceQueues) {
+      const item = q[round]
+      if (item && !existingNames.has(item.name)) {
+        existingNames.add(item.name)
+        pool.candidates.push(item)
+        addedAny = true
+      }
+    }
+    round += 1
+  }
+}
+
+/**
+ * Loads a brand-new set of unseen Google Maps photos for a stop by expanding to
+ * related Google Maps places (Text Search) and immediate nearby POIs (Nearby Search),
+ * excluding every photo name already shown so each tap yields fresh choices.
+ */
+export async function googleFetchMorePlacePhotos(
+  target: {
+    placeId?: string
+    title: string
+    japaneseName?: string
+    location?: string
+    lat?: number
+    lng?: number
+  },
+  options: {
+    apiKey?: string
+    excludePhotoNames?: string[]
+    maxPhotos?: number
+    maxWidthPx?: number
+    signal?: AbortSignal
+  } = {},
+): Promise<GooglePlacePhotosResult> {
+  const apiKey = (options.apiKey ?? loadGoogleMapsApiKey()).trim()
+  if (!apiKey) {
+    return {
+      placeId: target.placeId ?? '',
+      photos: [],
+      hasMore: false,
+      error:
+        'Add your Google Maps API key in Publish & Sync first to crawl Google Maps photos.',
+    }
+  }
+
+  const maxPhotos = options.maxPhotos ?? 10
+  const maxWidthPx = options.maxWidthPx ?? 1200
+  const excluded = new Set(options.excludePhotoNames ?? [])
+  const poolKey = (
+    target.placeId?.trim() ||
+    target.japaneseName?.trim() ||
+    target.title.trim() ||
+    target.location?.trim() ||
+    'unknown'
+  ).toLowerCase()
+
+  let pool = extraPhotoPoolCache.get(poolKey)
+  if (!pool) {
+    pool = {
+      candidates: [],
+      fetchedTextSearch: false,
+      fetchedNearby: false,
+    }
+    extraPhotoPoolCache.set(poolKey, pool)
+  }
+
+  const countUnseen = () =>
+    pool.candidates.filter((c) => !excluded.has(c.name)).length
+
+  const hasCoords =
+    typeof target.lat === 'number' &&
+    typeof target.lng === 'number' &&
+    Number.isFinite(target.lat) &&
+    Number.isFinite(target.lng) &&
+    (target.lat !== 0 || target.lng !== 0)
+
+  try {
+    // Stage 1: Expand via Text Search (related shops, sub-venues, viewpoints for this location)
+    if (countUnseen() < maxPhotos && !pool.fetchedTextSearch) {
+      pool.fetchedTextSearch = true
+      const query =
+        target.japaneseName?.trim() ||
+        target.title.replace(/\([^)]*\)/g, '').trim() ||
+        target.location?.trim() ||
+        ''
+
+      if (query.length >= 2) {
+        const body: Record<string, unknown> = {
+          textQuery: query,
+          pageSize: 10,
+          regionCode: 'jp',
+        }
+        const locationBias = buildGoogleLocationBias(
+          hasCoords ? { lat: target.lat!, lng: target.lng! } : null,
+          'jp',
+        )
+        if (locationBias) {
+          body.locationBias = locationBias
+        }
+
+        const res = await fetch(
+          'https://places.googleapis.com/v1/places:searchText',
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Goog-Api-Key': apiKey,
+              'X-Goog-FieldMask': 'places.id,places.displayName,places.photos',
+            },
+            body: JSON.stringify(body),
+            signal: options.signal,
+          },
+        )
+        if (res.ok) {
+          const data = (await res.json()) as PlacesSearchWithPhotosResponse
+          appendCandidatesFromPlaces(pool, data.places)
+        }
+      }
+    }
+
+    // Stage 2: Expand via Nearby Search around the stop coordinates if we still need fresh photos
+    if (countUnseen() < maxPhotos && !pool.fetchedNearby && hasCoords) {
+      pool.fetchedNearby = true
+      const res = await fetch(
+        'https://places.googleapis.com/v1/places:searchNearby',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Goog-Api-Key': apiKey,
+            'X-Goog-FieldMask': 'places.id,places.displayName,places.photos',
+          },
+          body: JSON.stringify({
+            maxResultCount: 12,
+            locationRestriction: {
+              circle: {
+                center: {
+                  latitude: target.lat!,
+                  longitude: target.lng!,
+                },
+                radius: 450,
+              },
+            },
+          }),
+          signal: options.signal,
+        },
+      )
+      if (res.ok) {
+        const data = (await res.json()) as PlacesSearchWithPhotosResponse
+        appendCandidatesFromPlaces(pool, data.places)
+      }
+    }
+
+    const unseen = pool.candidates.filter((c) => !excluded.has(c.name))
+    if (unseen.length === 0) {
+      return {
+        placeId: target.placeId ?? '',
+        placeName: target.title.trim(),
+        photos: [],
+        hasMore: false,
+        error: 'No more unseen Google Maps photos are available for this location.',
+      }
+    }
+
+    const batch = unseen.slice(0, maxPhotos)
+    const resolvedUris = await Promise.all(
+      batch.map((p) =>
+        resolveGooglePhotoMediaUri(p.name, apiKey, maxWidthPx, options.signal),
+      ),
+    )
+
+    const photos: GooglePlacePhoto[] = []
+    batch.forEach((p, idx) => {
+      const photoUri = resolvedUris[idx]
+      if (!photoUri) return
+      photos.push({
+        name: p.name,
+        widthPx: p.widthPx,
+        heightPx: p.heightPx,
+        photoUri,
+        authorName: p.authorName,
+        authorUri: p.authorUri,
+        sourcePlaceName: p.sourcePlaceName,
+        isLandscape: p.widthPx >= p.heightPx,
+      })
+    })
+
+    const remainingAfterBatch = unseen.length - batch.length
+    const hasMore =
+      remainingAfterBatch > 0 ||
+      !pool.fetchedTextSearch ||
+      (!pool.fetchedNearby && hasCoords)
+
+    return {
+      placeId: target.placeId ?? '',
+      placeName: target.title.trim(),
+      photos,
+      hasMore,
+      ...(photos.length === 0
+        ? { error: 'Could not load additional photo URLs from Google Places.' }
+        : {}),
+    }
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      return {
+        placeId: target.placeId ?? '',
+        placeName: target.title.trim(),
+        photos: [],
+        hasMore: true,
+      }
+    }
+    return {
+      placeId: target.placeId ?? '',
+      placeName: target.title.trim(),
+      photos: [],
+      hasMore: true,
+      error:
+        err instanceof Error
+          ? err.message
+          : 'Failed to load more photos from Google Maps.',
     }
   }
 }

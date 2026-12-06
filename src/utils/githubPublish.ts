@@ -9,6 +9,7 @@ import {
   extractDataUrlBase64,
   getStopPhotos,
   isDataImageUri,
+  registerStopPhotoPreview,
 } from './stopImages'
 
 export const GITHUB_CONFIG_KEY = 'hokkaido2027_github_publish_cfg_v1'
@@ -418,6 +419,7 @@ export async function publishItineraryToGithub(
                   parsedData.base64,
                   `Add stop header photo ${idx + 1} for ${stop.title}`,
                 )
+                registerStopPhotoPreview(relPath, photo.url)
                 uploadedByDataUrl.set(photo.url, relPath)
                 uploadedPhotosCount += 1
                 nextPhotos.push({ ...photo, url: relPath })
