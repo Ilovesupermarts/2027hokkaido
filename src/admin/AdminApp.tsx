@@ -30,7 +30,6 @@ import {
   loadLocalBackupBundle,
   saveBaseRemoteUpdatedAt,
   saveLocalBackupBundle,
-  saveLocalItineraryBundle,
   trySaveLocalItineraryBundle,
 } from '../data/store'
 import { resolveActivePalette } from '../theme/haishokuTheme'
@@ -44,6 +43,7 @@ import {
   type GithubPublishResult,
 } from '../utils/githubPublish'
 import { countRichTextWords } from '../utils/sanitizeHtml'
+import { getStopPhotos } from '../utils/stopImages'
 import { AccommodationsSection } from './sections/AccommodationsSection'
 import { DaysStopsSection } from './sections/DaysStopsSection'
 import { OverviewSection } from './sections/OverviewSection'
@@ -74,7 +74,25 @@ function downloadBundleJson(bundle: ItineraryBundle, prefix: string): void {
 
 function summarizeBundleStats(bundle: ItineraryBundle): string {
   const stops = bundle.days.reduce((sum, d) => sum + d.stops.length, 0)
-  return `${bundle.days.length}d · ${stops} stops`
+  const photos = bundle.days.reduce(
+    (sum, d) =>
+      sum + d.stops.reduce((s, stop) => s + getStopPhotos(stop).length, 0),
+    0,
+  )
+  return `${bundle.days.length}d · ${stops} stops · ${photos} photo${photos === 1 ? '' : 's'}`
+}
+
+function formatBundleTimestamp(iso: string | undefined): string {
+  if (!iso) return 'unknown date'
+  const ms = Date.parse(iso)
+  if (Number.isNaN(ms)) return 'unknown date'
+  return new Date(ms).toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 }
 
 export function AdminApp() {
@@ -291,18 +309,21 @@ export function AdminApp() {
     options?: { isRemotePull?: boolean },
   ) => {
     // Preserve current unpublished draft in backup before replacing editor state
-    if (!bundlesHaveSameContent(draft, next)) {
-      saveLocalBackupBundle(draft)
-    }
+    const previousDraft = cloneBundle(draft)
+    const contentChanged = !bundlesHaveSameContent(previousDraft, next)
     const cloned = cloneBundle(next)
     setDraft(cloned)
     setPublishConflict(null)
     if (options?.isRemotePull) {
-      const saved = saveLocalItineraryBundle(cloned, cloned.updatedAt)
-      setSavedSnapshot(JSON.stringify(saved))
+      const saved = trySaveLocalItineraryBundle(cloned, cloned.updatedAt)
+      setSavedSnapshot(JSON.stringify(saved.bundle))
       saveBaseRemoteUpdatedAt(cloned.updatedAt)
       setBaseRemoteUpdatedAt(cloned.updatedAt)
       setRemoteUpdateAvailable(null)
+    }
+    if (contentChanged) {
+      saveLocalBackupBundle(previousDraft)
+      setRecoveredBackup(previousDraft)
     }
     setBanner({
       tone: 'info',
@@ -313,16 +334,32 @@ export function AdminApp() {
 
   const handleRestoreRecoveredBackup = () => {
     if (!recoveredBackup) return
-    const restored = saveLocalItineraryBundle(recoveredBackup)
-    setDraft(restored)
-    setSavedSnapshot(JSON.stringify(restored))
-    clearLocalBackupBundle()
-    setRecoveredBackup(null)
+    const backupSummary = `${summarizeBundleStats(recoveredBackup)} (saved ${formatBundleTimestamp(recoveredBackup.updatedAt)})`
+    const currentSummary = `${summarizeBundleStats(draft)} (saved ${formatBundleTimestamp(draft.updatedAt)})`
+    const confirmed = window.confirm(
+      `Replace the current editor itinerary with this saved local draft?\n\n` +
+        `• Restore draft: ${backupSummary}\n` +
+        `• Current editor: ${currentSummary}\n\n` +
+        `Your current editor itinerary will be saved as the new backup so you can switch back if needed.`,
+    )
+    if (!confirmed) return
+
+    const previousDraft = cloneBundle(draft)
+    const restoredResult = trySaveLocalItineraryBundle(recoveredBackup)
+    setDraft(restoredResult.bundle)
+    setSavedSnapshot(JSON.stringify(restoredResult.bundle))
+    if (!bundlesHaveSameContent(previousDraft, restoredResult.bundle)) {
+      saveLocalBackupBundle(previousDraft)
+      setRecoveredBackup(previousDraft)
+    } else {
+      clearLocalBackupBundle()
+      setRecoveredBackup(null)
+    }
     setBanner({
       tone: 'success',
       title: 'Restored your preserved local draft!',
       detail:
-        'Your unpublished edits are back in the editor. Review them and click Update Main Site & Publish when ready.',
+        'Your previous editor itinerary was kept in the recovery banner above in case you want to switch back. Review your edits and click Update Main Site & Publish when ready.',
     })
   }
 
@@ -344,16 +381,14 @@ export function AdminApp() {
       `Loaded latest itinerary from GitHub (${summarizeBundleStats(remote)}). Your previous local draft was saved to browser backup just in case.`,
       { isRemotePull: true },
     )
-    const backup = loadLocalBackupBundle()
-    if (backup && !bundlesHaveSameContent(backup, remote)) {
-      setRecoveredBackup(backup)
-    }
   }
 
   const handleResetToPublished = () => {
-    if (!bundlesHaveSameContent(draft, DEFAULT_ITINERARY_BUNDLE)) {
-      saveLocalBackupBundle(draft)
-    }
+    const previousDraft = cloneBundle(draft)
+    const contentChanged = !bundlesHaveSameContent(
+      previousDraft,
+      DEFAULT_ITINERARY_BUNDLE,
+    )
     clearLocalItineraryOverride()
     const fresh = cloneBundle(DEFAULT_ITINERARY_BUNDLE)
     setDraft(fresh)
@@ -361,6 +396,10 @@ export function AdminApp() {
     saveBaseRemoteUpdatedAt(fresh.updatedAt)
     setBaseRemoteUpdatedAt(fresh.updatedAt)
     setPublishConflict(null)
+    if (contentChanged) {
+      saveLocalBackupBundle(previousDraft)
+      setRecoveredBackup(previousDraft)
+    }
     setBanner({
       tone: 'info',
       title: 'Reset to deployed site data',
@@ -667,13 +706,19 @@ export function AdminApp() {
                   <RotateCcw className="mt-0.5 h-4.5 w-4.5 shrink-0 text-amber-600" />
                   <div className="min-w-0">
                     <div className="text-xs font-bold sm:text-sm">
-                      Unpublished local edits preserved on this device
+                      Previous local draft preserved on this device
                     </div>
                     <p className="mt-0.5 text-xs leading-relaxed text-amber-900">
-                      A newer version was loaded from GitHub, so we saved your
-                      previous local draft (
-                      <strong>{summarizeBundleStats(recoveredBackup)}</strong>)
-                      instead of deleting it.
+                      Backup saved{' '}
+                      <strong>
+                        {formatBundleTimestamp(recoveredBackup.updatedAt)}
+                      </strong>{' '}
+                      (<strong>{summarizeBundleStats(recoveredBackup)}</strong>)
+                      vs. current editor (
+                      <strong>{summarizeBundleStats(draft)}</strong>, saved{' '}
+                      {formatBundleTimestamp(draft.updatedAt)}). Restoring
+                      replaces the current editor and keeps it here so you can
+                      undo.
                     </p>
                     <div className="mt-2.5 flex flex-wrap items-center gap-2">
                       <button
