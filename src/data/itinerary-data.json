@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T05:36:31.776Z",
+  "updatedAt": "2026-12-06T05:40:18.351Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -944,7 +944,7 @@
       "title": "Flagship Michi-no-Eki, CTS Gourmet Finale & Flight to Haneda",
       "subtitle": "Drive south to Salmon Park Chitose and enjoy 3+ hours of shopping & dining inside New Chitose Airport before flying back to Haneda.",
       "accentColor": "#0E7490",
-      "weatherHint": "15°C–24°C · Mild Hokkaido morning, warm Tokyo evening",
+      "weatherHint": "13°C–20°C · Rain showers",
       "overnightBase": "Tokyo / Haneda (1N)",
       "stops": [
         {
@@ -953,14 +953,14 @@
           "time": "",
           "duration": "",
           "showTime": false,
-          "title": "Roadside Station Salmon Park Chitose (Optional Quick Stop)",
+          "title": "Roadside Station Salmon Park Chitose",
           "japaneseName": "道の駅 サーモンパーク千歳",
           "purpose": "road-station",
           "category": "transit",
-          "neighborhood": "Hanazono, Chitose",
-          "address": "Hanazono, Chitose, Hokkaido",
-          "lat": 42.8341,
-          "lng": 141.6589,
+          "neighborhood": "2-chōme-4-2 Hanasono, Chitose, Hokkaido 066-0028",
+          "address": "Roadside Station Salmon Park Chitose, 2-chōme-4-2 Hanasono, Chitose, Hokkaido 066-0028",
+          "lat": 42.83414,
+          "lng": 141.65892,
           "summary": "Enjoy an unhurried morning checkout from Furano and a scenic 1 hr 45 min expressway drive south to this newly renovated flagship Michi-no-Eki, just 15 minutes from the airport. Pop in for warm, freshly baked giant custard melon bread, unique bottled salmon delicacies, and farm-fresh Hokkaido produce in the bright, flat modern hall. (Skip straight to the airport if you prefer an extra hour inside CTS!)",
           "familyTip": "",
           "bookingStatus": "walk-in",
@@ -969,9 +969,12 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "15 min",
-            "label": "Car · 15 min"
-          }
+            "duration": "10 min",
+            "distanceKm": 5.8,
+            "label": "Car · 5.8 km"
+          },
+          "location": "Roadside Station Salmon Park Chitose, 2-chōme-4-2 Hanasono, Chitose, Hokkaido 066-0028",
+          "googlePlaceId": "ChIJbT0xlxHfdF8R8I0wiNQDel0"
         },
         {
           "id": "d8-s2",
@@ -983,10 +986,10 @@
           "japaneseName": "新千歳空港",
           "purpose": "transit-hub",
           "category": "transit",
-          "neighborhood": "Bibi, Chitose",
-          "address": "Bibi, Chitose, Hokkaido",
-          "lat": 42.7752,
-          "lng": 141.6923,
+          "neighborhood": "987-22 Bibi, Chitose, Hokkaido 066-0012, Japan",
+          "address": "New Chitose Airport, 987-22 Bibi, Chitose, Hokkaido 066-0012, Japan",
+          "lat": 42.7791,
+          "lng": 141.6866,
           "summary": "Welcome to Japan’s ultimate gourmet airport—an exciting indoor attraction in its own right! We’ll pull right up to the Domestic Terminal curb first to drop off the family and suitcases onto free trolleys while the car is returned. Then enjoy over three unhurried hours along wide, air-conditioned retail avenues before security: tuck into a celebratory lunch at Hokkaido Ramen Dojo or a sit-down seafood diner, watch chocolate being crafted at Royce’ Chocolate World, and sweep up freshly baked Kinotoya cheese tarts, Rokkatei butter sandwiches, LeTAO treats, Kitakaro crackers, and sweet melons—packing everything neatly into checked bags before boarding our 4:30 PM – 5:30 PM flight to Tokyo!",
           "familyTip": "",
           "bookingStatus": "booked",
@@ -994,10 +997,13 @@
             "Airport / Shopping & Dining"
           ],
           "transitToNext": {
-            "mode": "flight",
-            "duration": "~1 hr 40 min",
-            "label": "New Chitose (CTS) ➔ Haneda (HND)"
-          }
+            "mode": "drive",
+            "duration": "15 hr 29 min",
+            "distanceKm": 1134,
+            "label": "Car · 1134 km"
+          },
+          "location": "New Chitose Airport, 987-22 Bibi, Chitose, Hokkaido 066-0012, Japan",
+          "googlePlaceId": "ChIJ3RpcnUUgdV8R9oH25Xxguho"
         },
         {
           "id": "d8-s3",
