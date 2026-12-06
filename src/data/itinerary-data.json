@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-05T23:57:57.899Z",
+  "updatedAt": "2026-12-06T00:00:37.734Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -416,8 +416,9 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "25 min",
-            "label": "Car · 25 min"
+            "duration": "14 min",
+            "distanceKm": 9.9,
+            "label": "Car · 9.9 km"
           }
         },
         {
@@ -430,10 +431,10 @@
           "japaneseName": "洞爺湖温泉・湖畔遊歩道",
           "purpose": "lunch",
           "category": "food",
-          "neighborhood": "Toyako Onsen, Toyako",
-          "address": "Toyako Onsen, Toyako, Hokkaido",
-          "lat": 42.5643,
-          "lng": 140.8176,
+          "neighborhood": "Toyakoonsen, Toyako, Abuta District, Hokkaido 049-5721",
+          "address": "Toyakoonsen, Toyako, Abuta District, Hokkaido 049-5721",
+          "lat": 42.56465,
+          "lng": 140.81643,
           "summary": "Arrive at the tranquil shores of volcanic Lake Toya for a relaxing midday break. Savour a comforting lakeside lunch of handmade soba or simmering hotpot, followed by a gentle stroll along the flat waterfront sculpture promenade—and dip your feet into a soothing free public footbath (ashiyu) while admiring the sparkling blue caldera!",
           "familyTip": "",
           "bookingStatus": "walk-in",
@@ -442,9 +443,12 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "15 min",
-            "label": "Car · 15 min"
-          }
+            "duration": "12 min",
+            "distanceKm": 10.3,
+            "label": "Car · 10 km"
+          },
+          "location": "Toyakoonsen, Toyako, Abuta District, Hokkaido 049-5721",
+          "googlePlaceId": "ChIJtUjRV8Din18Rds6kQjvXdBo"
         },
         {
           "id": "d4-s3",
