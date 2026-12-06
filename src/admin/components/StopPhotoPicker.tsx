@@ -3,8 +3,7 @@ import {
   ArrowRight,
   Camera,
   Check,
-  ChevronLeft,
-  ChevronRight,
+  ExternalLink,
   ImagePlus,
   Link2,
   Loader2,
@@ -17,7 +16,6 @@ import { useEffect, useRef, useState } from 'react'
 import { StopPhotoImg } from '../../components/StopPhotoImg'
 import type { StopPhoto } from '../../types/itinerary'
 import {
-  googleFetchMorePlacePhotos,
   googleFetchPlacePhotos,
   hasGoogleMapsApiKey,
   subscribeGoogleMapsKeyChange,
@@ -61,9 +59,7 @@ export function StopPhotoPicker({
   const [hasGmapsKey, setHasGmapsKey] = useState(() => hasGoogleMapsApiKey())
   const [crawling, setCrawling] = useState(false)
   const [busyPhotoName, setBusyPhotoName] = useState<string | null>(null)
-  const [gmapPhotoSets, setGmapPhotoSets] = useState<GooglePlacePhoto[][]>([])
-  const [activeSetIdx, setActiveSetIdx] = useState(0)
-  const [hasMoreSets, setHasMoreSets] = useState(true)
+  const [gmapPhotos, setGmapPhotos] = useState<GooglePlacePhoto[]>([])
   const [gmapNameByUrl, setGmapNameByUrl] = useState<Record<string, string>>({})
   const [resolvedPlaceId, setResolvedPlaceId] = useState<string>(
     googlePlaceId ?? '',
@@ -78,8 +74,6 @@ export function StopPhotoPicker({
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const abortRef = useRef<AbortController | null>(null)
-  const seenPhotoNamesRef = useRef<Set<string>>(new Set())
-  const lastPlaceKeyRef = useRef<string>('')
 
   useEffect(() => {
     return subscribeGoogleMapsKeyChange(() => {
@@ -106,93 +100,51 @@ export function StopPhotoPicker({
   )
   const remainingSlots = Math.max(0, MAX_STOP_PHOTOS - selectedPhotos.length)
   const atLimit = remainingSlots === 0
-  const gmapPhotos = gmapPhotoSets[activeSetIdx] ?? []
 
-  const handleCrawlPhotos = async () => {
+  const effectivePlaceId = googlePlaceId?.trim() || resolvedPlaceId.trim()
+  const googleMapsPlaceUrl = (() => {
+    const query = encodeURIComponent(
+      placeLabel.trim() || title.trim() || location?.trim() || 'Hokkaido',
+    )
+    return effectivePlaceId
+      ? `https://www.google.com/maps/search/?api=1&query=${query}&query_place_id=${encodeURIComponent(effectivePlaceId)}`
+      : `https://www.google.com/maps/search/?api=1&query=${query}`
+  })()
+
+  const handleCrawlPhotos = async (forceRefresh = false) => {
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
 
-    const placeKey = `${googlePlaceId ?? ''}|${title.trim()}|${location?.trim() ?? ''}`
-    const placeChanged =
-      lastPlaceKeyRef.current !== '' && lastPlaceKeyRef.current !== placeKey
-    const isInitialLoad = gmapPhotoSets.length === 0 || placeChanged
-
-    if (placeChanged) {
-      seenPhotoNamesRef.current = new Set()
-      setGmapPhotoSets([])
-      setActiveSetIdx(0)
-      setHasMoreSets(true)
-    }
-    lastPlaceKeyRef.current = placeKey
-
     setCrawling(true)
     setCrawlError(null)
     try {
-      if (isInitialLoad) {
-        const res = await googleFetchPlacePhotos(
-          {
-            placeId: googlePlaceId || resolvedPlaceId || undefined,
-            title: title.trim() || location?.trim() || '',
-            japaneseName,
-            location,
-            lat: lat ?? undefined,
-            lng: lng ?? undefined,
-          },
-          {
-            maxPhotos: 10,
-            maxWidthPx: 1200,
-            signal: controller.signal,
-          },
-        )
-        if (controller.signal.aborted) return
-        if (res.placeId) {
-          setResolvedPlaceId(res.placeId)
-        }
-        if (res.placeName) {
-          setPlaceLabel(res.placeName)
-        }
-        if (res.photos.length > 0) {
-          res.photos.forEach((p) => seenPhotoNamesRef.current.add(p.name))
-          setGmapPhotoSets([res.photos])
-          setActiveSetIdx(0)
-          setHasMoreSets(true)
-        }
-        if (res.error) {
-          setCrawlError(res.error)
-        }
-      } else {
-        const res = await googleFetchMorePlacePhotos(
-          {
-            placeId: googlePlaceId || resolvedPlaceId || undefined,
-            title: title.trim() || location?.trim() || '',
-            japaneseName,
-            location,
-            lat: lat ?? undefined,
-            lng: lng ?? undefined,
-          },
-          {
-            excludePhotoNames: Array.from(seenPhotoNamesRef.current),
-            maxPhotos: 10,
-            maxWidthPx: 1200,
-            signal: controller.signal,
-          },
-        )
-        if (controller.signal.aborted) return
-        if (res.photos.length > 0) {
-          res.photos.forEach((p) => seenPhotoNamesRef.current.add(p.name))
-          setGmapPhotoSets((prev) => {
-            const next = [...prev, res.photos]
-            setActiveSetIdx(next.length - 1)
-            return next
-          })
-          setHasMoreSets(res.hasMore !== false)
-        } else {
-          setHasMoreSets(false)
-          if (res.error) {
-            setCrawlError(res.error)
-          }
-        }
+      const res = await googleFetchPlacePhotos(
+        {
+          placeId: googlePlaceId || resolvedPlaceId || undefined,
+          title: title.trim() || location?.trim() || '',
+          japaneseName,
+          location,
+          lat: lat ?? undefined,
+          lng: lng ?? undefined,
+        },
+        {
+          maxPhotos: 10,
+          maxWidthPx: 1200,
+          forceRefresh,
+          signal: controller.signal,
+        },
+      )
+      if (controller.signal.aborted) return
+      if (res.placeId) {
+        setResolvedPlaceId(res.placeId)
+      }
+      if (res.placeName) {
+        setPlaceLabel(res.placeName)
+      }
+      setGmapPhotos(res.photos)
+      if (res.error) {
+        setCrawlError(res.error)
       }
     } catch (err) {
       if (!controller.signal.aborted) {
@@ -384,30 +336,22 @@ export function StopPhotoPicker({
         <div className="flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            disabled={
-              crawling ||
-              (!title.trim() && !location?.trim()) ||
-              (gmapPhotoSets.length > 0 && !hasMoreSets)
-            }
-            onClick={() => void handleCrawlPhotos()}
+            disabled={crawling || (!title.trim() && !location?.trim())}
+            onClick={() => void handleCrawlPhotos(gmapPhotos.length > 0)}
             className="inline-flex items-center gap-1.5 rounded-lg bg-[#1B365D] px-2.5 py-1.5 text-[11px] font-bold text-white shadow-2xs transition-colors hover:bg-[#142947] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {crawling ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : gmapPhotoSets.length > 0 ? (
+            ) : gmapPhotos.length > 0 ? (
               <RefreshCw className="h-3.5 w-3.5" />
             ) : (
               <Sparkles className="h-3.5 w-3.5" />
             )}
             <span>
               {crawling
-                ? gmapPhotoSets.length > 0
-                  ? 'Loading New Set...'
-                  : 'Crawling Google Maps...'
-                : gmapPhotoSets.length > 0
-                  ? hasMoreSets
-                    ? 'Load New Photos'
-                    : 'No More Photos'
+                ? 'Crawling Google Maps...'
+                : gmapPhotos.length > 0
+                  ? 'Refresh Google Photos'
                   : 'Browse Google Maps Photos'}
             </span>
           </button>
@@ -650,52 +594,26 @@ export function StopPhotoPicker({
         </div>
       )}
 
-      {/* Crawled Google Maps photo gallery (multi-select up to 8) */}
+      {/* Crawled Google Maps photo gallery (exact place only, up to 10 from Google Places API) */}
       {gmapPhotos.length > 0 && (
         <div className="space-y-2 border-t border-[#E5E9F0] pt-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#64748B]">
             <span>
               <strong className="text-[#111827]">{gmapPhotos.length}</strong>{' '}
-              Google Maps photos
-              {activeSetIdx === 0 && placeLabel
-                ? ` for ${placeLabel}`
-                : activeSetIdx > 0
-                  ? ' (related & nearby)'
-                  : ''}{' '}
-              — tap to add (up to {MAX_STOP_PHOTOS})
+              Google Maps photos{placeLabel ? ` for ${placeLabel}` : ''} — tap
+              to add (up to {MAX_STOP_PHOTOS})
             </span>
 
-            {gmapPhotoSets.length > 1 && (
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  disabled={activeSetIdx === 0}
-                  onClick={() => setActiveSetIdx((prev) => Math.max(0, prev - 1))}
-                  className="rounded-md border border-[#DCE2EC] bg-white p-1 text-[#334155] hover:bg-slate-100 disabled:opacity-35"
-                  aria-label="Previous photo set"
-                  title="Previous photo set"
-                >
-                  <ChevronLeft className="h-3 w-3" />
-                </button>
-                <span className="px-1 font-mono-code text-[10px] font-semibold text-[#334155]">
-                  Set {activeSetIdx + 1}/{gmapPhotoSets.length}
-                </span>
-                <button
-                  type="button"
-                  disabled={activeSetIdx >= gmapPhotoSets.length - 1}
-                  onClick={() =>
-                    setActiveSetIdx((prev) =>
-                      Math.min(gmapPhotoSets.length - 1, prev + 1),
-                    )
-                  }
-                  className="rounded-md border border-[#DCE2EC] bg-white p-1 text-[#334155] hover:bg-slate-100 disabled:opacity-35"
-                  aria-label="Next photo set"
-                  title="Next photo set"
-                >
-                  <ChevronRight className="h-3 w-3" />
-                </button>
-              </div>
-            )}
+            <a
+              href={googleMapsPlaceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[#DCE2EC] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#1B365D] transition-colors hover:bg-slate-50"
+              title="Google's Places API limits apps to 10 photos per place — open Google Maps to browse all photos and upload any you like"
+            >
+              <span>More in Google Maps</span>
+              <ExternalLink className="h-2.5 w-2.5" />
+            </a>
           </div>
 
           <div className="grid max-h-64 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
@@ -704,10 +622,7 @@ export function StopPhotoPicker({
               const selectedIdx = findSelectedIndexForGooglePhoto(photo)
               const isChosen = selectedIdx >= 0
               const disabledByLimit = !isChosen && atLimit
-              const caption =
-                photo.sourcePlaceName && activeSetIdx > 0
-                  ? photo.sourcePlaceName
-                  : photo.authorName || 'Google Maps'
+              const caption = photo.authorName || 'Google Maps'
               return (
                 <button
                   key={photo.name}
