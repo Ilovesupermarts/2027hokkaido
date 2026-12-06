@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-06T03:51:34.225Z",
+  "updatedAt": "2026-12-06T05:33:04.720Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -786,11 +786,11 @@
       "date": "24 Jun 2027",
       "shortDate": "24 Jun",
       "weekday": "Thursday",
-      "region": "Furano & Biei",
+      "region": "Furano",
       "title": "The Crown Jewel — Rolling Flower Hills, Blue Pond & Vineyard Sweets (No Repacking!)",
       "subtitle": "Explore Farm Tomita lavender, Shikisai-no-oka flower hills, Shirogane Blue Pond, Campana Rokkatei, and Furano Marche.",
       "accentColor": "#6B4E9B",
-      "weatherHint": "13°C–23°C · Clear valley sunshine, cool shade",
+      "weatherHint": "13°C–20°C · Rain showers",
       "overnightBase": "Furano (Night 2 of 2)",
       "stops": [
         {
@@ -803,10 +803,10 @@
           "japaneseName": "ファーム富田",
           "purpose": "nature-park",
           "category": "sightseeing",
-          "neighborhood": "Kisen Kita, Nakafurano",
-          "address": "Kisen Kita, Nakafurano, Hokkaido",
-          "lat": 43.4195,
-          "lng": 142.4268,
+          "neighborhood": "15 Kisenkita, Nakafurano, Sorachi District, Hokkaido 071-0704",
+          "address": "Farm Tomita, 15 Kisenkita, Nakafurano, Sorachi District, Hokkaido 071-0704",
+          "lat": 43.41825,
+          "lng": 142.42804,
           "summary": "Set out refreshed and luggage-free at 9:00 AM to Hokkaido’s most celebrated flower estate, parking right beside the flat lower beds before tour buses arrive. Marvel at vibrant late-June bands of deep-purple early-blooming Koi-Murasaki lavender and poppies, wander the fragrant dried-flower houses, and settle onto shaded wooden verandas with juicy sliced Furano melon and signature lavender soft-serve ice cream!",
           "familyTip": "",
           "bookingStatus": "free",
@@ -815,9 +815,12 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "35–40 min",
-            "label": "Stopping around 11:15 AM along Biei’s scenic patchwork hills for an early, queue-free farm curry or udon lunch"
-          }
+            "duration": "23 min",
+            "distanceKm": 16.4,
+            "label": "Car · 16 km"
+          },
+          "location": "Farm Tomita, 15 Kisenkita, Nakafurano, Sorachi District, Hokkaido 071-0704",
+          "googlePlaceId": "ChIJdzcW1F2zDF8Rkm1ghwLPbbc"
         },
         {
           "id": "d7-s2",
