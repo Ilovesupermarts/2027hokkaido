@@ -1478,7 +1478,7 @@ export function DaysStopsSection({
                   </button>
 
                   {bulkCrawlMenuOpen && (
-                    <div className="absolute right-0 z-30 mt-1.5 w-64 rounded-2xl border border-[#DCE2EC] bg-white p-1.5 shadow-xl">
+                    <div className="absolute left-0 z-30 mt-1.5 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#DCE2EC] bg-white p-1.5 shadow-xl">
                       <div className="px-2.5 py-1.5 text-[10px] font-bold tracking-wider text-[#64748B] uppercase">
                         Auto-Pick Best Landscape Photo
                       </div>
@@ -2285,7 +2285,7 @@ export function DaysStopsSection({
       {/* Add / Edit Stop Dialog Box (Title, Location, Purpose, Description) */}
       {stopDialog && activeDay && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#0F172A]/50 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#0F172A]/50 p-3 backdrop-blur-xs sm:p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setStopDialog(null)
           }}
@@ -2294,7 +2294,7 @@ export function DaysStopsSection({
             role="dialog"
             aria-modal="true"
             aria-labelledby="stop-dialog-title"
-            className="my-auto w-full max-w-2xl rounded-2xl border border-[#E5E9F0] bg-white p-5 shadow-2xl"
+            className="my-auto w-full max-w-2xl rounded-2xl border border-[#E5E9F0] bg-white p-4 shadow-2xl sm:p-5"
           >
             <div className="flex items-center justify-between gap-2 border-b border-[#F1F5F9] pb-3">
               <div>
