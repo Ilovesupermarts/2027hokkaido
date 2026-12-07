@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-07T06:56:11.505Z",
+  "updatedAt": "2026-12-07T06:56:48.438Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -138,7 +138,7 @@
       "subtitle": "Board the Hayabusa 5 Shinkansen to Hokkaido, pick up the Toyota Voxy, feast at Lucky Pierrot, and stroll Hakodate's red-brick bayfront.",
       "accentColor": "#1F6F78",
       "weatherHint": "15°C–22°C · Mostly cloudy",
-      "overnightBase": "Hotel Villa Fontaine Tokyo Hatchobori",
+      "overnightBase": "HOTEL Hokke Club Hakodate",
       "stops": [
         {
           "id": "d2-s1",
@@ -475,6 +475,12 @@
         "duration": "14 min",
         "distanceKm": 2,
         "label": "Train · 2.0 km"
+      },
+      "endAccommodationTransit": {
+        "mode": "drive",
+        "duration": "12 min",
+        "distanceKm": 4.9,
+        "label": "Car · 4.9 km"
       }
     },
     {
@@ -488,7 +494,7 @@
       "subtitle": "Enjoy Hakodate Morning Market, Goryōkaku Tower, and natural hot-spring seafood steaming at Shikabe Geyser Park.",
       "accentColor": "#2E7D6B",
       "weatherHint": "15°C–20°C · Light drizzle",
-      "overnightBase": "",
+      "overnightBase": "HOTEL Hokke Club Hakodate",
       "stops": [
         {
           "id": "d3-s1",
@@ -763,7 +769,19 @@
           "bookingStatus": "walk-in",
           "tags": []
         }
-      ]
+      ],
+      "startAccommodationTransit": {
+        "mode": "drive",
+        "duration": "11 min",
+        "distanceKm": 3.4,
+        "label": "Car · 3.4 km"
+      },
+      "endAccommodationTransit": {
+        "mode": "drive",
+        "duration": "14 min",
+        "distanceKm": 5.1,
+        "label": "Car · 5.1 km"
+      }
     },
     {
       "id": "day-4",
@@ -1001,7 +1019,13 @@
             "Food & Sweets"
           ]
         }
-      ]
+      ],
+      "startAccommodationTransit": {
+        "mode": "drive",
+        "duration": "2 hr 8 min",
+        "distanceKm": 152.8,
+        "label": "Car · 153 km"
+      }
     },
     {
       "id": "day-5",
@@ -1582,6 +1606,27 @@
       "lng": 139.77786,
       "googlePlaceId": "ChIJF3vKX1mJGGARk3nV5Q6I7Y4",
       "defaultTransitMode": "train",
+      "familyPerk": "",
+      "status": "booked",
+      "stopId": ""
+    },
+    {
+      "id": "acc-1796626607144",
+      "name": "HOTEL Hokke Club Hakodate",
+      "japaneseName": "",
+      "city": "27-1 Honchō",
+      "nights": "2 Nights",
+      "dates": "19 Jun – 21 Jun",
+      "checkIn": "15:00",
+      "checkOut": "11:00",
+      "checkInDate": "2027-06-19",
+      "checkOutDate": "2027-06-21",
+      "location": "HOTEL Hokke Club Hakodate, 27-1 Honchō, Hakodate, Hokkaido 040-0011",
+      "address": "27-1 Honchō, Hakodate, Hokkaido 040-0011",
+      "lat": 41.78923,
+      "lng": 140.75407,
+      "googlePlaceId": "ChIJv6Pzpnr0nl8ReqEsxM21kUA",
+      "defaultTransitMode": "drive",
       "familyPerk": "",
       "status": "booked",
       "stopId": ""
