@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-07T01:19:18.193Z",
+  "updatedAt": "2026-12-07T06:56:11.505Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -1152,7 +1152,7 @@
       "subtitle": "Feast at Sapporo's Curb Market, stroll 200 varieties of blooming roses at Shiroi Koibito Park, and cruise via Sunagawa into Furano.",
       "accentColor": "#8C5A82",
       "weatherHint": "14°C–22°C · Light drizzle",
-      "overnightBase": "GRAND PARK OTARU",
+      "overnightBase": "Mikasa Tennen Onsen Taikonoyu Sparesort Hotel Taiko Bettei Hatago",
       "stops": [
         {
           "id": "d6-s1",
@@ -1227,7 +1227,13 @@
             "Michi-no-Eki / Rest Stop"
           ]
         }
-      ]
+      ],
+      "endAccommodationTransit": {
+        "mode": "drive",
+        "duration": "29 min",
+        "distanceKm": 37.8,
+        "label": "Car · 38 km"
+      }
     },
     {
       "id": "day-7",
@@ -1240,7 +1246,7 @@
       "subtitle": "Explore Farm Tomita lavender, Shikisai-no-oka flower hills, Shirogane Blue Pond, Campana Rokkatei, and Furano Marche.",
       "accentColor": "#6B4E9B",
       "weatherHint": "13°C–20°C · Rain showers",
-      "overnightBase": "",
+      "overnightBase": "Mikasa Tennen Onsen Taikonoyu Sparesort Hotel Taiko Bettei Hatago",
       "stops": [
         {
           "id": "d7-s1",
@@ -1381,7 +1387,19 @@
           "location": "Furano Marche, 13-1 Saiwaichō, Furano, Hokkaido 076-0024",
           "googlePlaceId": "ChIJy47IT2RNc18Rj9fZvT1syUM"
         }
-      ]
+      ],
+      "startAccommodationTransit": {
+        "mode": "drive",
+        "duration": "1 hr 24 min",
+        "distanceKm": 73.5,
+        "label": "Car · 74 km"
+      },
+      "endAccommodationTransit": {
+        "mode": "drive",
+        "duration": "1 hr 17 min",
+        "distanceKm": 67.4,
+        "label": "Car · 67 km"
+      }
     },
     {
       "id": "day-8",
@@ -1394,7 +1412,7 @@
       "subtitle": "Drive south to Salmon Park Chitose and enjoy 3+ hours of shopping & dining inside New Chitose Airport before flying back to Haneda.",
       "accentColor": "#0E7490",
       "weatherHint": "13°C–20°C · Rain showers",
-      "overnightBase": "",
+      "overnightBase": "Mikasa Tennen Onsen Taikonoyu Sparesort Hotel Taiko Bettei Hatago",
       "stops": [
         {
           "id": "d8-s1",
@@ -1475,7 +1493,13 @@
             "Station / Airport / Transit"
           ]
         }
-      ]
+      ],
+      "startAccommodationTransit": {
+        "mode": "drive",
+        "duration": "1 hr 7 min",
+        "distanceKm": 55.5,
+        "label": "Car · 56 km"
+      }
     },
     {
       "id": "day-9",
@@ -1578,6 +1602,27 @@
       "lat": 43.18336,
       "lng": 141.02388,
       "googlePlaceId": "ChIJP6RWqWjgCl8R7l9C1m33iHY",
+      "defaultTransitMode": "drive",
+      "familyPerk": "",
+      "status": "booked",
+      "stopId": ""
+    },
+    {
+      "id": "acc-1796626563917",
+      "name": "Mikasa Tennen Onsen Taikonoyu Sparesort Hotel Taiko Bettei Hatago",
+      "japaneseName": "",
+      "city": "1042-20 Okayama",
+      "nights": "2 Nights",
+      "dates": "23 Jun – 25 Jun",
+      "checkIn": "15:00",
+      "checkOut": "11:00",
+      "checkInDate": "2027-06-23",
+      "checkOutDate": "2027-06-25",
+      "location": "Mikasa Tennen Onsen Taikonoyu Sparesort Hotel Taiko Bettei Hatago, 1042-20 Okayama, Mikasa, Hokkaido 068-2165",
+      "address": "1042-20 Okayama, Mikasa, Hokkaido 068-2165",
+      "lat": 43.24656,
+      "lng": 141.80555,
+      "googlePlaceId": "ChIJSbFje5NOC18RwsbKFmaIRpY",
       "defaultTransitMode": "drive",
       "familyPerk": "",
       "status": "booked",
