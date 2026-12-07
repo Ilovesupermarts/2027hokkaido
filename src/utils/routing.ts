@@ -36,9 +36,9 @@ function isNearPoint(
   a: [number, number],
   lat: number,
   lng: number,
-  toleranceDeg = 0.015,
+  maxKm = 0.25,
 ): boolean {
-  return Math.abs(a[0] - lat) <= toleranceDeg && Math.abs(a[1] - lng) <= toleranceDeg
+  return haversineKm(a[0], a[1], lat, lng) <= maxKm
 }
 
 function precomputedMatchesStops(
@@ -51,8 +51,8 @@ function precomputedMatchesStops(
     const lastCoords = leg.segments[leg.segments.length - 1].coordinates
     if (firstCoords.length === 0 || lastCoords.length === 0) return false
     return (
-      isNearPoint(firstCoords[0], from.lat, from.lng, 0.05) &&
-      isNearPoint(lastCoords[lastCoords.length - 1], to.lat, to.lng, 0.05)
+      isNearPoint(firstCoords[0], from.lat, from.lng, 5) &&
+      isNearPoint(lastCoords[lastCoords.length - 1], to.lat, to.lng, 5)
     )
   }
   if (leg.coordinates.length < 2) return false
@@ -302,6 +302,9 @@ export function getCachedRoadRoute(
   }
 
   if (effectiveMode === 'drive' || effectiveMode === 'bus') {
+    if (hasGoogleMapsApiKey()) {
+      return null
+    }
     const idKey = getRouteKey(from, to)
     const precomputed = PRECOMPUTED_ROAD_ROUTES[idKey]
     if (
