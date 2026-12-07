@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-07T06:56:48.438Z",
+  "updatedAt": "2026-12-07T08:14:01.857Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -1741,5 +1741,12 @@
       "context": "After Dining"
     }
   ],
-  "budgetBreakdown": []
+  "budgetBreakdown": [],
+  "quickInfo": [
+    {
+      "id": "qi-1796631005799-he77",
+      "title": "Haneda Airport (T3) ➔ T-CAT Limousine Bus",
+      "content": "<strong>Arrival Buffer: Expect 40–60 min for immigration/customs (reach 2F Arrival Lobby around 2:45–3:00 PM).</strong> Complete Visit Japan Web QR codes beforehand.<ul><li>​Buy Tickets (After Customs): Go to the 2F Arrival Lobby Bus Ticket Counter or vending machines (accepts cash, credit card, or Suica). Do not pre-book a fixed bus time before landing.</li><li>Destination &amp; Fare: Tokyo City Air Terminal (T-CAT) · ¥1,000 / adult.</li><li>Boarding Bay: Take the elevator down to 1F Bus Stop 2 (double-check the stop number printed on your ticket, as bay assignments can occasionally shift). Terminal 3 boards first before looping to T2 and T1.</li><li>​Afternoon Timetable (T3 ➔ T-CAT):</li></ul><ol><li>​14:05 ➔ 14:50</li><li>​15:05 ➔ 15:50 (Target Bus)</li><li>​16:05 ➔ 16:50</li><li>​17:05 ➔ 17:50</li></ol><p>​(Re-verify exact minutes 1 month before June 2027.)</p><ul><li><em>​Backup If You Narrowly Miss 15:05: Take the 15:15 bus to Toyosu Station from Stop 2 (¥1,000, arrives 15:50; ~12-min taxi to hotel) or grab coffee inside T3 and wait for the 16:05 T-CAT bus.</em></li><li><em>​Luggage Allowance: Up to 2 checked suitcases per person under the bus (max 50 × 60 × 120 cm, 30 kg each). Keep passports, cash, and cameras with you in the cabin.</em></li></ul>"
+    }
+  ]
 }
