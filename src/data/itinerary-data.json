@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-07T13:25:01.095Z",
+  "updatedAt": "2026-12-07T13:30:40.039Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -1188,10 +1188,10 @@
           "japaneseName": "札幌市中央卸売市場 場外市場",
           "purpose": "farmers-market",
           "category": "food",
-          "neighborhood": "Chuo-ku, Sapporo",
-          "address": "Kita 11-jo Nishi, Chuo-ku, Sapporo, Hokkaido",
-          "lat": 43.0699,
-          "lng": 141.3208,
+          "neighborhood": "〒060-0011 Hokkaido, Sapporo, Chuo Ward, Kita 11 Jōnishi, 21-chōme−1−７ ウエストコート２１ 214",
+          "address": "CENTRAL WHOLESALE SEAFOOD MARKET, 〒060-0011 Hokkaido, Sapporo, Chuo Ward, Kita 11 Jōnishi, 21-chōme−1−７ ウエストコート２１ 214",
+          "lat": 43.07012,
+          "lng": 141.32146,
           "summary": "Cruise smoothly (~1 hr 25 min) into Sapporo’s west side—skipping downtown city traffic entirely—and park easily in the free lots around the bustling Curb Market (Jogai Ichiba). While the inner wholesale auction hall rests on Wednesdays, the vibrant market street and sit-down seafood diners operate daily from 6:00 AM to 3:00 PM! Celebrate mid-trip with a decadent brunch of sweet grilled king crab legs, creamy uni, plump scallops, and prime sun-ripened Yubari melons.",
           "familyTip": "",
           "bookingStatus": "walk-in",
@@ -1200,9 +1200,52 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "15 min",
-            "label": "Car · 15 min"
-          }
+            "duration": "14 min",
+            "distanceKm": 5.4,
+            "label": "Car · 5.4 km"
+          },
+          "location": "CENTRAL WHOLESALE SEAFOOD MARKET, 〒060-0011 Hokkaido, Sapporo, Chuo Ward, Kita 11 Jōnishi, 21-chōme−1−７ ウエストコート２１ 214",
+          "googlePlaceId": "ChIJrwYFxLEpC18RjjrtgIj8wOk",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d6-s1-sapporo-central-wholesale-market.jpg",
+              "alt": "Sapporo Central Wholesale Market (Curb Market / Jogai Ichiba)",
+              "attribution": "Photo · tom miya (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d6-s1-sapporo-central-wholesale-market-2.jpg",
+              "alt": "Sapporo Central Wholesale Market (Curb Market / Jogai Ichiba)",
+              "attribution": "Photo · Panyavut Aumpuchin (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d6-s1-sapporo-central-wholesale-market-3.jpg",
+              "alt": "Sapporo Central Wholesale Market (Curb Market / Jogai Ichiba)",
+              "attribution": "Photo · Fabricio Braga (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d6-s1-sapporo-central-wholesale-market-4.jpg",
+              "alt": "Sapporo Central Wholesale Market (Curb Market / Jogai Ichiba)",
+              "attribution": "Photo · 村上由美 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d6-s1-sapporo-central-wholesale-market-5.jpg",
+              "alt": "Sapporo Central Wholesale Market (Curb Market / Jogai Ichiba)",
+              "attribution": "Photo · Coolson Liu (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d6-s1-sapporo-central-wholesale-market-6.jpg",
+              "alt": "Sapporo Central Wholesale Market (Curb Market / Jogai Ichiba)",
+              "attribution": "Photo · Tien Dat Le (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d6-s1-sapporo-central-wholesale-market-7.jpg",
+              "alt": "Sapporo Central Wholesale Market (Curb Market / Jogai Ichiba)",
+              "attribution": "Photo · 문수 (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d6-s1-sapporo-central-wholesale-market.jpg",
+          "headerImageAlt": "Sapporo Central Wholesale Market (Curb Market / Jogai Ichiba)",
+          "headerImageAttribution": "Photo · tom miya (Google Maps)"
         },
         {
           "id": "d6-s2",
@@ -1214,10 +1257,10 @@
           "japaneseName": "白い恋人パーク",
           "purpose": "sightseeing",
           "category": "sightseeing",
-          "neighborhood": "Miyanosawa, Nishi-ku, Sapporo",
-          "address": "Miyanosawa, Nishi-ku, Sapporo, Hokkaido",
-          "lat": 43.0886,
-          "lng": 141.2708,
+          "neighborhood": "2-chōme-11-36 Miyanosawa 2 Jō, Nishi Ward, Sapporo, Hokkaido 063-0052",
+          "address": "Shiroi Koibito Park, 2-chōme-11-36 Miyanosawa 2 Jō, Nishi Ward, Sapporo, Hokkaido 063-0052",
+          "lat": 43.08888,
+          "lng": 141.2717,
           "summary": "Step into a European-style fairytale courtyard bursting at its late-June peak with 200 fragrant varieties of blooming roses! Stroll the completely flat outdoor rose gardens for unforgettable family photos, ride the elevator up into the gleaming chocolate factory viewing gallery to watch Hokkaido’s famous white-chocolate cookies being crafted, and unwind in the elegant upstairs lounge with tea, pastries, and rich white-chocolate parfaits.",
           "familyTip": "",
           "bookingStatus": "walk-in",
@@ -1226,9 +1269,52 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "1 hr",
-            "label": "Car · 1 hr"
-          }
+            "duration": "1 hr 12 min",
+            "distanceKm": 89.6,
+            "label": "Car · 90 km"
+          },
+          "location": "Shiroi Koibito Park, 2-chōme-11-36 Miyanosawa 2 Jō, Nishi Ward, Sapporo, Hokkaido 063-0052",
+          "googlePlaceId": "ChIJU8vHZBIoC18RkQEK1Lg8HsI",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d6-s2-shiroi-koibito-park.jpg",
+              "alt": "Shiroi Koibito Park",
+              "attribution": "Photo · 白い恋人パーク (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d6-s2-shiroi-koibito-park-2.jpg",
+              "alt": "Shiroi Koibito Park",
+              "attribution": "Photo · 佐藤淳 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d6-s2-shiroi-koibito-park-3.jpg",
+              "alt": "Shiroi Koibito Park",
+              "attribution": "Photo · Ryodai Hanai (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d6-s2-shiroi-koibito-park-4.jpg",
+              "alt": "Shiroi Koibito Park",
+              "attribution": "Photo · 日比野啓示 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d6-s2-shiroi-koibito-park-5.jpg",
+              "alt": "Shiroi Koibito Park",
+              "attribution": "Photo · 隆義和田 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d6-s2-shiroi-koibito-park-6.jpg",
+              "alt": "Shiroi Koibito Park",
+              "attribution": "Photo · hayasta ikefukuro (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d6-s2-shiroi-koibito-park-7.jpg",
+              "alt": "Shiroi Koibito Park",
+              "attribution": "Photo · arayashiki (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d6-s2-shiroi-koibito-park.jpg",
+          "headerImageAlt": "Shiroi Koibito Park",
+          "headerImageAttribution": "Photo · 白い恋人パーク (Google Maps)"
         },
         {
           "id": "d6-s3",
@@ -1240,23 +1326,76 @@
           "japaneseName": "砂川ハイウェイオアシス館",
           "purpose": "road-station",
           "category": "transit",
-          "neighborhood": "Sunagawa, Hokkaido",
-          "address": "Kitayoshikawahigashi, Sunagawa, Hokkaido",
-          "lat": 43.5222,
-          "lng": 141.9301,
+          "neighborhood": "336-7 Hokkō, Sunagawa, Hokkaido 073-0108",
+          "address": "Sunagawa Highway Oasis, 336-7 Hokkō, Sunagawa, Hokkaido 073-0108",
+          "lat": 43.52226,
+          "lng": 141.92996,
           "summary": "Break up the expressway cruise toward central Hokkaido at this sleek, single-level gourmet plaza. Stretch your legs amid local farm produce and souvenir boutiques, and don’t miss the Kitakaro flagship counter for freshly baked, custard-filled cream puffs and silky soft serve before the final 1-hour scenic drive into our 2-night Furano base!",
           "familyTip": "",
           "bookingStatus": "walk-in",
           "tags": [
             "Michi-no-Eki / Rest Stop"
-          ]
+          ],
+          "location": "Sunagawa Highway Oasis, 336-7 Hokkō, Sunagawa, Hokkaido 073-0108",
+          "googlePlaceId": "ChIJj-Up__uhDF8RMouuF6pgHEM",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d6-s3-sunagawa-highway-oasis.jpg",
+              "alt": "Sunagawa Highway Oasis",
+              "attribution": "Photo · 砂川ハイウェイオアシス館 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d6-s3-sunagawa-highway-oasis-2.jpg",
+              "alt": "Sunagawa Highway Oasis",
+              "attribution": "Photo · sho (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d6-s3-sunagawa-highway-oasis-3.jpg",
+              "alt": "Sunagawa Highway Oasis",
+              "attribution": "Photo · yasuki beppu (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d6-s3-sunagawa-highway-oasis-4.jpg",
+              "alt": "Sunagawa Highway Oasis",
+              "attribution": "Photo · SungHee ER (깊은 산속의 소나무) (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d6-s3-sunagawa-highway-oasis-5.jpg",
+              "alt": "Sunagawa Highway Oasis",
+              "attribution": "Photo · ビリビリ (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d6-s3-sunagawa-highway-oasis-6.jpg",
+              "alt": "Sunagawa Highway Oasis",
+              "attribution": "Photo · Grace (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d6-s3-sunagawa-highway-oasis-7.jpg",
+              "alt": "Sunagawa Highway Oasis",
+              "attribution": "Photo · 砂川ハイウェイオアシス館 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d6-s3-sunagawa-highway-oasis-8.jpg",
+              "alt": "Sunagawa Highway Oasis",
+              "attribution": "Photo · Youngtae Jang (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d6-s3-sunagawa-highway-oasis.jpg",
+          "headerImageAlt": "Sunagawa Highway Oasis",
+          "headerImageAttribution": "Photo · 砂川ハイウェイオアシス館 (Google Maps)"
         }
       ],
       "endAccommodationTransit": {
         "mode": "drive",
-        "duration": "29 min",
-        "distanceKm": 37.8,
-        "label": "Car · 38 km"
+        "duration": "31 min",
+        "distanceKm": 38.5,
+        "label": "Car · 39 km"
+      },
+      "startAccommodationTransit": {
+        "mode": "drive",
+        "duration": "39 min",
+        "distanceKm": 31.8,
+        "label": "Car · 32 km"
       }
     },
     {
