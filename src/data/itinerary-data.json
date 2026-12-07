@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-07T14:12:54.401Z",
+  "updatedAt": "2026-12-07T14:14:16.615Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -1381,81 +1381,13 @@
             "distanceKm": 80.1,
             "label": "Car · 80 km"
           }
-        },
-        {
-          "id": "d6-s3",
-          "dayId": "day-6",
-          "time": "",
-          "duration": "",
-          "showTime": false,
-          "title": "Sunagawa Highway Oasis",
-          "japaneseName": "砂川ハイウェイオアシス館",
-          "purpose": "road-station",
-          "category": "transit",
-          "neighborhood": "336-7 Hokkō, Sunagawa, Hokkaido 073-0108",
-          "address": "Sunagawa Highway Oasis, 336-7 Hokkō, Sunagawa, Hokkaido 073-0108",
-          "lat": 43.52226,
-          "lng": 141.92996,
-          "summary": "Break up the expressway cruise toward central Hokkaido at this sleek, single-level gourmet plaza. Stretch your legs amid local farm produce and souvenir boutiques, and don’t miss the Kitakaro flagship counter for freshly baked, custard-filled cream puffs and silky soft serve before the final 1-hour scenic drive into our 2-night Furano base!",
-          "familyTip": "",
-          "bookingStatus": "walk-in",
-          "tags": [
-            "Michi-no-Eki / Rest Stop"
-          ],
-          "location": "Sunagawa Highway Oasis, 336-7 Hokkō, Sunagawa, Hokkaido 073-0108",
-          "googlePlaceId": "ChIJj-Up__uhDF8RMouuF6pgHEM",
-          "headerPhotos": [
-            {
-              "url": "stop-photos/d6-s3-sunagawa-highway-oasis.jpg",
-              "alt": "Sunagawa Highway Oasis",
-              "attribution": "Photo · 砂川ハイウェイオアシス館 (Google Maps)"
-            },
-            {
-              "url": "stop-photos/d6-s3-sunagawa-highway-oasis-2.jpg",
-              "alt": "Sunagawa Highway Oasis",
-              "attribution": "Photo · sho (Google Maps)"
-            },
-            {
-              "url": "stop-photos/d6-s3-sunagawa-highway-oasis-3.jpg",
-              "alt": "Sunagawa Highway Oasis",
-              "attribution": "Photo · yasuki beppu (Google Maps)"
-            },
-            {
-              "url": "stop-photos/d6-s3-sunagawa-highway-oasis-4.jpg",
-              "alt": "Sunagawa Highway Oasis",
-              "attribution": "Photo · SungHee ER (깊은 산속의 소나무) (Google Maps)"
-            },
-            {
-              "url": "stop-photos/d6-s3-sunagawa-highway-oasis-5.jpg",
-              "alt": "Sunagawa Highway Oasis",
-              "attribution": "Photo · ビリビリ (Google Maps)"
-            },
-            {
-              "url": "stop-photos/d6-s3-sunagawa-highway-oasis-6.jpg",
-              "alt": "Sunagawa Highway Oasis",
-              "attribution": "Photo · Grace (Google Maps)"
-            },
-            {
-              "url": "stop-photos/d6-s3-sunagawa-highway-oasis-7.jpg",
-              "alt": "Sunagawa Highway Oasis",
-              "attribution": "Photo · 砂川ハイウェイオアシス館 (Google Maps)"
-            },
-            {
-              "url": "stop-photos/d6-s3-sunagawa-highway-oasis-8.jpg",
-              "alt": "Sunagawa Highway Oasis",
-              "attribution": "Photo · Youngtae Jang (Google Maps)"
-            }
-          ],
-          "headerImage": "stop-photos/d6-s3-sunagawa-highway-oasis.jpg",
-          "headerImageAlt": "Sunagawa Highway Oasis",
-          "headerImageAttribution": "Photo · 砂川ハイウェイオアシス館 (Google Maps)"
         }
       ],
       "endAccommodationTransit": {
         "mode": "drive",
-        "duration": "31 min",
-        "distanceKm": 38.5,
-        "label": "Car · 39 km"
+        "duration": "42 min",
+        "distanceKm": 49.3,
+        "label": "Car · 49 km"
       },
       "startAccommodationTransit": {
         "mode": "drive",
