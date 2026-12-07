@@ -170,12 +170,19 @@ export interface TripMetadata {
 
 export type ThemeSeasonMode = 'auto' | 'winter' | 'spring' | 'summer' | 'autumn'
 
+export interface QuickInfoCard {
+  id: string;
+  title: string;
+  content: string;
+}
+
 export interface ItineraryBundle {
   version: number;
   updatedAt: string;
   themeSeasonMode?: ThemeSeasonMode;
   overviewTitle?: string;
   overviewContent?: string;
+  quickInfo?: QuickInfoCard[];
   tripMetadata: TripMetadata;
   days: ItineraryDay[];
   flights: FlightInfo[];

@@ -723,6 +723,20 @@ html[data-font-size] .leaflet-popup-content {
   color: var(--wada-primary-deep);
 }
 
+.overview-richtext code {
+  display: inline-block;
+  padding: 0.08rem 0.42rem;
+  margin: 0 0.08rem;
+  border-radius: 0.45rem;
+  border: 1px solid rgba(var(--wada-secondary-rgb), 0.32);
+  background-color: var(--wada-secondary-soft);
+  color: var(--wada-secondary-deep);
+  font-family: var(--font-sans);
+  font-size: 0.875em;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 /* Admin editor overrides for neutral Studio palette */
 .admin-richtext.overview-richtext {
   color: #1e293b;
@@ -754,6 +768,18 @@ html[data-font-size] .leaflet-popup-content {
 
 .admin-richtext.overview-richtext a {
   color: #1b365d;
+}
+
+.admin-richtext.overview-richtext code {
+  border: 1px solid #99d5ce;
+  background-color: #eaf7f5;
+  color: #0f766e;
+  font-family: var(--font-sans);
+  font-weight: 600;
+}
+
+.quick-copy-blockquote:hover {
+  background-color: var(--wada-secondary-soft);
 }
 
 .admin-richtext[data-empty='true']::before {

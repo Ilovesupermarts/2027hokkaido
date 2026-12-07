@@ -19,6 +19,7 @@ import {
   type LightboxPhoto,
   type PhotoLightboxState,
 } from './components/PhotoLightbox'
+import { QuickInfoPanel } from './components/QuickInfoPanel'
 import { TimelinePanel } from './components/TimelinePanel'
 import { INTRO_PHOTOS } from './data/introContent'
 import { deriveShortDateRange, useItineraryBundle } from './data/store'
@@ -314,13 +315,16 @@ export function App() {
 
   const effectiveSelectedDayId = useMemo(() => {
     if (selectedDayId === 'overview') return 'overview'
+    if (selectedDayId === 'quick-info') return 'quick-info'
     if (selectedDayId === 'all') return 'all'
     if (itineraryDays.some((d) => d.id === selectedDayId)) return selectedDayId
     return 'overview'
   }, [selectedDayId, itineraryDays])
 
   const isFullTripScope =
-    effectiveSelectedDayId === 'overview' || effectiveSelectedDayId === 'all'
+    effectiveSelectedDayId === 'overview' ||
+    effectiveSelectedDayId === 'quick-info' ||
+    effectiveSelectedDayId === 'all'
 
   const dayColorMap = useMemo(() => {
     const map: Record<string, string> = {}
@@ -379,7 +383,7 @@ export function App() {
   } | null>(null)
 
   const orderedDayIds = useMemo(
-    () => ['overview', 'all', ...itineraryDays.map((d) => d.id)],
+    () => ['overview', 'quick-info', 'all', ...itineraryDays.map((d) => d.id)],
     [itineraryDays],
   )
 
@@ -403,6 +407,12 @@ export function App() {
           color: activePalette.tokens.primaryDeep,
         }
       }
+      if (dayId === 'quick-info') {
+        return {
+          label: 'Quick Info',
+          color: activePalette.tokens.secondaryDeep,
+        }
+      }
       if (dayId === 'all') {
         return {
           label: `All ${itineraryDays.length} ${itineraryDays.length === 1 ? 'Day' : 'Days'}`,
@@ -417,14 +427,20 @@ export function App() {
         color: dayColorMap[day.id] ?? day.accentColor,
       }
     },
-    [activePalette.tokens.ink, activePalette.tokens.primaryDeep, dayColorMap, itineraryDays],
+    [
+      activePalette.tokens.ink,
+      activePalette.tokens.primaryDeep,
+      activePalette.tokens.secondaryDeep,
+      dayColorMap,
+      itineraryDays,
+    ],
   )
 
   const handleSelectDay = useCallback(
     (dayId: string) => {
       setSelectedDayId(dayId)
       setSelectedStopId(null)
-      if (dayId === 'overview') {
+      if (dayId === 'overview' || dayId === 'quick-info') {
         setMobileView((prev) =>
           prev === 'map' ? getDefaultMobileView(orientationRef.current) : prev,
         )
@@ -560,6 +576,7 @@ export function App() {
           onSelectDay={handleSelectDay}
           activePalette={activePalette}
           dayColorMap={dayColorMap}
+          quickInfoCount={(bundle.quickInfo ?? []).length}
         />
 
         <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden max-lg:landscape:flex-row lg:flex-row">
@@ -676,6 +693,13 @@ export function App() {
                   activePalette={activePalette}
                   scrollBridge={scrollBridge}
                   onSelectDay={handleSelectDay}
+                  scrollLocked={!isItineraryDocked || isPhotoLightboxOpen}
+                />
+              ) : effectiveSelectedDayId === 'quick-info' ? (
+                <QuickInfoPanel
+                  cards={bundle.quickInfo ?? []}
+                  activePalette={activePalette}
+                  scrollBridge={scrollBridge}
                   scrollLocked={!isItineraryDocked || isPhotoLightboxOpen}
                 />
               ) : (
