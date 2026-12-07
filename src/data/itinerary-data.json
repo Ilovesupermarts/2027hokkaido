@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-07T08:33:04.979Z",
+  "updatedAt": "2026-12-07T13:20:04.050Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -1465,7 +1465,27 @@
             "label": "Car · 5.8 km"
           },
           "location": "Roadside Station Salmon Park Chitose, 2-chōme-4-2 Hanasono, Chitose, Hokkaido 066-0028",
-          "googlePlaceId": "ChIJbT0xlxHfdF8R8I0wiNQDel0"
+          "googlePlaceId": "ChIJbT0xlxHfdF8R8I0wiNQDel0",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d8-s1-roadside-station-salmon-park-chi.jpg",
+              "alt": "Roadside Station Salmon Park Chitose",
+              "attribution": "Photo · 道の駅 サーモンパーク千歳 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d8-s1-roadside-station-salmon-park-chi-2.jpg",
+              "alt": "Roadside Station Salmon Park Chitose",
+              "attribution": "Photo · 貝原大和（かいはらやまと） (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d8-s1-roadside-station-salmon-park-chi-3.jpg",
+              "alt": "Roadside Station Salmon Park Chitose",
+              "attribution": "Photo · X clamation (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d8-s1-roadside-station-salmon-park-chi.jpg",
+          "headerImageAlt": "Roadside Station Salmon Park Chitose",
+          "headerImageAttribution": "Photo · 道の駅 サーモンパーク千歳 (Google Maps)"
         },
         {
           "id": "d8-s2",
@@ -1494,7 +1514,37 @@
             "label": "Car · 1134 km"
           },
           "location": "New Chitose Airport, 987-22 Bibi, Chitose, Hokkaido 066-0012, Japan",
-          "googlePlaceId": "ChIJ3RpcnUUgdV8R9oH25Xxguho"
+          "googlePlaceId": "ChIJ3RpcnUUgdV8R9oH25Xxguho",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d8-s2-new-chitose-airport-3-hours-gour.jpg",
+              "alt": "New Chitose Airport — 3+ Hours Gourmet & Shopping Finale",
+              "attribution": "Photo · LIN LIN (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d8-s2-new-chitose-airport-3-hours-gour-2.jpg",
+              "alt": "New Chitose Airport — 3+ Hours Gourmet & Shopping Finale",
+              "attribution": "Photo · Ching Chang Huang (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d8-s2-new-chitose-airport-3-hours-gour-3.jpg",
+              "alt": "New Chitose Airport — 3+ Hours Gourmet & Shopping Finale",
+              "attribution": "Photo · HÀ MAI (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d8-s2-new-chitose-airport-3-hours-gour-4.jpg",
+              "alt": "New Chitose Airport — 3+ Hours Gourmet & Shopping Finale",
+              "attribution": "Photo · echo chang (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d8-s2-new-chitose-airport-3-hours-gour-5.jpg",
+              "alt": "New Chitose Airport — 3+ Hours Gourmet & Shopping Finale",
+              "attribution": "Photo · Joe Yam (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d8-s2-new-chitose-airport-3-hours-gour.jpg",
+          "headerImageAlt": "New Chitose Airport — 3+ Hours Gourmet & Shopping Finale",
+          "headerImageAttribution": "Photo · LIN LIN (Google Maps)"
         },
         {
           "id": "d8-s3",
