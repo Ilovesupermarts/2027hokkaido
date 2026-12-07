@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-07T13:20:04.050Z",
+  "updatedAt": "2026-12-07T13:25:01.095Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -1299,7 +1299,42 @@
             "label": "Car · 16 km"
           },
           "location": "Farm Tomita, 15 Kisenkita, Nakafurano, Sorachi District, Hokkaido 071-0704",
-          "googlePlaceId": "ChIJdzcW1F2zDF8Rkm1ghwLPbbc"
+          "googlePlaceId": "ChIJdzcW1F2zDF8Rkm1ghwLPbbc",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d7-s1-farm-tomita.jpg",
+              "alt": "Farm Tomita",
+              "attribution": "Photo · 楊漢祥 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s1-farm-tomita-2.jpg",
+              "alt": "Farm Tomita",
+              "attribution": "Photo · T T (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s1-farm-tomita-3.jpg",
+              "alt": "Farm Tomita",
+              "attribution": "Photo · 譲 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s1-farm-tomita-4.jpg",
+              "alt": "Farm Tomita",
+              "attribution": "Photo · ruian (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s1-farm-tomita-5.jpg",
+              "alt": "Farm Tomita",
+              "attribution": "Photo · M (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s1-farm-tomita-6.jpg",
+              "alt": "Farm Tomita",
+              "attribution": "Photo · Photos are copyrighted by their owners (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d7-s1-farm-tomita.jpg",
+          "headerImageAlt": "Farm Tomita",
+          "headerImageAttribution": "Photo · 楊漢祥 (Google Maps)"
         },
         {
           "id": "d7-s2",
@@ -1328,7 +1363,42 @@
             "label": "Car · 16 km"
           },
           "location": "Shikisai-no-oka, 〒071-0473 Hokkaido, Kamikawa District, Biei, Shinsei, 第３",
-          "googlePlaceId": "ChIJDeIPuVXIDF8RPhiBRw83_ag"
+          "googlePlaceId": "ChIJDeIPuVXIDF8RPhiBRw83_ag",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d7-s2-panoramic-flower-gardens-shikisa.jpg",
+              "alt": "Panoramic Flower Gardens Shikisai-no-oka",
+              "attribution": "Photo · 虎子猫 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s2-panoramic-flower-gardens-shikisa-2.jpg",
+              "alt": "Panoramic Flower Gardens Shikisai-no-oka",
+              "attribution": "Photo · KT Lim (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s2-panoramic-flower-gardens-shikisa-3.jpg",
+              "alt": "Panoramic Flower Gardens Shikisai-no-oka",
+              "attribution": "Photo · H H (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s2-panoramic-flower-gardens-shikisa-4.jpg",
+              "alt": "Panoramic Flower Gardens Shikisai-no-oka",
+              "attribution": "Photo · 이동우 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s2-panoramic-flower-gardens-shikisa-5.jpg",
+              "alt": "Panoramic Flower Gardens Shikisai-no-oka",
+              "attribution": "Photo · E.K L (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s2-panoramic-flower-gardens-shikisa-6.jpg",
+              "alt": "Panoramic Flower Gardens Shikisai-no-oka",
+              "attribution": "Photo · Thang Nguyen (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d7-s2-panoramic-flower-gardens-shikisa.jpg",
+          "headerImageAlt": "Panoramic Flower Gardens Shikisai-no-oka",
+          "headerImageAttribution": "Photo · 虎子猫 (Google Maps)"
         },
         {
           "id": "d7-s3",
@@ -1357,7 +1427,32 @@
             "label": "Car · 34 km"
           },
           "location": "Shirogane Blue Pond (Aoiike), Shirogane, Biei, Kamikawa District, Hokkaido 071-0235",
-          "googlePlaceId": "ChIJbyoi3mLMDF8RnndLnx8YzQQ"
+          "googlePlaceId": "ChIJbyoi3mLMDF8RnndLnx8YzQQ",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d7-s3-shirogane-blue-pond-aoiike.jpg",
+              "alt": "Shirogane Blue Pond (Aoiike)",
+              "attribution": "Photo · Richa Jain (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s3-shirogane-blue-pond-aoiike-2.jpg",
+              "alt": "Shirogane Blue Pond (Aoiike)",
+              "attribution": "Photo · hyunwook cho (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s3-shirogane-blue-pond-aoiike-3.jpg",
+              "alt": "Shirogane Blue Pond (Aoiike)",
+              "attribution": "Photo · 陳柏諺 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s3-shirogane-blue-pond-aoiike-4.jpg",
+              "alt": "Shirogane Blue Pond (Aoiike)",
+              "attribution": "Photo · にゃん (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d7-s3-shirogane-blue-pond-aoiike.jpg",
+          "headerImageAlt": "Shirogane Blue Pond (Aoiike)",
+          "headerImageAttribution": "Photo · Richa Jain (Google Maps)"
         },
         {
           "id": "d7-s4",
@@ -1386,7 +1481,47 @@
             "label": "Car · 3.9 km"
           },
           "location": "Campana Rokkatei, 1161 Shimizuyama, Furano, Hokkaido 076-0048",
-          "googlePlaceId": "ChIJZdfu9mNNc18R_4UNKiBGWCw"
+          "googlePlaceId": "ChIJZdfu9mNNc18R_4UNKiBGWCw",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d7-s4-campana-rokkatei.jpg",
+              "alt": "Campana Rokkatei (カンパーナ六花亭)",
+              "attribution": "Photo · だんご (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s4-campana-rokkatei-2.jpg",
+              "alt": "Campana Rokkatei (カンパーナ六花亭)",
+              "attribution": "Photo · M (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s4-campana-rokkatei-3.jpg",
+              "alt": "Campana Rokkatei (カンパーナ六花亭)",
+              "attribution": "Photo · Claire Lin (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s4-campana-rokkatei-4.jpg",
+              "alt": "Campana Rokkatei (カンパーナ六花亭)",
+              "attribution": "Photo · Claire Lin (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s4-campana-rokkatei-5.jpg",
+              "alt": "Campana Rokkatei (カンパーナ六花亭)",
+              "attribution": "Photo · Hsuan (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s4-campana-rokkatei-6.jpg",
+              "alt": "Campana Rokkatei (カンパーナ六花亭)",
+              "attribution": "Photo · Claire Lin (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s4-campana-rokkatei-7.jpg",
+              "alt": "Campana Rokkatei (カンパーナ六花亭)",
+              "attribution": "Photo · Akane sora (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d7-s4-campana-rokkatei.jpg",
+          "headerImageAlt": "Campana Rokkatei (カンパーナ六花亭)",
+          "headerImageAttribution": "Photo · だんご (Google Maps)"
         },
         {
           "id": "d7-s5",
@@ -1409,7 +1544,52 @@
             "Food & Shopping"
           ],
           "location": "Furano Marche, 13-1 Saiwaichō, Furano, Hokkaido 076-0024",
-          "googlePlaceId": "ChIJy47IT2RNc18Rj9fZvT1syUM"
+          "googlePlaceId": "ChIJy47IT2RNc18Rj9fZvT1syUM",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d7-s5-furano-marche-furano-marche-2.jpg",
+              "alt": "Furano Marche & Furano Marche 2",
+              "attribution": "Photo · フラノマルシェ1 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s5-furano-marche-furano-marche-2-2.jpg",
+              "alt": "Furano Marche & Furano Marche 2",
+              "attribution": "Photo · ムッシュTanjima (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s5-furano-marche-furano-marche-2-3.jpg",
+              "alt": "Furano Marche & Furano Marche 2",
+              "attribution": "Photo · ーム（Moo） (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s5-furano-marche-furano-marche-2-4.jpg",
+              "alt": "Furano Marche & Furano Marche 2",
+              "attribution": "Photo · Avi de Silva (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s5-furano-marche-furano-marche-2-5.jpg",
+              "alt": "Furano Marche & Furano Marche 2",
+              "attribution": "Photo · Pemika K. (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s5-furano-marche-furano-marche-2-6.jpg",
+              "alt": "Furano Marche & Furano Marche 2",
+              "attribution": "Photo · Vindya Wipulaguna (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s5-furano-marche-furano-marche-2-7.jpg",
+              "alt": "Furano Marche & Furano Marche 2",
+              "attribution": "Photo · Shelly Huang (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s5-furano-marche-furano-marche-2-8.jpg",
+              "alt": "Furano Marche & Furano Marche 2",
+              "attribution": "Photo · Masako Echigoya (まさちん) (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d7-s5-furano-marche-furano-marche-2.jpg",
+          "headerImageAlt": "Furano Marche & Furano Marche 2",
+          "headerImageAttribution": "Photo · フラノマルシェ1 (Google Maps)"
         }
       ],
       "startAccommodationTransit": {
