@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-07T13:30:40.039Z",
+  "updatedAt": "2026-12-07T14:12:54.401Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -1269,9 +1269,9 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "1 hr 12 min",
-            "distanceKm": 89.6,
-            "label": "Car · 90 km"
+            "duration": "36 min",
+            "distanceKm": 20.1,
+            "label": "Car · 20 km"
           },
           "location": "Shiroi Koibito Park, 2-chōme-11-36 Miyanosawa 2 Jō, Nishi Ward, Sapporo, Hokkaido 063-0052",
           "googlePlaceId": "ChIJU8vHZBIoC18RkQEK1Lg8HsI",
@@ -1315,6 +1315,72 @@
           "headerImage": "stop-photos/d6-s2-shiroi-koibito-park.jpg",
           "headerImageAlt": "Shiroi Koibito Park",
           "headerImageAttribution": "Photo · 白い恋人パーク (Google Maps)"
+        },
+        {
+          "id": "stop-1796651696921",
+          "dayId": "day-6",
+          "time": "",
+          "duration": "",
+          "title": "ROYCE' CACAO&CHOCOLATE TOWN ロイズカカオ&チョコレートタウン",
+          "location": "ROYCE' CACAO&CHOCOLATE TOWN, 640-15 Roizutaun, Tobetsu, Ishikari District, Hokkaido 061-3770",
+          "purpose": "cafe-dessert",
+          "japaneseName": "",
+          "category": "food",
+          "neighborhood": "640-15 Roizutaun, Tobetsu, Ishikari District, Hokkaido 061-3770",
+          "address": "ROYCE' CACAO&CHOCOLATE TOWN, 640-15 Roizutaun, Tobetsu, Ishikari District, Hokkaido 061-3770",
+          "googlePlaceId": "ChIJDaEjLkQ7C18R_73l2CGGwoY",
+          "lat": 43.18282,
+          "lng": 141.432,
+          "headerPhotos": [
+            {
+              "url": "stop-photos/stop-1796651696921-royce-cacao-chocolate-town.jpg",
+              "alt": "ROYCE' CACAO&CHOCOLATE TOWN ロイズカカオ&チョコレートタウン",
+              "attribution": "Photo · さぶれ (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796651696921-royce-cacao-chocolate-town-2.jpg",
+              "alt": "ROYCE' CACAO&CHOCOLATE TOWN ロイズカカオ&チョコレートタウン",
+              "attribution": "Photo · Hang Chun CHOW (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796651696921-royce-cacao-chocolate-town-3.jpg",
+              "alt": "ROYCE' CACAO&CHOCOLATE TOWN ロイズカカオ&チョコレートタウン",
+              "attribution": "Photo · SAYU SAYU (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796651696921-royce-cacao-chocolate-town-4.jpg",
+              "alt": "ROYCE' CACAO&CHOCOLATE TOWN ロイズカカオ&チョコレートタウン",
+              "attribution": "Photo · 日本失心瘋Vera (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796651696921-royce-cacao-chocolate-town-5.jpg",
+              "alt": "ROYCE' CACAO&CHOCOLATE TOWN ロイズカカオ&チョコレートタウン",
+              "attribution": "Photo · Terry Loh (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796651696921-royce-cacao-chocolate-town-6.jpg",
+              "alt": "ROYCE' CACAO&CHOCOLATE TOWN ロイズカカオ&チョコレートタウン",
+              "attribution": "Photo · dnsY (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796651696921-royce-cacao-chocolate-town-7.jpg",
+              "alt": "ROYCE' CACAO&CHOCOLATE TOWN ロイズカカオ&チョコレートタウン",
+              "attribution": "Photo · 三石洋 (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/stop-1796651696921-royce-cacao-chocolate-town.jpg",
+          "headerImageAlt": "ROYCE' CACAO&CHOCOLATE TOWN ロイズカカオ&チョコレートタウン",
+          "headerImageAttribution": "Photo · さぶれ (Google Maps)",
+          "summary": "Located in Tobetsu just northeast of Sapporo, ROYCE' Cacao &amp; Chocolate Town is the beloved Hokkaido chocolatier's flagship factory complex. Its spacious 1st-floor hall and outdoor grounds offer an effortless, free-entry destination packed with factory-exclusive treats, freshly baked breads, live production viewing, and scenic gardens.<p>​<strong>Highlights &amp; What to Do</strong></p><ul><li><strong>​Flagship Factory Direct Store (1F)</strong>: Browse over 200 varieties of chocolates and baked sweets—the largest selection of any ROYCE' branch. Look out for factory-exclusive Farm to Bar chocolates, unboxed value bulk packs, and original Cacao Bear (カカオクマ) merchandise.</li><li><strong>​Live Chocolate Production Viewing (1F)</strong>: Floor-to-ceiling glass windows at the back of the entrance hall offer an up-close look at ROYCE' molded chocolates being tempered, filled, cooled, unmolded, and packaged (lines operate according to daily production schedules).</li><li><strong>ROYCE' Bakery &amp; Soft Serve Corner (1F)</strong>: Pick up freshly baked breads—including the signature soft roll holding a whole chocolate bar inside, giant melonpan, and bear-shaped breads—paired with rich chocolate or Hokkaido milk soft serve at the indoor eat-in seating area.</li><li><strong>Outdoor Rose Garden &amp; Photo Spots</strong>: Step outside to stroll through the landscaped Rose Garden—right in summer bloom in late June—and take photos with the outdoor cacao monuments.</li></ul><p>​<strong>Visitor Info &amp; Practical Tips</strong></p><ol><li>​Opening Hours: 9:00 AM – 6:00 PM (arrive before 4:30 PM for the best bakery selection)</li><li>​Admission: Free entry to the 1F hall, bakery, factory store, production viewing area, and outdoor Rose Garden.</li><li>​Parking &amp; Senior Accessibility: Free, spacious flat surface parking right outside (easy fit for a Toyota Voxy), step-free sloped walkways, accessible restrooms, free loaner wheelchairs at the information desk, and 1F luggage lockers.</li><li>​<em><strong>Smart Shopping Strategy: Focus here on factory-exclusive items and bakery breads (great for next morning's breakfast), and hold off on buying chilled Nama Chocolate boxes to bring home until Day 8 at New Chitose Airport so you don't have to keep them refrigerated in the car.</strong></em></li><li>​Tax-Free Tip: Tax-free shopping is available on purchases over ¥5,000 (bring physical passports)—ring up any bakery items or snacks you plan to eat in Hokkaido separately from sealed tax-free souvenirs.</li></ol>",
+          "familyTip": "",
+          "bookingStatus": "walk-in",
+          "tags": [],
+          "transitToNext": {
+            "mode": "drive",
+            "duration": "1 hr 5 min",
+            "distanceKm": 80.1,
+            "label": "Car · 80 km"
+          }
         },
         {
           "id": "d6-s3",
