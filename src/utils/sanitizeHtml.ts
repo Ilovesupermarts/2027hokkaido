@@ -17,6 +17,7 @@ const ALLOWED_TAGS = new Set([
   'ol',
   'li',
   'blockquote',
+  'code',
   'hr',
   'a',
   'span',
@@ -244,6 +245,12 @@ function sanitizeNode(node: Node, outDoc: Document): Node | DocumentFragment | n
       ((cleanEl.textContent ?? '').trim().length === 0 &&
         cleanEl.querySelector('br') === null)
     ) {
+      return null
+    }
+  }
+
+  if (normalizedTag === 'code') {
+    if ((cleanEl.textContent ?? '').trim().length === 0) {
       return null
     }
   }

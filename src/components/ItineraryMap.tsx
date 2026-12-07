@@ -432,7 +432,7 @@ export function ItineraryMap({
         .map(({ stop }) => [stop.lat, stop.lng] as [number, number])
 
       const isOverview =
-        selectedDayId === 'all' || selectedDayId === 'overview'
+        selectedDayId === 'all' || selectedDayId === 'overview' || selectedDayId === 'quick-info'
       if (!isOverview) {
         for (const { day } of visibleDays) {
           const dayAcc = resolveDayAccommodations(day, accommodations, allDays)
@@ -502,7 +502,7 @@ export function ItineraryMap({
     }
 
     const legs: LegSpec[] = []
-    const isOverview = (selectedDayId === 'all' || selectedDayId === 'overview')
+    const isOverview = (selectedDayId === 'all' || selectedDayId === 'overview' || selectedDayId === 'quick-info')
     const nonEmptyDays = visibleDays.filter((entry) => entry.stops.length > 0)
 
     nonEmptyDays.forEach(({ day, stops }, dayIdx) => {
@@ -787,7 +787,7 @@ export function ItineraryMap({
     markerLayer.clearLayers()
     markersByIdRef.current = {}
 
-    const isOverview = (selectedDayId === 'all' || selectedDayId === 'overview')
+    const isOverview = (selectedDayId === 'all' || selectedDayId === 'overview' || selectedDayId === 'quick-info')
     visibleDays.forEach(({ day, stops }) => {
       const dayColor = dayColorMap[day.id] ?? day.accentColor
       stops.forEach((stop, idx) => {
@@ -1000,7 +1000,7 @@ export function ItineraryMap({
 
     pendingFitRef.current = false
     const targetLatLng: [number, number] = [entry.stop.lat, entry.stop.lng]
-    const minZoom = (selectedDayId === 'all' || selectedDayId === 'overview') ? 12 : 14
+    const minZoom = (selectedDayId === 'all' || selectedDayId === 'overview' || selectedDayId === 'quick-info') ? 12 : 14
 
     const computePopupCenteredLatLng = (
       zoom: number,
@@ -1098,7 +1098,7 @@ export function ItineraryMap({
   const hasStops = flatVisibleStops.length > 0
   const { tokens } = activePalette
   const activeDayColor =
-    (selectedDayId === 'all' || selectedDayId === 'overview')
+    (selectedDayId === 'all' || selectedDayId === 'overview' || selectedDayId === 'quick-info')
       ? tokens.ink
       : (dayColorMap[selectedDayId] ?? tokens.ink)
 
@@ -1128,7 +1128,7 @@ export function ItineraryMap({
             className="truncate font-display text-[0.6875rem] font-bold sm:text-xs"
             style={{ color: tokens.ink }}
           >
-            {(selectedDayId === 'all' || selectedDayId === 'overview')
+            {(selectedDayId === 'all' || selectedDayId === 'overview' || selectedDayId === 'quick-info')
               ? 'Full Trip'
               : visibleDays[0]?.day
                 ? `Day ${visibleDays[0].day.dayNumber} · ${visibleDays[0].day.region}`

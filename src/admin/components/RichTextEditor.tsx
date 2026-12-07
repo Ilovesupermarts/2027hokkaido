@@ -4,6 +4,7 @@ import {
   AlignLeft,
   AlignRight,
   Bold,
+  Copy,
   Heading2,
   Heading3,
   Italic,
@@ -34,6 +35,7 @@ interface RichTextEditorProps {
   placeholder?: string
   ariaLabel?: string
   minHeightClass?: string
+  enableCopyQuote?: boolean
 }
 
 interface FormatState {
@@ -49,6 +51,7 @@ interface FormatState {
   orderedList: boolean
   blockTag: string
   inLink: boolean
+  inCopyQuote: boolean
 }
 
 const INITIAL_FORMAT_STATE: FormatState = {
@@ -64,6 +67,7 @@ const INITIAL_FORMAT_STATE: FormatState = {
   orderedList: false,
   blockTag: 'p',
   inLink: false,
+  inCopyQuote: false,
 }
 
 function queryState(cmd: string): boolean {
@@ -108,6 +112,30 @@ function findEnclosingAnchor(
   return null
 }
 
+function findEnclosingCode(
+  node: Node | null,
+  root: HTMLElement | null,
+): HTMLElement | null {
+  let cur: Node | null = node
+  while (cur && cur !== root) {
+    if (
+      cur.nodeType === Node.ELEMENT_NODE &&
+      (cur as Element).tagName.toLowerCase() === 'code'
+    ) {
+      return cur as HTMLElement
+    }
+    cur = cur.parentNode
+  }
+  return null
+}
+
+function escapeHtmlText(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+}
+
 function normalizeUrlInput(raw: string): string {
   const trimmed = raw.trim()
   if (!trimmed) return ''
@@ -122,6 +150,7 @@ export function RichTextEditor({
   placeholder = 'Write your trip overview, highlights, and key travel notes...',
   ariaLabel = 'Overview content editor',
   minHeightClass = 'min-h-[280px] sm:min-h-[340px]',
+  enableCopyQuote = false,
 }: RichTextEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null)
   const lastEmittedRef = useRef<string | null>(null)
@@ -132,6 +161,9 @@ export function RichTextEditor({
   const [linkBarOpen, setLinkBarOpen] = useState(false)
   const [linkUrl, setLinkUrl] = useState('')
   const linkInputRef = useRef<HTMLInputElement>(null)
+  const [copyQuoteBarOpen, setCopyQuoteBarOpen] = useState(false)
+  const [copyQuoteText, setCopyQuoteText] = useState('')
+  const copyQuoteInputRef = useRef<HTMLInputElement>(null)
 
   // Sync external value changes (initial load, reset, JSON import) without breaking cursor position
   useEffect(() => {
@@ -164,6 +196,7 @@ export function RichTextEditor({
 
     const blockTag = findEnclosingBlockTag(anchorNode, el)
     const inLink = findEnclosingAnchor(anchorNode, el) !== null
+    const inCopyQuote = findEnclosingCode(anchorNode, el) !== null
 
     setFormat({
       bold: queryState('bold'),
@@ -178,6 +211,7 @@ export function RichTextEditor({
       orderedList: queryState('insertOrderedList'),
       blockTag,
       inLink,
+      inCopyQuote,
     })
   }, [])
 
@@ -225,10 +259,37 @@ export function RichTextEditor({
     [format.blockTag, runCommand],
   )
 
+  const unwrapCodeElement = useCallback(
+    (codeEl: HTMLElement) => {
+      const parent = codeEl.parentNode
+      if (!parent) return
+      const textNode = document.createTextNode(codeEl.textContent ?? '')
+      parent.replaceChild(textNode, codeEl)
+      const sel = window.getSelection()
+      if (sel) {
+        const range = document.createRange()
+        range.setStart(textNode, textNode.length)
+        range.collapse(true)
+        sel.removeAllRanges()
+        sel.addRange(range)
+      }
+      emitCurrentHtml()
+      syncFormatState()
+    },
+    [emitCurrentHtml, syncFormatState],
+  )
+
   const handleClearFormatting = useCallback(() => {
     const el = editorRef.current
     if (!el) return
     el.focus()
+    const sel = window.getSelection()
+    if (sel && sel.rangeCount > 0 && el.contains(sel.anchorNode)) {
+      const existingCode = findEnclosingCode(sel.anchorNode, el)
+      if (existingCode) {
+        unwrapCodeElement(existingCode)
+      }
+    }
     try {
       document.execCommand('removeFormat')
       document.execCommand('unlink')
@@ -239,7 +300,7 @@ export function RichTextEditor({
     }
     emitCurrentHtml()
     syncFormatState()
-  }, [emitCurrentHtml, syncFormatState])
+  }, [emitCurrentHtml, syncFormatState, unwrapCodeElement])
 
   const openLinkBar = useCallback(() => {
     const el = editorRef.current
@@ -253,6 +314,7 @@ export function RichTextEditor({
       savedRangeRef.current = null
       setLinkUrl('')
     }
+    setCopyQuoteBarOpen(false)
     setLinkBarOpen(true)
     window.requestAnimationFrame(() => {
       linkInputRef.current?.focus()
@@ -292,6 +354,69 @@ export function RichTextEditor({
       runCommand('createLink', normalized)
     }
   }, [linkUrl, runCommand])
+
+  const handleCopyQuoteButton = useCallback(() => {
+    const el = editorRef.current
+    if (!el) return
+
+    if (copyQuoteBarOpen) {
+      setCopyQuoteBarOpen(false)
+      return
+    }
+
+    const sel = window.getSelection()
+    if (sel && sel.rangeCount > 0 && el.contains(sel.anchorNode)) {
+      const existingCode = findEnclosingCode(sel.anchorNode, el)
+      if (existingCode) {
+        unwrapCodeElement(existingCode)
+        return
+      }
+
+      if (!sel.isCollapsed) {
+        const raw = sel.toString()
+        const match = raw.match(/^(\s*)([\s\S]*?)(\s*)$/)
+        const lead = match?.[1] ?? ''
+        const core = (match?.[2] ?? '').replace(/\s*\n\s*/g, ' ').trim()
+        const trail = match?.[3] ?? ''
+        if (core) {
+          runCommand(
+            'insertHTML',
+            `${escapeHtmlText(lead)}<code>${escapeHtmlText(core)}</code>${escapeHtmlText(trail || ' ')}`,
+          )
+          return
+        }
+      }
+
+      savedRangeRef.current = sel.getRangeAt(0).cloneRange()
+    } else {
+      savedRangeRef.current = null
+    }
+
+    setLinkBarOpen(false)
+    setCopyQuoteText('')
+    setCopyQuoteBarOpen(true)
+    window.requestAnimationFrame(() => {
+      copyQuoteInputRef.current?.focus()
+    })
+  }, [copyQuoteBarOpen, runCommand, unwrapCodeElement])
+
+  const applyCopyQuote = useCallback(() => {
+    const el = editorRef.current
+    if (!el) return
+    const trimmed = copyQuoteText.replace(/\s*\n\s*/g, ' ').trim()
+    setCopyQuoteBarOpen(false)
+    setCopyQuoteText('')
+    if (!trimmed) return
+
+    el.focus()
+    const sel = window.getSelection()
+    if (sel && savedRangeRef.current) {
+      sel.removeAllRanges()
+      sel.addRange(savedRangeRef.current)
+    }
+
+    runCommand('insertHTML', `<code>${escapeHtmlText(trimmed)}</code> `)
+  }, [copyQuoteText, runCommand])
 
   const handlePaste = useCallback(
     (e: React.ClipboardEvent<HTMLDivElement>) => {
@@ -496,12 +621,30 @@ export function RichTextEditor({
           onMouseDown={handleToolbarMouseDown}
           onClick={() => toggleBlock('blockquote')}
           className={btnCls(format.blockTag === 'blockquote')}
-          title="Quote block"
+          title={
+            enableCopyQuote
+              ? 'Quote block (tap-to-copy on main site)'
+              : 'Quote block'
+          }
           aria-label="Quote block"
           aria-pressed={format.blockTag === 'blockquote'}
         >
           <Quote className="h-4 w-4" />
         </button>
+        {enableCopyQuote && (
+          <button
+            type="button"
+            onMouseDown={handleToolbarMouseDown}
+            onClick={handleCopyQuoteButton}
+            className={btnCls(format.inCopyQuote || copyQuoteBarOpen)}
+            title="Mark as tap-to-copy tag (or wrap text in `backticks`)"
+            aria-label="Tap-to-copy tag"
+            aria-pressed={format.inCopyQuote || copyQuoteBarOpen}
+          >
+            <Copy className="h-3.5 w-3.5" />
+            <span className="font-sans text-[11px] font-bold">Copy Tag</span>
+          </button>
+        )}
         <button
           type="button"
           onMouseDown={handleToolbarMouseDown}
@@ -605,6 +748,44 @@ export function RichTextEditor({
             onClick={() => setLinkBarOpen(false)}
             className="rounded-lg p-1.5 text-[#64748B] hover:bg-white hover:text-[#111827]"
             aria-label="Cancel link"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Inline Tap-to-Copy Tag Input Bar */}
+      {enableCopyQuote && copyQuoteBarOpen && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#E5E9F0] bg-[#F0F9FA] px-3 py-2">
+          <Copy className="h-3.5 w-3.5 shrink-0 text-[#0F766E]" />
+          <input
+            ref={copyQuoteInputRef}
+            type="text"
+            value={copyQuoteText}
+            onChange={(e) => setCopyQuoteText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                applyCopyQuote()
+              } else if (e.key === 'Escape') {
+                setCopyQuoteBarOpen(false)
+              }
+            }}
+            placeholder="Location name or text to tap & copy (e.g. Haneda Airport Terminal 3)"
+            className="min-w-[200px] flex-1 rounded-lg border border-[#CBD5E1] bg-white px-2.5 py-1.5 text-xs text-[#111827] placeholder:text-[#94A3B8] focus:border-[#0F766E] focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={applyCopyQuote}
+            className="rounded-lg bg-[#0F766E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#115E59]"
+          >
+            Insert Copy Tag
+          </button>
+          <button
+            type="button"
+            onClick={() => setCopyQuoteBarOpen(false)}
+            className="rounded-lg p-1.5 text-[#64748B] hover:bg-white hover:text-[#111827]"
+            aria-label="Cancel copy tag"
           >
             <X className="h-3.5 w-3.5" />
           </button>
