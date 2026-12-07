@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-07T14:19:44.112Z",
+  "updatedAt": "2026-12-07T14:26:49.935Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -1058,7 +1058,52 @@
           "summary": "Kick off our luggage-free Day 5 drive with a fun, zero-detour pit stop right along National Route 5! Serving as Niki’s lively unofficial roadside station (open daily 9:00 AM – 6:00 PM in summer) with wide, flat parking and spotless restrooms, this whimsical mushroom-themed hall is the ideal place to stretch your legs halfway to Yoichi. Warm up with a steaming bowl of their No. 1 bestseller—hearty kinoko-jiru miso soup brimming with three varieties of local mushrooms—or split an order of crispy, freshly fried oversized mushroom tempura and melty Camembert imomochi potato cakes. Before hopping back in the car, browse over 1,000 Hokkaido specialty treats—including tasting stations for their famous seasoned nametake mushroom jars—plus farm-fresh seasonal fruit right next door. <em>(Appetite tip: Keep it light and share a few small bites here so everyone saves plenty of room for all-you-can-eat Yoichi cherries and our sizzling seaside seafood BBQ at Aotsuka Shokudo!)</em>",
           "familyTip": "",
           "bookingStatus": "walk-in",
-          "tags": []
+          "tags": [],
+          "headerPhotos": [
+            {
+              "url": "stop-photos/stop-1796514832258-kinoko-kingdom-niki.jpg",
+              "alt": "Kinoko Kingdom Niki きのこ王国 仁木店",
+              "attribution": "Photo · 金子保徳 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796514832258-kinoko-kingdom-niki-2.jpg",
+              "alt": "Kinoko Kingdom Niki きのこ王国 仁木店",
+              "attribution": "Photo · 遊輝 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796514832258-kinoko-kingdom-niki-3.jpg",
+              "alt": "Kinoko Kingdom Niki きのこ王国 仁木店",
+              "attribution": "Photo · phoenix river (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796514832258-kinoko-kingdom-niki-4.jpg",
+              "alt": "Kinoko Kingdom Niki きのこ王国 仁木店",
+              "attribution": "Photo · ピーツー (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796514832258-kinoko-kingdom-niki-5.jpg",
+              "alt": "Kinoko Kingdom Niki きのこ王国 仁木店",
+              "attribution": "Photo · ぽっぽぽっぽ (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796514832258-kinoko-kingdom-niki-6.jpg",
+              "alt": "Kinoko Kingdom Niki きのこ王国 仁木店",
+              "attribution": "Photo · Harkun 2008 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796514832258-kinoko-kingdom-niki-7.jpg",
+              "alt": "Kinoko Kingdom Niki きのこ王国 仁木店",
+              "attribution": "Photo · 328sakura (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796514832258-kinoko-kingdom-niki-8.jpg",
+              "alt": "Kinoko Kingdom Niki きのこ王国 仁木店",
+              "attribution": "Photo · 田中ひろし (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/stop-1796514832258-kinoko-kingdom-niki.jpg",
+          "headerImageAlt": "Kinoko Kingdom Niki きのこ王国 仁木店",
+          "headerImageAttribution": "Photo · 金子保徳 (Google Maps)"
         },
         {
           "id": "d5-s1",
@@ -1070,10 +1115,10 @@
           "japaneseName": "ニトリ観光果樹園（旧山本観光果樹園）",
           "purpose": "zoo-farm-wildlife",
           "category": "family",
-          "neighborhood": "Noboricho, Yoichi",
-          "address": "Noboricho, Yoichi, Hokkaido",
-          "lat": 43.1673,
-          "lng": 140.8164,
+          "neighborhood": "1102-5 Noborichō, Yoichi, Yoichi District, Hokkaido 046-0002",
+          "address": "Nitori Tourist Orchard / Yamamoto Orchard, 1102-5 Noborichō, Yoichi, Yoichi District, Hokkaido 046-0002",
+          "lat": 43.16714,
+          "lng": 140.81637,
           "summary": "Set out luggage-free (~45 min drive) into Yoichi, Hokkaido’s sun-drenched fruit paradise! Late June heralds the joyful harvest of ruby-red sweet cherries alongside juicy late-season strawberries. Step inside flat, rain-sheltered greenhouses where low-hanging branches let everyone pick and feast on unlimited tree-ripened fruit comfortably right at waist height—no climbing or ladders required!",
           "familyTip": "",
           "bookingStatus": "walk-in",
@@ -1085,7 +1130,44 @@
             "duration": "34 min",
             "distanceKm": 23.1,
             "label": "Car · 23 km"
-          }
+          },
+          "location": "Nitori Tourist Orchard / Yamamoto Orchard, 1102-5 Noborichō, Yoichi, Yoichi District, Hokkaido 046-0002",
+          "googlePlaceId": "ChIJBV6DAgjmCl8Ra2KdrtMc57I",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d5-s1-nitori-tourist-orchard-yamamoto-.jpg",
+              "alt": "Nitori Tourist Orchard / Yamamoto Orchard",
+              "attribution": "Photo · US (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s1-nitori-tourist-orchard-yamamoto--2.jpg",
+              "alt": "Nitori Tourist Orchard / Yamamoto Orchard",
+              "attribution": "Photo · ニトリ観光果樹園 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s1-nitori-tourist-orchard-yamamoto--3.jpg",
+              "alt": "Nitori Tourist Orchard / Yamamoto Orchard",
+              "attribution": "Photo · AKI (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s1-nitori-tourist-orchard-yamamoto--4.jpg",
+              "alt": "Nitori Tourist Orchard / Yamamoto Orchard",
+              "attribution": "Photo · 1988 AP (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s1-nitori-tourist-orchard-yamamoto--5.jpg",
+              "alt": "Nitori Tourist Orchard / Yamamoto Orchard",
+              "attribution": "Photo · 猫月 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s1-nitori-tourist-orchard-yamamoto--6.jpg",
+              "alt": "Nitori Tourist Orchard / Yamamoto Orchard",
+              "attribution": "Photo · Foodie Eddie (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d5-s1-nitori-tourist-orchard-yamamoto-.jpg",
+          "headerImageAlt": "Nitori Tourist Orchard / Yamamoto Orchard",
+          "headerImageAttribution": "Photo · US (Google Maps)"
         },
         {
           "id": "d5-s2",
@@ -1097,10 +1179,10 @@
           "japaneseName": "民宿 青塚食堂",
           "purpose": "lunch",
           "category": "food",
-          "neighborhood": "Shukutsu, Otaru",
-          "address": "Shukutsu, Otaru, Hokkaido",
+          "neighborhood": "3-chōme-210 Shukutsu, Otaru, Hokkaido 047-0047",
+          "address": "Minshuku Aotsuka Shokudou, 3-chōme-210 Shukutsu, Otaru, Hokkaido 047-0047",
           "lat": 43.2365,
-          "lng": 141.0149,
+          "lng": 141.01495,
           "summary": "Pull right up beside the sparkling Sea of Japan at Otaru’s legendary fishing-port eatery (open 10:00 AM – 8:00 PM, wheelchair-accessible, with free on-site and affiliated parking), famous for roasting giant local herring over crackling open charcoal right out front! Breathe in the refreshing ocean breeze as sizzling buttered scallops, sweet surf clams, grilled squid, and brimming uni-ikura bowls arrive straight from the grill to your table. (Friendly tip: bring yen cash, as credit cards are not accepted.)",
           "familyTip": "",
           "bookingStatus": "walk-in",
@@ -1109,9 +1191,52 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "10 min",
-            "label": "Car · 10 min"
-          }
+            "duration": "11 min",
+            "distanceKm": 5.7,
+            "label": "Car · 5.7 km"
+          },
+          "location": "Minshuku Aotsuka Shokudou, 3-chōme-210 Shukutsu, Otaru, Hokkaido 047-0047",
+          "googlePlaceId": "ChIJC-K0uhoeC18RM9hj5FDGz7A",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d5-s2-aotsuka-shokudo.jpg",
+              "alt": "Aotsuka Shokudo (民宿 青塚食堂)",
+              "attribution": "Photo · Shinji Takamatsu (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s2-aotsuka-shokudo-2.jpg",
+              "alt": "Aotsuka Shokudo (民宿 青塚食堂)",
+              "attribution": "Photo · Aquapatindra Vanijvarmindra (Aqua) (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s2-aotsuka-shokudo-3.jpg",
+              "alt": "Aotsuka Shokudo (民宿 青塚食堂)",
+              "attribution": "Photo · Koo Yew Kong (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s2-aotsuka-shokudo-4.jpg",
+              "alt": "Aotsuka Shokudo (民宿 青塚食堂)",
+              "attribution": "Photo · da panda (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s2-aotsuka-shokudo-5.jpg",
+              "alt": "Aotsuka Shokudo (民宿 青塚食堂)",
+              "attribution": "Photo · Jatuporn Aimprae (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s2-aotsuka-shokudo-6.jpg",
+              "alt": "Aotsuka Shokudo (民宿 青塚食堂)",
+              "attribution": "Photo · Tai-hsin Huang (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s2-aotsuka-shokudo-7.jpg",
+              "alt": "Aotsuka Shokudo (民宿 青塚食堂)",
+              "attribution": "Photo · 早乙女純 (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d5-s2-aotsuka-shokudo.jpg",
+          "headerImageAlt": "Aotsuka Shokudo (民宿 青塚食堂)",
+          "headerImageAttribution": "Photo · Shinji Takamatsu (Google Maps)"
         },
         {
           "id": "d5-s3",
@@ -1123,10 +1248,10 @@
           "japaneseName": "堺町通り・堺町本通り",
           "purpose": "shopping",
           "category": "sightseeing",
-          "neighborhood": "Sakaimachi, Otaru",
-          "address": "Sakaimachi, Otaru, Hokkaido",
-          "lat": 43.1963,
-          "lng": 141.0024,
+          "neighborhood": "〒047-0027 Hokkaido, Otaru, Sakaimachi, 2, 堺町本通り",
+          "address": "Sakaimachi Hondori Street, 〒047-0027 Hokkaido, Otaru, Sakaimachi, 2, 堺町本通り",
+          "lat": 43.19528,
+          "lng": 141.00448,
           "summary": "Stroll off your coastal BBQ feast along flat, lively merchant avenues lined with early 20th-century stone warehouses. Explore shimmering hand-blown glassware studios, hear the charming antique Steam Clock chime on the quarter-hour, and browse enchanting music boxes and Hokkaido confectioners at your own unhurried pace.",
           "familyTip": "",
           "bookingStatus": "free",
@@ -1135,10 +1260,57 @@
           ],
           "transitToNext": {
             "mode": "walk",
-            "duration": "6 min",
-            "distanceKm": 0.4,
-            "label": "Walk · 400 m"
-          }
+            "duration": "8 min",
+            "distanceKm": 0.56,
+            "label": "Walk · 560 m"
+          },
+          "location": "Sakaimachi Hondori Street, 〒047-0027 Hokkaido, Otaru, Sakaimachi, 2, 堺町本通り",
+          "googlePlaceId": "ChIJ-UtLQMjhCl8RxEFYf8fbYE4",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d5-s3-sakaimachi-street-sakaimachi-hon.jpg",
+              "alt": "Sakaimachi Street & Sakaimachi Hondori",
+              "attribution": "Photo · hatake yoshi (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s3-sakaimachi-street-sakaimachi-hon-2.jpg",
+              "alt": "Sakaimachi Street & Sakaimachi Hondori",
+              "attribution": "Photo · Ron Yang (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s3-sakaimachi-street-sakaimachi-hon-3.jpg",
+              "alt": "Sakaimachi Street & Sakaimachi Hondori",
+              "attribution": "Photo · Tseng Cruise (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s3-sakaimachi-street-sakaimachi-hon-4.jpg",
+              "alt": "Sakaimachi Street & Sakaimachi Hondori",
+              "attribution": "Photo · carl hong (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s3-sakaimachi-street-sakaimachi-hon-5.jpg",
+              "alt": "Sakaimachi Street & Sakaimachi Hondori",
+              "attribution": "Photo · carl hong (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s3-sakaimachi-street-sakaimachi-hon-6.jpg",
+              "alt": "Sakaimachi Street & Sakaimachi Hondori",
+              "attribution": "Photo · aumpha phoungsoi (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s3-sakaimachi-street-sakaimachi-hon-7.jpg",
+              "alt": "Sakaimachi Street & Sakaimachi Hondori",
+              "attribution": "Photo · Peiling Lu (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s3-sakaimachi-street-sakaimachi-hon-8.jpg",
+              "alt": "Sakaimachi Street & Sakaimachi Hondori",
+              "attribution": "Photo · Richard A Francisco (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d5-s3-sakaimachi-street-sakaimachi-hon.jpg",
+          "headerImageAlt": "Sakaimachi Street & Sakaimachi Hondori",
+          "headerImageAttribution": "Photo · hatake yoshi (Google Maps)"
         },
         {
           "id": "d5-s5",
@@ -1161,9 +1333,50 @@
             "Sightseeing"
           ],
           "location": "Otaru Canal, 5 Minatomachi, Otaru, Hokkaido 047-0007",
-          "googlePlaceId": "ChIJ0UxVV2ThCl8RIZdpda0H7gQ"
+          "googlePlaceId": "ChIJ0UxVV2ThCl8RIZdpda0H7gQ",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d5-s5-otaru-canal.jpg",
+              "alt": "Otaru Canal",
+              "attribution": "Photo · まめ (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s5-otaru-canal-2.jpg",
+              "alt": "Otaru Canal",
+              "attribution": "Photo · carl hong (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s5-otaru-canal-3.jpg",
+              "alt": "Otaru Canal",
+              "attribution": "Photo · なおまる (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s5-otaru-canal-4.jpg",
+              "alt": "Otaru Canal",
+              "attribution": "Photo · はんな (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s5-otaru-canal-5.jpg",
+              "alt": "Otaru Canal",
+              "attribution": "Photo · ZED (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d5-s5-otaru-canal-6.jpg",
+              "alt": "Otaru Canal",
+              "attribution": "Photo · Jung Yi Wang (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d5-s5-otaru-canal.jpg",
+          "headerImageAlt": "Otaru Canal",
+          "headerImageAttribution": "Photo · まめ (Google Maps)"
         }
-      ]
+      ],
+      "endAccommodationTransit": {
+        "mode": "drive",
+        "duration": "8 min",
+        "distanceKm": 2.8,
+        "label": "Car · 2.8 km"
+      }
     },
     {
       "id": "day-6",
