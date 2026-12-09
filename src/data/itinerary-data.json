@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-07T14:26:49.935Z",
+  "updatedAt": "2026-12-09T03:23:33.175Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -1482,9 +1482,9 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "5 min",
-            "distanceKm": 1.5,
-            "label": "Car · 1.5 km"
+            "duration": "31 min",
+            "distanceKm": 15.8,
+            "label": "Car · 16 km"
           },
           "location": "Shiroi Koibito Park, 2-chōme-11-36 Miyanosawa 2 Jō, Nishi Ward, Sapporo, Hokkaido 063-0052",
           "googlePlaceId": "ChIJU8vHZBIoC18RkQEK1Lg8HsI",
@@ -1530,59 +1530,64 @@
           "headerImageAttribution": "Photo · 白い恋人パーク (Google Maps)"
         },
         {
-          "id": "stop-1796653153163",
+          "id": "stop-1796786574443",
           "dayId": "day-6",
           "time": "",
           "duration": "",
-          "title": "AEON MALL Sapporo-Hassamu イオンモール札幌発寒",
-          "location": "AEON MALL Sapporo-Hassamu, 12-chōme-1-1 Hassamu 8 Jō, Nishi Ward, Sapporo, Hokkaido 063-0828",
+          "title": "Seafood Restaurant Old River オールドリバー",
+          "location": "Seafood Restaurant Old River, 〒061-3243 北海道石狩市新港東１丁目５４",
           "purpose": "lunch",
           "japaneseName": "",
           "category": "food",
-          "neighborhood": "12-chōme-1-1 Hassamu 8 Jō, Nishi Ward, Sapporo, Hokkaido 063-0828",
-          "address": "AEON MALL Sapporo-Hassamu, 12-chōme-1-1 Hassamu 8 Jō, Nishi Ward, Sapporo, Hokkaido 063-0828",
-          "googlePlaceId": "ChIJN85n33AoC18RhEt9DPc6lDs",
-          "lat": 43.09606,
-          "lng": 141.27758,
+          "neighborhood": "〒061-3243 北海道石狩市新港東１丁目５４",
+          "address": "Seafood Restaurant Old River, 〒061-3243 北海道石狩市新港東１丁目５４",
+          "googlePlaceId": "ChIJcRGqoqckC18R8DCxDGAln2g",
+          "lat": 43.20668,
+          "lng": 141.33351,
           "headerPhotos": [
             {
-              "url": "stop-photos/stop-1796653153163-aeon-mall-sapporo-hassamu.jpg",
-              "alt": "AEON MALL Sapporo-Hassamu イオンモール札幌発寒",
-              "attribution": "Photo · /소짱의 공간 (Google Maps)"
+              "url": "stop-photos/stop-1796786574443-seafood-restaurant-old-river.jpg",
+              "alt": "Seafood Restaurant Old River オールドリバー",
+              "attribution": "Photo · 佐々木大介 (Google Maps)"
             },
             {
-              "url": "stop-photos/stop-1796653153163-aeon-mall-sapporo-hassamu-2.jpg",
-              "alt": "AEON MALL Sapporo-Hassamu イオンモール札幌発寒",
-              "attribution": "Photo · ひとみ (Google Maps)"
+              "url": "stop-photos/stop-1796786574443-seafood-restaurant-old-river-2.jpg",
+              "alt": "Seafood Restaurant Old River オールドリバー",
+              "attribution": "Photo · Jane L (Google Maps)"
             },
             {
-              "url": "stop-photos/stop-1796653153163-aeon-mall-sapporo-hassamu-3.jpg",
-              "alt": "AEON MALL Sapporo-Hassamu イオンモール札幌発寒",
-              "attribution": "Photo · SO T (Google Maps)"
+              "url": "stop-photos/stop-1796786574443-seafood-restaurant-old-river-3.jpg",
+              "alt": "Seafood Restaurant Old River オールドリバー",
+              "attribution": "Photo · ひろプリα (Google Maps)"
             },
             {
-              "url": "stop-photos/stop-1796653153163-aeon-mall-sapporo-hassamu-4.jpg",
-              "alt": "AEON MALL Sapporo-Hassamu イオンモール札幌発寒",
-              "attribution": "Photo · かっち (Google Maps)"
+              "url": "stop-photos/stop-1796786574443-seafood-restaurant-old-river-4.jpg",
+              "alt": "Seafood Restaurant Old River オールドリバー",
+              "attribution": "Photo · Kumagaya (Google Maps)"
             },
             {
-              "url": "stop-photos/stop-1796653153163-aeon-mall-sapporo-hassamu-5.jpg",
-              "alt": "AEON MALL Sapporo-Hassamu イオンモール札幌発寒",
-              "attribution": "Photo · TK JAPAN (Google Maps)"
+              "url": "stop-photos/stop-1796786574443-seafood-restaurant-old-river-5.jpg",
+              "alt": "Seafood Restaurant Old River オールドリバー",
+              "attribution": "Photo · Mii (Mii.crown.G) (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796786574443-seafood-restaurant-old-river-6.jpg",
+              "alt": "Seafood Restaurant Old River オールドリバー",
+              "attribution": "Photo · ひろプリα (Google Maps)"
             }
           ],
-          "headerImage": "stop-photos/stop-1796653153163-aeon-mall-sapporo-hassamu.jpg",
-          "headerImageAlt": "AEON MALL Sapporo-Hassamu イオンモール札幌発寒",
-          "headerImageAttribution": "Photo · /소짱의 공간 (Google Maps)",
-          "summary": "Located just a 5-minute drive from Shiroi Koibito Park, AEON MALL Sapporo-Hassamu is a spacious, climate-controlled shopping complex that makes an ideal midday break. Stopping here for lunch gives everyone a welcome savory reset between sweet-focused factory visits, with wide walkways, abundant seating, and zero parking stress.<p>​Highlights &amp; What to Do</p><p>​3F Food Court Lunch: Head up to the 3rd-floor food court for a relaxed, self-paced meal where everyone can choose their own dish—ranging from Hokkaido ramen, udon, and rice bowls (donburi) to curry, teppanyaki, and casual Western favorites—without waiting for sit-down restaurant tables.</p><p>​1F AEON Supermarket &amp; Bakery: Stock up on fresh Hokkaido fruit, bottled unsweetened teas, coffee, and road-trip snacks before continuing northeast toward Tobetsu and Mikasa.</p><p>​Air-Conditioned Browse: Enjoy a gentle, flat indoor stroll through Japanese lifestyle, apparel, and household stores before getting back in the car.</p>",
+          "headerImage": "stop-photos/stop-1796786574443-seafood-restaurant-old-river.jpg",
+          "headerImageAlt": "Seafood Restaurant Old River オールドリバー",
+          "headerImageAttribution": "Photo · 佐々木大介 (Google Maps)",
+          "summary": "Operated directly by renowned Hokkaido seafood purveyor Sato Suisan, Seafood Restaurant Old River sits on the 2nd floor of the Salmon Factory in Ishikari, overlooking the Old Ishikari River. Frequented primarily by local Hokkaido diners and domestic road-trippers rather than tour buses, it offers a calm, authentic crab and seafood lunch stop right along the drive from Shiroi Koibito Park to ROYCE' Cacao &amp; Chocolate Town.<p>​<strong><u>Highlights &amp; What to Do</u></strong></p><ul><li><strong>​Snow Crab &amp; Tempura Lunches:</strong> Enjoy generous Hokkaido snow crab (zuwai-gani) dishes without downtown tourist-trap pricing—look out for snow crab chirashi bowls, tri-color bowls combining crab, salmon, and ikura, and crab &amp; giant prawn tempura sets.</li><li><strong>​Sato Suisan Salmon Specialties:</strong> For variety beyond crab, the kitchen is famous for its signature salmon set meals (pairing salmon and ikura rice with warm Ishikari nabe hot pot), fresh kaisendon, and scallop or prawn curry.</li><li>​<strong>Riverfront Dining Hall</strong>: Wide windows frame scenic views of the Old Ishikari River (Barato River) from a spacious, non-smoking dining room.</li><li><strong>​1F Salmon Factory Shop</strong>: Before heading back to the car, browse Sato Suisan's flagship seafood market downstairs—well known for its giant handmade seafood onigiri (such as salmon, sujiko, and tarako), smoked salmon, and local Hokkaido delicacies.</li></ul><p>​<strong><u>Visitor Info &amp; Practical Tips</u></strong></p><p>​Opening Hours:</p><p>​2F Restaurant (Old River): 11:00 AM – 3:00 PM (Last Order 2:30 PM; closed Jan 1–2)</p><p>​1F Salmon Factory Shop: 9:30 AM – 5:30 PM (April–December)</p><p>​</p>",
           "familyTip": "",
           "bookingStatus": "walk-in",
           "tags": [],
           "transitToNext": {
             "mode": "drive",
-            "duration": "33 min",
-            "distanceKm": 19.1,
-            "label": "Car · 19 km"
+            "duration": "17 min",
+            "distanceKm": 13.1,
+            "label": "Car · 13 km"
           }
         },
         {
