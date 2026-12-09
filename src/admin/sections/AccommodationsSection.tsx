@@ -2,6 +2,7 @@ import {
   AlertTriangle,
   BedDouble,
   Calendar,
+  Camera,
   Car,
   ExternalLink,
   Footprints,
@@ -9,15 +10,18 @@ import {
   MapPin,
   Pencil,
   Plus,
+  Sparkles,
   TrainFront,
   Trash2,
   X,
 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { StopPhotoImg } from '../../components/StopPhotoImg'
 import type {
   AccommodationInfo,
   ItineraryBundle,
   ItineraryDay,
+  StopPhoto,
   TransitLeg,
 } from '../../types/itinerary'
 import {
@@ -37,22 +41,34 @@ import {
   formatIsoDate,
   parseDisplayDateToIso,
 } from '../../utils/dates'
-import { parseGoogleMapsUrlOrCoords } from '../../utils/googleMaps'
+import {
+  googleFetchPlacePhotos,
+  hasGoogleMapsApiKey,
+  parseGoogleMapsUrlOrCoords,
+} from '../../utils/googleMaps'
 import {
   buildGoogleMapsPlaceUrl,
   type SimpleTransitMode,
 } from '../../utils/routing'
+import {
+  buildStopPhotoFields,
+  compressImageUrlToJpegDataUrl,
+  getAccommodationPhotos,
+  resolveStopImageUrl,
+} from '../../utils/stopImages'
 import { formatNoOrphans } from '../../utils/typography'
 import { FormattedDatePicker } from '../components/FormattedDatePicker'
 import {
   LocationAutocomplete,
   type LocationSuggestion,
 } from '../components/LocationAutocomplete'
+import { StopPhotoPicker } from '../components/StopPhotoPicker'
 import { CARD_CLS, INPUT_CLS, LABEL_CLS } from '../ui'
 
 interface AccommodationsSectionProps {
   bundle: ItineraryBundle
   onChange: (updater: (prev: ItineraryBundle) => ItineraryBundle) => void
+  onOpenPublish?: () => void
 }
 
 interface AccommodationDialogState {
@@ -67,6 +83,7 @@ interface AccommodationDialogState {
   lat: number | null
   lng: number | null
   googlePlaceId?: string
+  headerPhotos: StopPhoto[]
   checkInDate: string
   checkOutDate: string
   defaultTransitMode: SimpleTransitMode
@@ -121,14 +138,34 @@ function datesOverlapStay(
 export function AccommodationsSection({
   bundle,
   onChange,
+  onOpenPublish,
 }: AccommodationsSectionProps) {
   const { days, accommodations } = bundle
   const [dialog, setDialog] = useState<AccommodationDialogState | null>(null)
   const [recalculating, setRecalculating] = useState(false)
+  const [bulkCrawlMenuOpen, setBulkCrawlMenuOpen] = useState(false)
+  const bulkMenuRef = useRef<HTMLDivElement>(null)
+  const bulkAbortRef = useRef<AbortController | null>(null)
+  const [bulkPhotoState, setBulkPhotoState] = useState<{
+    running: boolean
+    completed: number
+    total: number
+    updated: number
+    currentLabel: string
+    message: string | null
+    error: string | null
+  } | null>(null)
 
   const sortedAccommodations = useMemo(
     () => sortAccommodationsByDate(accommodations, days),
     [accommodations, days],
+  )
+
+  const missingPhotosCount = useMemo(
+    () =>
+      sortedAccommodations.filter((acc) => getAccommodationPhotos(acc).length === 0)
+        .length,
+    [sortedAccommodations],
   )
 
   const firstDayRegion = days[0]?.region || 'Hokkaido'
@@ -142,6 +179,186 @@ export function AccommodationsSection({
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [dialog])
+
+  useEffect(() => {
+    if (!bulkCrawlMenuOpen) return
+    const handlePointerDown = (e: MouseEvent) => {
+      if (
+        bulkMenuRef.current &&
+        !bulkMenuRef.current.contains(e.target as Node)
+      ) {
+        setBulkCrawlMenuOpen(false)
+      }
+    }
+    window.addEventListener('mousedown', handlePointerDown)
+    return () => window.removeEventListener('mousedown', handlePointerDown)
+  }, [bulkCrawlMenuOpen])
+
+  useEffect(() => {
+    return () => {
+      bulkAbortRef.current?.abort()
+    }
+  }, [])
+
+  const handleBulkCrawlPhotos = async (scope: 'missing' | 'all') => {
+    setBulkCrawlMenuOpen(false)
+    if (!hasGoogleMapsApiKey()) {
+      setBulkPhotoState({
+        running: false,
+        completed: 0,
+        total: 0,
+        updated: 0,
+        currentLabel: '',
+        message: null,
+        error:
+          'Add your Google Maps API key in Publish & Sync first to auto-crawl Google Maps photos.',
+      })
+      return
+    }
+
+    const queue = sortedAccommodations.filter(
+      (acc) => scope === 'all' || getAccommodationPhotos(acc).length === 0,
+    )
+
+    if (queue.length === 0) {
+      setBulkPhotoState({
+        running: false,
+        completed: 0,
+        total: 0,
+        updated: 0,
+        currentLabel: '',
+        message: 'Every accommodation already has a header photo!',
+        error: null,
+      })
+      return
+    }
+
+    bulkAbortRef.current?.abort()
+    const controller = new AbortController()
+    bulkAbortRef.current = controller
+
+    let updated = 0
+    let firstError: string | null = null
+
+    setBulkPhotoState({
+      running: true,
+      completed: 0,
+      total: queue.length,
+      updated: 0,
+      currentLabel: queue[0].name,
+      message: null,
+      error: null,
+    })
+
+    for (let i = 0; i < queue.length; i += 1) {
+      if (controller.signal.aborted) break
+      const acc = queue[i]
+      setBulkPhotoState((prev) =>
+        prev
+          ? {
+              ...prev,
+              completed: i,
+              currentLabel: acc.name,
+            }
+          : null,
+      )
+
+      const coords = getAccommodationCoords(acc, days)
+      const res = await googleFetchPlacePhotos(
+        {
+          placeId: coords?.googlePlaceId ?? acc.googlePlaceId,
+          title: acc.name,
+          japaneseName: acc.japaneseName,
+          location: getAccommodationLocationLabel(acc),
+          lat: coords?.lat,
+          lng: coords?.lng,
+        },
+        {
+          maxPhotos: 4,
+          maxWidthPx: 1200,
+          signal: controller.signal,
+        },
+      )
+
+      if (controller.signal.aborted) break
+
+      const bestPhoto = res.photos[0]
+      if (bestPhoto) {
+        const captured = await compressImageUrlToJpegDataUrl(
+          bestPhoto.photoUri,
+          { maxWidth: 960, quality: 0.78 },
+        )
+        const attribution = bestPhoto.authorName
+          ? `Photo · ${bestPhoto.authorName} (Google Maps)`
+          : 'Photo · Google Maps'
+        const finalUrl = captured ?? bestPhoto.photoUri
+        updated += 1
+        onChange((prev) => ({
+          ...prev,
+          accommodations: prev.accommodations.map((curr) =>
+            curr.id === acc.id
+              ? {
+                  ...curr,
+                  googlePlaceId: res.placeId || curr.googlePlaceId,
+                  ...buildStopPhotoFields(
+                    [
+                      {
+                        url: finalUrl,
+                        alt: curr.headerImageAlt || curr.name,
+                        attribution,
+                      },
+                    ],
+                    curr.name,
+                  ),
+                }
+              : curr,
+          ),
+        }))
+      } else if (res.error && !firstError) {
+        firstError = res.error
+      }
+
+      setBulkPhotoState((prev) =>
+        prev
+          ? {
+              ...prev,
+              completed: i + 1,
+              updated,
+            }
+          : null,
+      )
+    }
+
+    if (controller.signal.aborted) {
+      setBulkPhotoState({
+        running: false,
+        completed: updated,
+        total: queue.length,
+        updated,
+        currentLabel: '',
+        message: `Cancelled. Updated ${updated} accommodation photo${updated === 1 ? '' : 's'} so far.`,
+        error: null,
+      })
+      return
+    }
+
+    setBulkPhotoState({
+      running: false,
+      completed: queue.length,
+      total: queue.length,
+      updated,
+      currentLabel: '',
+      message:
+        updated > 0
+          ? `Crawled Google Maps and updated ${updated} of ${queue.length} accommodation photo${queue.length === 1 ? '' : 's'}. Click "Update Main Site" to save and publish them.`
+          : null,
+      error:
+        updated === 0
+          ? firstError ||
+            'Could not find Google Maps photos for those accommodations.'
+          : null,
+    })
+  }
 
   const recalculateAffectedDays = async (
     nextAccommodations: AccommodationInfo[],
@@ -265,6 +482,7 @@ export function AccommodationsSection({
       lat: null,
       lng: null,
       googlePlaceId: undefined,
+      headerPhotos: [],
       checkInDate: defaults.checkInDate,
       checkOutDate: defaults.checkOutDate,
       defaultTransitMode: 'train',
@@ -287,6 +505,7 @@ export function AccommodationsSection({
       lat: coords?.lat ?? null,
       lng: coords?.lng ?? null,
       googlePlaceId: coords?.googlePlaceId ?? acc.googlePlaceId,
+      headerPhotos: getAccommodationPhotos(acc),
       checkInDate: bounds.checkInIso,
       checkOutDate: bounds.checkOutIso || bounds.checkInIso,
       defaultTransitMode: normalizeSimpleTransitMode(acc.defaultTransitMode),
@@ -357,6 +576,7 @@ export function AccommodationsSection({
       !existing ||
       normalizeSimpleTransitMode(existing.defaultTransitMode) !==
         dialog.defaultTransitMode
+    const photoFields = buildStopPhotoFields(dialog.headerPhotos, cleanName)
 
     const nextAcc: AccommodationInfo = {
       id: savedId,
@@ -374,6 +594,7 @@ export function AccommodationsSection({
       lat: dialog.lat ?? resolvedPaste?.lat ?? undefined,
       lng: dialog.lng ?? resolvedPaste?.lng ?? undefined,
       googlePlaceId: dialog.googlePlaceId,
+      ...photoFields,
       defaultTransitMode: dialog.defaultTransitMode,
       familyPerk: existing?.familyPerk || '',
       status: existing?.status || 'booked',
@@ -498,18 +719,68 @@ export function AccommodationsSection({
               Accommodations ({sortedAccommodations.length})
             </h2>
             <p className="mt-0.5 text-xs text-[#64748B]">
-              Add hotels or ryokans with lodging dates and preferred transit
-              mode. Each stay appears under the daily title and at the start
-              &amp; end of each day&apos;s itinerary with transit times.
+              Add hotels or ryokans with lodging dates, photos, and preferred
+              transit mode. Each stay appears under the daily title and at the
+              start &amp; end of each day&apos;s itinerary with transit times.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {recalculating && (
               <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#F1F5F9] px-2.5 py-1.5 text-[11px] font-semibold text-[#475569]">
                 <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1E7A6E]" />
                 <span>Updating transit times...</span>
               </span>
             )}
+
+            {sortedAccommodations.length > 0 && (
+              <div ref={bulkMenuRef} className="relative">
+                <button
+                  id="admin-crawl-acc-photos-btn"
+                  type="button"
+                  disabled={Boolean(bulkPhotoState?.running)}
+                  onClick={() => setBulkCrawlMenuOpen((open) => !open)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE2EC] bg-white px-3 py-2 text-xs font-semibold text-[#1B365D] shadow-2xs transition-colors hover:bg-slate-50 disabled:opacity-50"
+                  title="Auto-crawl Google Maps photos for accommodations"
+                >
+                  {bulkPhotoState?.running ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1E7A6E]" />
+                  ) : (
+                    <Sparkles className="h-3.5 w-3.5 text-[#1E7A6E]" />
+                  )}
+                  <span>Crawl Google Maps Photos</span>
+                </button>
+
+                {bulkCrawlMenuOpen && (
+                  <div className="absolute right-0 z-30 mt-1.5 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#DCE2EC] bg-white p-1.5 shadow-xl">
+                    <div className="px-2.5 py-1.5 text-[10px] font-bold tracking-wider text-[#64748B] uppercase">
+                      Auto-Pick Best Landscape Photo
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleBulkCrawlPhotos('missing')}
+                      className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#111827] hover:bg-slate-100"
+                    >
+                      <span>Fill missing accommodations</span>
+                      <span className="font-mono-code text-[10px] text-[#64748B]">
+                        {missingPhotosCount}
+                      </span>
+                    </button>
+                    <div className="my-1 border-t border-[#F1F5F9]" />
+                    <button
+                      type="button"
+                      onClick={() => void handleBulkCrawlPhotos('all')}
+                      className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#475569] hover:bg-slate-100"
+                    >
+                      <span>Refresh all accommodations</span>
+                      <span className="font-mono-code text-[10px] text-[#64748B]">
+                        {sortedAccommodations.length}
+                      </span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
             <button
               id="admin-add-accommodation-btn"
               type="button"
@@ -521,6 +792,62 @@ export function AccommodationsSection({
             </button>
           </div>
         </div>
+
+        {bulkPhotoState && (
+          <div
+            className={`mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+              bulkPhotoState.error
+                ? 'border-amber-200 bg-amber-50 text-amber-900'
+                : bulkPhotoState.running
+                  ? 'border-sky-200 bg-sky-50 text-sky-900'
+                  : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+            }`}
+          >
+            <div className="flex min-w-0 items-center gap-2">
+              {bulkPhotoState.running ? (
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin text-sky-600" />
+              ) : (
+                <Camera className="h-4 w-4 shrink-0" />
+              )}
+              <span className="min-w-0">
+                {bulkPhotoState.running
+                  ? `Crawling Google Maps photos (${bulkPhotoState.completed + 1} / ${bulkPhotoState.total}): ${bulkPhotoState.currentLabel}...`
+                  : bulkPhotoState.error || bulkPhotoState.message}
+              </span>
+            </div>
+            <div className="flex shrink-0 items-center gap-2">
+              {bulkPhotoState.error &&
+                !hasGoogleMapsApiKey() &&
+                onOpenPublish && (
+                  <button
+                    type="button"
+                    onClick={onOpenPublish}
+                    className="rounded-lg bg-amber-700 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-800"
+                  >
+                    Open Publish &amp; Sync
+                  </button>
+                )}
+              {bulkPhotoState.running ? (
+                <button
+                  type="button"
+                  onClick={() => bulkAbortRef.current?.abort()}
+                  className="rounded-lg border border-current/25 bg-white px-2.5 py-1 text-[11px] font-semibold hover:bg-slate-50"
+                >
+                  Cancel
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setBulkPhotoState(null)}
+                  className="rounded-lg p-1 opacity-70 hover:bg-black/5 hover:opacity-100"
+                  aria-label="Dismiss photo crawl status"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Accommodation Cards */}
@@ -570,6 +897,8 @@ export function AccommodationsSection({
               'acc-list',
               days,
             )
+            const accPhotos = getAccommodationPhotos(acc)
+            const coverPhoto = accPhotos[0]
 
             return (
               <article
@@ -643,6 +972,44 @@ export function AccommodationsSection({
                   </div>
                 )}
 
+                {/* Accommodation Cover Photo Preview */}
+                {coverPhoto && resolveStopImageUrl(coverPhoto.url) && (
+                  <div className="mt-2.5">
+                    <div className="relative overflow-hidden rounded-xl border border-[#E5E9F0] bg-slate-100">
+                      <StopPhotoImg
+                        rawUrl={coverPhoto.url}
+                        alt={coverPhoto.alt?.trim() || acc.name}
+                        loading="lazy"
+                        className="aspect-[16/9] max-h-44 w-full object-cover"
+                      />
+                      {accPhotos.length > 1 && (
+                        <span className="pointer-events-none absolute top-2 right-2 rounded-full bg-black/60 px-2 py-0.5 font-mono-code text-[10px] font-bold text-white backdrop-blur-xs">
+                          {accPhotos.length} photos
+                        </span>
+                      )}
+                      {coverPhoto.attribution?.trim() && (
+                        <span className="pointer-events-none absolute right-2 bottom-2 max-w-[85%] truncate rounded-md bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white/95">
+                          {coverPhoto.attribution.trim()}
+                        </span>
+                      )}
+                    </div>
+                    {accPhotos.length > 1 && (
+                      <div className="mt-1.5 flex items-center justify-center gap-1">
+                        {accPhotos.map((_, pIdx) => (
+                          <span
+                            key={pIdx}
+                            className={`block h-1.5 rounded-full ${
+                              pIdx === 0
+                                ? 'w-3.5 bg-[#1E7A6E]'
+                                : 'w-1.5 bg-slate-300'
+                            }`}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Footer: Transit Mode & Card Actions */}
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2.5">
                   <div className="flex flex-wrap items-center gap-1">
@@ -711,7 +1078,7 @@ export function AccommodationsSection({
       {/* Add / Edit Accommodation Modal Dialog */}
       {dialog && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-[#0F172A]/50 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-[#0F172A]/50 p-3 backdrop-blur-xs sm:p-4"
           onMouseDown={(e) => {
             if (e.target === e.currentTarget) setDialog(null)
           }}
@@ -720,7 +1087,7 @@ export function AccommodationsSection({
             role="dialog"
             aria-modal="true"
             aria-labelledby="acc-dialog-title"
-            className="my-auto w-full max-w-xl rounded-2xl border border-[#E5E9F0] bg-white p-5 shadow-2xl"
+            className="my-auto w-full max-w-2xl rounded-2xl border border-[#E5E9F0] bg-white p-4 shadow-2xl sm:p-5"
           >
             <div className="flex items-center justify-between gap-2 border-b border-[#F1F5F9] pb-3">
               <div>
@@ -733,8 +1100,8 @@ export function AccommodationsSection({
                     : 'Edit Accommodation'}
                 </h3>
                 <p className="text-xs text-[#64748B]">
-                  Search your hotel or ryokan from Google Maps suggestions and
-                  set your lodging dates.
+                  Search your hotel or ryokan from Google Maps suggestions, set
+                  lodging dates, and crawl or pick photos.
                 </p>
               </div>
               <button
@@ -890,6 +1257,38 @@ export function AccommodationsSection({
                   )}
                 </div>
               )}
+
+              {/* Header Photos Picker (Google Maps crawl, Wikimedia, Upload, Paste, URL) */}
+              <StopPhotoPicker
+                key={`photo-${dialog.accommodationId ?? 'new-acc'}`}
+                title={dialog.name}
+                japaneseName={dialog.japaneseName}
+                location={dialog.location}
+                lat={dialog.lat}
+                lng={dialog.lng}
+                googlePlaceId={dialog.googlePlaceId}
+                photos={dialog.headerPhotos}
+                entityLabel="accommodation"
+                onChangePhotos={({ photos, resolvedPlaceId }) =>
+                  setDialog((prev) =>
+                    prev
+                      ? {
+                          ...prev,
+                          headerPhotos: photos,
+                          googlePlaceId: resolvedPlaceId ?? prev.googlePlaceId,
+                        }
+                      : null,
+                  )
+                }
+                onOpenPublishSettings={
+                  onOpenPublish
+                    ? () => {
+                        setDialog(null)
+                        onOpenPublish()
+                      }
+                    : undefined
+                }
+              />
 
               {/* Default Mode of Transit */}
               <div>

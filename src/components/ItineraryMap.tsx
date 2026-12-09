@@ -36,6 +36,7 @@ import {
 } from '../utils/routing'
 import { isRichTextEmpty } from '../utils/sanitizeHtml'
 import {
+  getAccommodationPhotos,
   getStopImageFallbackUrl,
   getStopPhotos,
   resolveStopImageUrl,
@@ -176,6 +177,15 @@ function buildAccommodationPopupHtml(
   const t = palette.tokens
   const mapsUrl = buildGoogleMapsPlaceUrl(accStop)
   const loc = getAccommodationLocationLabel(acc)
+  const accPhotos = getAccommodationPhotos(acc)
+  const coverPhoto = accPhotos[0]
+  const headerImgUrl = resolveStopImageUrl(coverPhoto?.url)
+  const fallbackImgUrl = getStopImageFallbackUrl(coverPhoto?.url)
+  const photoCount = accPhotos.length
+  const imgErrorHandler =
+    fallbackImgUrl && fallbackImgUrl !== headerImgUrl
+      ? `if(!this.dataset.fb){this.dataset.fb='1';this.src='${escapeHtml(fallbackImgUrl)}';}else{this.parentElement.style.display='none';}`
+      : `this.parentElement.style.display='none'`
 
   return `
     <div style="padding: 12px 14px; font-family: Inter, sans-serif; border-top: 3px solid ${pinColor};">
@@ -193,6 +203,15 @@ function buildAccommodationPopupHtml(
       ${
         loc
           ? `<div style="font-size:0.6875rem; color:${t.inkMuted}; margin-top:2px; text-wrap:pretty; hyphens:none;">${escapeHtml(formatNoOrphans(loc, { mode: 'body' }))}</div>`
+          : ''
+      }
+      ${
+        headerImgUrl
+          ? `<div data-lightbox-acc-id="${escapeHtml(acc.id)}" role="button" tabindex="0" aria-label="View full size photo of ${escapeHtml(acc.name)}" style="position:relative; margin-top:8px; cursor:zoom-in;"><img src="${escapeHtml(headerImgUrl)}" alt="${escapeHtml(coverPhoto?.alt?.trim() || acc.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="${imgErrorHandler}" style="width:100%; height:92px; object-fit:cover; border-radius:8px; display:block; border:1px solid ${t.border};" />${
+              photoCount > 1
+                ? `<span style="position:absolute; right:6px; bottom:6px; background:rgba(0,0,0,0.58); color:#fff; font-size:0.625rem; font-weight:600; padding:1px 6px; border-radius:9999px;">1 / ${photoCount}</span>`
+                : ''
+            }</div>`
           : ''
       }
       <div style="display:flex; align-items:center; justify-content:flex-end; border-top:1px solid ${t.border}; padding-top:8px; margin-top:8px;">
@@ -234,6 +253,7 @@ export function ItineraryMap({
   const pendingFitRef = useRef<boolean>(false)
   const onOpenPhotoLightboxRef = useRef(onOpenPhotoLightbox)
   const flatVisibleStopsRef = useRef<{ day: ItineraryDay; stop: ItineraryStop }[]>([])
+  const accommodationsRef = useRef<AccommodationInfo[]>(accommodations)
 
   const [tileStyle, setTileStyle] = useState<TileStyleId>('esri-street')
   const [showRoutes, setShowRoutes] = useState(true)
@@ -242,6 +262,10 @@ export function ItineraryMap({
   useEffect(() => {
     onOpenPhotoLightboxRef.current = onOpenPhotoLightbox
   }, [onOpenPhotoLightbox])
+
+  useEffect(() => {
+    accommodationsRef.current = accommodations
+  }, [accommodations])
 
   useEffect(() => {
     return subscribeGoogleMapsKeyChange(() => {
@@ -308,40 +332,62 @@ export function ItineraryMap({
 
       const popupEl = e.popup.getElement()
       const trigger = popupEl?.querySelector<HTMLElement>(
-        '[data-lightbox-stop-id]',
+        '[data-lightbox-stop-id], [data-lightbox-acc-id]',
       )
       if (!trigger) return
 
-      const openForStop = (ev: Event) => {
+      const openForTrigger = (ev: Event) => {
         ev.preventDefault()
         ev.stopPropagation()
+
         const stopId = trigger.dataset.lightboxStopId
-        if (!stopId) return
-        const entry = flatVisibleStopsRef.current.find(
-          (item) => item.stop.id === stopId,
-        )
-        if (!entry) return
-        const photos: LightboxPhoto[] = getStopPhotos(entry.stop)
-          .map((photo): LightboxPhoto | null => {
-            if (!resolveStopImageUrl(photo.url)) return null
-            return {
-              rawUrl: photo.url,
-              alt: photo.alt?.trim() || entry.stop.title,
-              attribution: photo.attribution?.trim() || undefined,
-            }
-          })
-          .filter((item): item is LightboxPhoto => item !== null)
-        if (photos.length > 0) {
-          onOpenPhotoLightboxRef.current?.(photos, 0, entry.stop.title)
+        if (stopId) {
+          const entry = flatVisibleStopsRef.current.find(
+            (item) => item.stop.id === stopId,
+          )
+          if (!entry) return
+          const photos: LightboxPhoto[] = getStopPhotos(entry.stop)
+            .map((photo): LightboxPhoto | null => {
+              if (!resolveStopImageUrl(photo.url)) return null
+              return {
+                rawUrl: photo.url,
+                alt: photo.alt?.trim() || entry.stop.title,
+                attribution: photo.attribution?.trim() || undefined,
+              }
+            })
+            .filter((item): item is LightboxPhoto => item !== null)
+          if (photos.length > 0) {
+            onOpenPhotoLightboxRef.current?.(photos, 0, entry.stop.title)
+          }
+          return
+        }
+
+        const accId = trigger.dataset.lightboxAccId
+        if (accId) {
+          const acc = accommodationsRef.current.find((item) => item.id === accId)
+          if (!acc) return
+          const photos: LightboxPhoto[] = getAccommodationPhotos(acc)
+            .map((photo): LightboxPhoto | null => {
+              if (!resolveStopImageUrl(photo.url)) return null
+              return {
+                rawUrl: photo.url,
+                alt: photo.alt?.trim() || acc.name,
+                attribution: photo.attribution?.trim() || undefined,
+              }
+            })
+            .filter((item): item is LightboxPhoto => item !== null)
+          if (photos.length > 0) {
+            onOpenPhotoLightboxRef.current?.(photos, 0, acc.name)
+          }
         }
       }
 
-      trigger.addEventListener('click', openForStop, { signal })
+      trigger.addEventListener('click', openForTrigger, { signal })
       trigger.addEventListener(
         'keydown',
         (ev: KeyboardEvent) => {
           if (ev.key === 'Enter' || ev.key === ' ') {
-            openForStop(ev)
+            openForTrigger(ev)
           }
         },
         { signal },

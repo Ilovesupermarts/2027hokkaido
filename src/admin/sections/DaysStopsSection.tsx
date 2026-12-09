@@ -59,6 +59,7 @@ import { isRichTextEmpty, sanitizeRichTextHtml } from '../../utils/sanitizeHtml'
 import {
   buildStopPhotoFields,
   compressImageUrlToJpegDataUrl,
+  getAccommodationPhotos,
   getStopPhotos,
   resolveStopImageUrl,
 } from '../../utils/stopImages'
@@ -1684,6 +1685,28 @@ export function DaysStopsSection({
                             </span>
                           </div>
                         )}
+                        {(() => {
+                          const startPhotos = getAccommodationPhotos(startAcc)
+                          const cover = startPhotos[0]
+                          if (!cover || !resolveStopImageUrl(cover.url)) {
+                            return null
+                          }
+                          return (
+                            <div className="relative mt-2 overflow-hidden rounded-xl border border-[#E5E9F0] bg-slate-100">
+                              <StopPhotoImg
+                                rawUrl={cover.url}
+                                alt={cover.alt?.trim() || startAcc.name}
+                                loading="lazy"
+                                className="aspect-[16/9] max-h-36 w-full object-cover"
+                              />
+                              {startPhotos.length > 1 && (
+                                <span className="pointer-events-none absolute top-2 right-2 rounded-full bg-black/60 px-2 py-0.5 font-mono-code text-[10px] font-bold text-white backdrop-blur-xs">
+                                  {startPhotos.length} photos
+                                </span>
+                              )}
+                            </div>
+                          )
+                        })()}
                       </div>
 
                       {/* Transit Connector: Start Accommodation -> First Stop */}
@@ -2270,6 +2293,28 @@ export function DaysStopsSection({
                             </span>
                           </div>
                         )}
+                        {(() => {
+                          const endPhotos = getAccommodationPhotos(endAcc)
+                          const cover = endPhotos[0]
+                          if (!cover || !resolveStopImageUrl(cover.url)) {
+                            return null
+                          }
+                          return (
+                            <div className="relative mt-2 overflow-hidden rounded-xl border border-[#E5E9F0] bg-slate-100">
+                              <StopPhotoImg
+                                rawUrl={cover.url}
+                                alt={cover.alt?.trim() || endAcc.name}
+                                loading="lazy"
+                                className="aspect-[16/9] max-h-36 w-full object-cover"
+                              />
+                              {endPhotos.length > 1 && (
+                                <span className="pointer-events-none absolute top-2 right-2 rounded-full bg-black/60 px-2 py-0.5 font-mono-code text-[10px] font-bold text-white backdrop-blur-xs">
+                                  {endPhotos.length} photos
+                                </span>
+                              )}
+                            </div>
+                          )
+                        })()}
                       </div>
                     </div>
                   )

@@ -1,7 +1,12 @@
-import type { ItineraryStop, StopPhoto } from '../types/itinerary'
+import type {
+  AccommodationInfo,
+  ItineraryBundle,
+  ItineraryStop,
+  StopPhoto,
+} from '../types/itinerary'
 
 /**
- * Maximum number of header photos allowed per itinerary stop.
+ * Maximum number of header photos allowed per itinerary stop or accommodation.
  */
 export const MAX_STOP_PHOTOS = 8
 
@@ -182,6 +187,44 @@ export function getStopPhotos(
     ]
   }
   return []
+}
+
+/**
+ * Returns the normalized list of up to 8 header photos for an accommodation.
+ */
+export function getAccommodationPhotos(
+  acc: Pick<
+    AccommodationInfo,
+    | 'headerPhotos'
+    | 'headerImage'
+    | 'headerImageAlt'
+    | 'headerImageAttribution'
+    | 'name'
+  >,
+): StopPhoto[] {
+  return getStopPhotos({
+    headerPhotos: acc.headerPhotos,
+    headerImage: acc.headerImage,
+    headerImageAlt: acc.headerImageAlt,
+    headerImageAttribution: acc.headerImageAttribution,
+    title: acc.name,
+  })
+}
+
+/**
+ * Counts all photos across itinerary stops and accommodations in a bundle.
+ */
+export function countBundlePhotos(bundle: ItineraryBundle): number {
+  const stopPhotos = bundle.days.reduce(
+    (sum, d) =>
+      sum + d.stops.reduce((s, stop) => s + getStopPhotos(stop).length, 0),
+    0,
+  )
+  const accPhotos = (bundle.accommodations ?? []).reduce(
+    (sum, acc) => sum + getAccommodationPhotos(acc).length,
+    0,
+  )
+  return stopPhotos + accPhotos
 }
 
 /**

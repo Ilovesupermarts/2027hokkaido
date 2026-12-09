@@ -45,6 +45,7 @@ interface StopPhotoPickerProps {
   lng: number | null
   googlePlaceId?: string
   photos: StopPhoto[]
+  entityLabel?: string
   onChangePhotos: (next: {
     photos: StopPhoto[]
     resolvedPlaceId?: string
@@ -60,18 +61,25 @@ export function StopPhotoPicker({
   lng,
   googlePlaceId,
   photos: selectedPhotos,
+  entityLabel = 'stop',
   onChangePhotos,
   onOpenPublishSettings,
 }: StopPhotoPickerProps) {
   const [hasGmapsKey, setHasGmapsKey] = useState(() => hasGoogleMapsApiKey())
   const [crawling, setCrawling] = useState(false)
   const [busyPhotoKey, setBusyPhotoKey] = useState<string | null>(null)
-  const [gmapPhotos, setGmapPhotos] = useState<GooglePlacePhoto[]>([])
   const [photoKeyByUrl, setPhotoKeyByUrl] = useState<Record<string, string>>({})
-  const [resolvedPlaceId, setResolvedPlaceId] = useState<string>(
-    googlePlaceId ?? '',
-  )
-  const [placeLabel, setPlaceLabel] = useState<string>('')
+  const [gmapCrawl, setGmapCrawl] = useState<{
+    forPlaceId: string
+    resolvedPlaceId: string
+    placeLabel: string
+    photos: GooglePlacePhoto[]
+  }>(() => ({
+    forPlaceId: googlePlaceId?.trim() ?? '',
+    resolvedPlaceId: googlePlaceId?.trim() ?? '',
+    placeLabel: '',
+    photos: [],
+  }))
   const [crawlError, setCrawlError] = useState<string | null>(null)
   const [pasteHint, setPasteHint] = useState<string | null>(null)
   const [pasting, setPasting] = useState(false)
@@ -94,6 +102,17 @@ export function StopPhotoPicker({
   const fileInputRef = useRef<HTMLInputElement>(null)
   const abortRef = useRef<AbortController | null>(null)
   const wikiAbortRef = useRef<AbortController | null>(null)
+
+  const normalizedPropPlaceId = googlePlaceId?.trim() ?? ''
+  const isCrawlForCurrentPlace =
+    normalizedPropPlaceId === gmapCrawl.forPlaceId ||
+    (normalizedPropPlaceId !== '' &&
+      normalizedPropPlaceId === gmapCrawl.resolvedPlaceId)
+  const gmapPhotos = isCrawlForCurrentPlace ? gmapCrawl.photos : []
+  const resolvedPlaceId = isCrawlForCurrentPlace
+    ? gmapCrawl.resolvedPlaceId
+    : normalizedPropPlaceId
+  const placeLabel = isCrawlForCurrentPlace ? gmapCrawl.placeLabel : ''
 
   useEffect(() => {
     return subscribeGoogleMapsKeyChange(() => {
@@ -122,7 +141,7 @@ export function StopPhotoPicker({
   const remainingSlots = Math.max(0, MAX_STOP_PHOTOS - selectedPhotos.length)
   const atLimit = remainingSlots === 0
 
-  const effectivePlaceId = googlePlaceId?.trim() || resolvedPlaceId.trim()
+  const effectivePlaceId = normalizedPropPlaceId || resolvedPlaceId.trim()
   const googleMapsPlaceUrl = (() => {
     const query = encodeURIComponent(
       placeLabel.trim() || title.trim() || location?.trim() || 'Hokkaido',
@@ -143,7 +162,7 @@ export function StopPhotoPicker({
     try {
       const res = await googleFetchPlacePhotos(
         {
-          placeId: googlePlaceId || resolvedPlaceId || undefined,
+          placeId: effectivePlaceId || undefined,
           title: title.trim() || location?.trim() || '',
           japaneseName,
           location,
@@ -158,13 +177,12 @@ export function StopPhotoPicker({
         },
       )
       if (controller.signal.aborted) return
-      if (res.placeId) {
-        setResolvedPlaceId(res.placeId)
-      }
-      if (res.placeName) {
-        setPlaceLabel(res.placeName)
-      }
-      setGmapPhotos(res.photos)
+      setGmapCrawl({
+        forPlaceId: normalizedPropPlaceId,
+        resolvedPlaceId: res.placeId || normalizedPropPlaceId,
+        placeLabel: res.placeName || '',
+        photos: res.photos,
+      })
       if (res.error) {
         setCrawlError(res.error)
       }
@@ -342,7 +360,7 @@ export function StopPhotoPicker({
     setUploading(true)
     setCrawlError(
       files.length > remainingSlots
-        ? `Only added the first ${remainingSlots} photo${remainingSlots === 1 ? '' : 's'} (max ${MAX_STOP_PHOTOS} per stop).`
+        ? `Only added the first ${remainingSlots} photo${remainingSlots === 1 ? '' : 's'} (max ${MAX_STOP_PHOTOS} per ${entityLabel}).`
         : null,
     )
 
@@ -490,7 +508,7 @@ export function StopPhotoPicker({
       return
     }
     if (selectedPhotos.some((p) => p.url === clean)) {
-      setCrawlError('That image URL is already in this stop’s gallery.')
+      setCrawlError(`That image URL is already in this ${entityLabel}’s gallery.`)
       return
     }
     setCrawlError(null)

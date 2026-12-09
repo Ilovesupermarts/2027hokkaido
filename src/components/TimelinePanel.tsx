@@ -668,7 +668,7 @@ export function TimelinePanel({
                   {/* Start of Day: Accommodation + Transit to First Stop */}
                   {startAcc && startAccStop && stops[0] && (
                     <div>
-                      <div className="washi-card relative overflow-hidden rounded-2xl border p-3 sm:p-3.5">
+                      <div className="washi-card group relative overflow-hidden rounded-2xl border p-3 sm:p-3.5">
                         <span
                           className="absolute inset-y-3 left-0 w-[3px] rounded-r-full"
                           style={{
@@ -677,44 +677,52 @@ export function TimelinePanel({
                           }}
                           aria-hidden="true"
                         />
-                        <div className="flex items-start gap-2.5 pl-1.5">
-                          <span
-                            className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-white shadow-xs ring-2 ring-[#FFFDF9] sm:h-8 sm:w-8"
-                            style={{ backgroundColor: dayColor }}
-                            aria-label="Start accommodation"
-                          >
-                            <BedDouble className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="text-[0.625rem] font-bold tracking-wider text-[var(--wada-ink-muted)] uppercase">
-                              {dayAcc.isStartCheckout
-                                ? 'Start · Check-out Accommodation'
-                                : 'Start · Accommodation'}
+                        <div className="min-w-0 pl-1.5">
+                          <div className="flex items-start gap-2.5">
+                            <span
+                              className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-white shadow-xs ring-2 ring-[#FFFDF9] sm:h-8 sm:w-8"
+                              style={{ backgroundColor: dayColor }}
+                              aria-label="Start accommodation"
+                            >
+                              <BedDouble className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="text-[0.625rem] font-bold tracking-wider text-[var(--wada-ink-muted)] uppercase">
+                                {dayAcc.isStartCheckout
+                                  ? 'Start · Check-out Accommodation'
+                                  : 'Start · Accommodation'}
+                              </div>
+                              <div className="mt-0.5 text-[0.875rem] leading-snug font-bold break-words text-balance text-[var(--wada-ink)]">
+                                {formatNoOrphans(startAcc.name, {
+                                  mode: 'title',
+                                })}
+                              </div>
+                              {getAccommodationLocationLabel(startAcc) && (
+                                <a
+                                  href={buildGoogleMapsPlaceUrl(startAccStop)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="mt-1 inline-flex items-start gap-1 text-[0.6875rem] leading-snug font-medium underline decoration-current/35 underline-offset-2 transition-colors hover:decoration-current"
+                                  style={{ color: tokens.secondaryDeep }}
+                                  title="Open accommodation in Google Maps"
+                                >
+                                  <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
+                                  <span className="min-w-0 break-words text-pretty">
+                                    {formatNoOrphans(
+                                      getAccommodationLocationLabel(startAcc),
+                                      { mode: 'body' },
+                                    )}
+                                  </span>
+                                </a>
+                              )}
                             </div>
-                            <div className="mt-0.5 text-[0.875rem] leading-snug font-bold break-words text-balance text-[var(--wada-ink)]">
-                              {formatNoOrphans(startAcc.name, {
-                                mode: 'title',
-                              })}
-                            </div>
-                            {getAccommodationLocationLabel(startAcc) && (
-                              <a
-                                href={buildGoogleMapsPlaceUrl(startAccStop)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="mt-1 inline-flex items-start gap-1 text-[0.6875rem] leading-snug font-medium underline decoration-current/35 underline-offset-2 transition-colors hover:decoration-current"
-                                style={{ color: tokens.secondaryDeep }}
-                                title="Open accommodation in Google Maps"
-                              >
-                                <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
-                                <span className="min-w-0 break-words text-pretty">
-                                  {formatNoOrphans(
-                                    getAccommodationLocationLabel(startAcc),
-                                    { mode: 'body' },
-                                  )}
-                                </span>
-                              </a>
-                            )}
                           </div>
+
+                          <StopHeaderPhoto
+                            stop={startAccStop}
+                            accentColor={dayColor}
+                            onOpenPhotoLightbox={onOpenPhotoLightbox}
+                          />
                         </div>
                       </div>
 
@@ -1105,7 +1113,7 @@ export function TimelinePanel({
                         )}
                       </div>
 
-                      <div className="washi-card relative overflow-hidden rounded-2xl border p-3 sm:p-3.5">
+                      <div className="washi-card group relative overflow-hidden rounded-2xl border p-3 sm:p-3.5">
                         <span
                           className="absolute inset-y-3 left-0 w-[3px] rounded-r-full"
                           style={{
@@ -1114,42 +1122,50 @@ export function TimelinePanel({
                           }}
                           aria-hidden="true"
                         />
-                        <div className="flex items-start gap-2.5 pl-1.5">
-                          <span
-                            className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-white shadow-xs ring-2 ring-[#FFFDF9] sm:h-8 sm:w-8"
-                            style={{ backgroundColor: tokens.botanical }}
-                            aria-label="End accommodation"
-                          >
-                            <BedDouble className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                          </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="text-[0.625rem] font-bold tracking-wider text-[var(--wada-ink-muted)] uppercase">
-                              {dayAcc.isEndCheckin
-                                ? 'End · Check-in Accommodation'
-                                : 'End · Accommodation'}
+                        <div className="min-w-0 pl-1.5">
+                          <div className="flex items-start gap-2.5">
+                            <span
+                              className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl text-white shadow-xs ring-2 ring-[#FFFDF9] sm:h-8 sm:w-8"
+                              style={{ backgroundColor: tokens.botanical }}
+                              aria-label="End accommodation"
+                            >
+                              <BedDouble className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="text-[0.625rem] font-bold tracking-wider text-[var(--wada-ink-muted)] uppercase">
+                                {dayAcc.isEndCheckin
+                                  ? 'End · Check-in Accommodation'
+                                  : 'End · Accommodation'}
+                              </div>
+                              <div className="mt-0.5 text-[0.875rem] leading-snug font-bold break-words text-balance text-[var(--wada-ink)]">
+                                {formatNoOrphans(endAcc.name, { mode: 'title' })}
+                              </div>
+                              {getAccommodationLocationLabel(endAcc) && (
+                                <a
+                                  href={buildGoogleMapsPlaceUrl(endAccStop)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="mt-1 inline-flex items-start gap-1 text-[0.6875rem] leading-snug font-medium underline decoration-current/35 underline-offset-2 transition-colors hover:decoration-current"
+                                  style={{ color: tokens.secondaryDeep }}
+                                  title="Open accommodation in Google Maps"
+                                >
+                                  <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
+                                  <span className="min-w-0 break-words text-pretty">
+                                    {formatNoOrphans(
+                                      getAccommodationLocationLabel(endAcc),
+                                      { mode: 'body' },
+                                    )}
+                                  </span>
+                                </a>
+                              )}
                             </div>
-                            <div className="mt-0.5 text-[0.875rem] leading-snug font-bold break-words text-balance text-[var(--wada-ink)]">
-                              {formatNoOrphans(endAcc.name, { mode: 'title' })}
-                            </div>
-                            {getAccommodationLocationLabel(endAcc) && (
-                              <a
-                                href={buildGoogleMapsPlaceUrl(endAccStop)}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="mt-1 inline-flex items-start gap-1 text-[0.6875rem] leading-snug font-medium underline decoration-current/35 underline-offset-2 transition-colors hover:decoration-current"
-                                style={{ color: tokens.secondaryDeep }}
-                                title="Open accommodation in Google Maps"
-                              >
-                                <MapPin className="mt-0.5 h-3 w-3 shrink-0" />
-                                <span className="min-w-0 break-words text-pretty">
-                                  {formatNoOrphans(
-                                    getAccommodationLocationLabel(endAcc),
-                                    { mode: 'body' },
-                                  )}
-                                </span>
-                              </a>
-                            )}
                           </div>
+
+                          <StopHeaderPhoto
+                            stop={endAccStop}
+                            accentColor={tokens.botanical}
+                            onOpenPhotoLightbox={onOpenPhotoLightbox}
+                          />
                         </div>
                       </div>
                     </div>

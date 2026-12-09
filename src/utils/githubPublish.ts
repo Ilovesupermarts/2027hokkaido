@@ -7,6 +7,7 @@ import {
   buildStopPhotoFields,
   buildStopPhotoRelativePath,
   extractDataUrlBase64,
+  getAccommodationPhotos,
   getStopPhotos,
   isDataImageUri,
   registerStopPhotoPreview,
@@ -442,8 +443,61 @@ export async function publishItineraryToGithub(
     preparedDays.push({ ...day, stops: preparedStops })
   }
 
+  const preparedAccommodations = []
+  for (const acc of bundle.accommodations) {
+    const photos = getAccommodationPhotos(acc)
+    const hasEmbedded = photos.some((p) => isDataImageUri(p.url))
+    if (hasEmbedded) {
+      const nextPhotos = []
+      for (let idx = 0; idx < photos.length; idx += 1) {
+        const photo = photos[idx]
+        if (isDataImageUri(photo.url)) {
+          const existingRelPath = uploadedByDataUrl.get(photo.url)
+          if (existingRelPath) {
+            nextPhotos.push({ ...photo, url: existingRelPath })
+          } else {
+            const parsedData = extractDataUrlBase64(photo.url)
+            if (parsedData) {
+              const relPath = buildStopPhotoRelativePath(
+                acc.id,
+                acc.name,
+                idx,
+              )
+              await uploadRepoBinaryFile(
+                config,
+                `public/${relPath}`,
+                parsedData.base64,
+                `Add accommodation header photo ${idx + 1} for ${acc.name}`,
+              )
+              registerStopPhotoPreview(relPath, photo.url)
+              uploadedByDataUrl.set(photo.url, relPath)
+              uploadedPhotosCount += 1
+              nextPhotos.push({ ...photo, url: relPath })
+            } else {
+              nextPhotos.push(photo)
+            }
+          }
+        } else {
+          nextPhotos.push(photo)
+        }
+      }
+      preparedAccommodations.push({
+        ...acc,
+        ...buildStopPhotoFields(nextPhotos, acc.name),
+      })
+    } else {
+      preparedAccommodations.push(acc)
+    }
+  }
+
   const bundleToPublish: ItineraryBundle =
-    uploadedPhotosCount > 0 ? { ...bundle, days: preparedDays } : bundle
+    uploadedPhotosCount > 0
+      ? {
+          ...bundle,
+          days: preparedDays,
+          accommodations: preparedAccommodations,
+        }
+      : bundle
 
   // Step 1: Fetch current file SHA and content so we never push a no-op or clobber a newer remote edit
   let existingSha: string | undefined

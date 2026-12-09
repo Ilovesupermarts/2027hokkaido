@@ -44,7 +44,7 @@ import {
   type GithubPublishResult,
 } from '../utils/githubPublish'
 import { countRichTextWords } from '../utils/sanitizeHtml'
-import { getStopPhotos } from '../utils/stopImages'
+import { countBundlePhotos } from '../utils/stopImages'
 import { AccommodationsSection } from './sections/AccommodationsSection'
 import { DaysStopsSection } from './sections/DaysStopsSection'
 import { OverviewSection } from './sections/OverviewSection'
@@ -82,11 +82,7 @@ function downloadBundleJson(bundle: ItineraryBundle, prefix: string): void {
 
 function summarizeBundleStats(bundle: ItineraryBundle): string {
   const stops = bundle.days.reduce((sum, d) => sum + d.stops.length, 0)
-  const photos = bundle.days.reduce(
-    (sum, d) =>
-      sum + d.stops.reduce((s, stop) => s + getStopPhotos(stop).length, 0),
-    0,
-  )
+  const photos = countBundlePhotos(bundle)
   return `${bundle.days.length}d · ${stops} stops · ${photos} photo${photos === 1 ? '' : 's'}`
 }
 
@@ -255,7 +251,7 @@ export function AdminApp() {
           setLastPublishResult(result)
           const photoNote =
             result.uploadedPhotosCount && result.uploadedPhotosCount > 0
-              ? ` Uploaded ${result.uploadedPhotosCount} stop photo${result.uploadedPhotosCount === 1 ? '' : 's'} to public/stop-photos/.`
+              ? ` Uploaded ${result.uploadedPhotosCount} photo${result.uploadedPhotosCount === 1 ? '' : 's'} to public/stop-photos/.`
               : ''
           setBanner({
             tone: 'success',
@@ -904,7 +900,11 @@ export function AdminApp() {
           )}
 
           {activeSection === 'accommodations' && (
-            <AccommodationsSection bundle={draft} onChange={handleDraftChange} />
+            <AccommodationsSection
+              bundle={draft}
+              onChange={handleDraftChange}
+              onOpenPublish={() => setActiveSection('publish')}
+            />
           )}
 
           {activeSection === 'days' && (

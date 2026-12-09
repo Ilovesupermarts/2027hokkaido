@@ -33,7 +33,7 @@ import {
   testGoogleMapsApiKey,
   type GoogleMapsKeyTestResult,
 } from '../../utils/googleMaps'
-import { getStopPhotos } from '../../utils/stopImages'
+import { countBundlePhotos } from '../../utils/stopImages'
 import { CARD_CLS, INPUT_CLS, LABEL_CLS } from '../ui'
 
 interface PublishSettingsSectionProps {
@@ -165,11 +165,7 @@ export function PublishSettingsSection({
 
   const summarizeForConfirm = (target: ItineraryBundle): string => {
     const stops = target.days.reduce((sum, d) => sum + d.stops.length, 0)
-    const photos = target.days.reduce(
-      (sum, d) =>
-        sum + d.stops.reduce((s, stop) => s + getStopPhotos(stop).length, 0),
-      0,
-    )
+    const photos = countBundlePhotos(target)
     const ms = target.updatedAt ? Date.parse(target.updatedAt) : Number.NaN
     const savedAt = Number.isNaN(ms)
       ? 'unknown date'

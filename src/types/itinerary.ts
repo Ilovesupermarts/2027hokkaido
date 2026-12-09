@@ -114,6 +114,10 @@ export interface AccommodationInfo {
   lat?: number;
   lng?: number;
   googlePlaceId?: string;
+  headerImage?: string;
+  headerImageAlt?: string;
+  headerImageAttribution?: string;
+  headerPhotos?: StopPhoto[];
   defaultTransitMode?: TransitMode;
   familyPerk: string;
   status: BookingStatus;

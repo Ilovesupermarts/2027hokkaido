@@ -14,6 +14,7 @@ import {
   calculateTransitDuration,
   type SimpleTransitMode,
 } from './routing'
+import { buildStopPhotoFields, getAccommodationPhotos } from './stopImages'
 
 export interface AccommodationDateBounds {
   checkInIso: string
@@ -215,6 +216,10 @@ export function accommodationToVirtualStop(
 ): ItineraryStop {
   const coords = getAccommodationCoords(acc, days)
   const loc = getAccommodationLocationLabel(acc)
+  const photoFields = buildStopPhotoFields(
+    getAccommodationPhotos(acc),
+    acc.name,
+  )
   return {
     id: `acc-stop-${dayId}-${acc.id}`,
     dayId,
@@ -229,6 +234,7 @@ export function accommodationToVirtualStop(
     googlePlaceId: coords?.googlePlaceId ?? acc.googlePlaceId,
     lat: coords?.lat ?? 0,
     lng: coords?.lng ?? 0,
+    ...photoFields,
     summary: '',
     familyTip: '',
     bookingStatus: acc.status ?? 'booked',
