@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T03:35:51.542Z",
+  "updatedAt": "2026-12-09T12:19:59.194Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -1023,8 +1023,14 @@
       "startAccommodationTransit": {
         "mode": "drive",
         "duration": "2 hr 8 min",
-        "distanceKm": 152.8,
+        "distanceKm": 152.7,
         "label": "Car · 153 km"
+      },
+      "endAccommodationTransit": {
+        "mode": "drive",
+        "duration": "1 hr 28 min",
+        "distanceKm": 76.1,
+        "label": "Car · 76 km"
       }
     },
     {
@@ -1376,6 +1382,12 @@
         "duration": "8 min",
         "distanceKm": 2.8,
         "label": "Car · 2.8 km"
+      },
+      "startAccommodationTransit": {
+        "mode": "drive",
+        "duration": "43 min",
+        "distanceKm": 32.4,
+        "label": "Car · 32 km"
       }
     },
     {
@@ -2258,6 +2270,31 @@
       "lat": 35.67798,
       "lng": 139.77786,
       "googlePlaceId": "ChIJF3vKX1mJGGARk3nV5Q6I7Y4",
+      "headerPhotos": [
+        {
+          "url": "stop-photos/acc-1796606353569-hotel-villa-fontaine-tokyo-hatch.jpg",
+          "alt": "Hotel Villa Fontaine Tokyo Hatchobori",
+          "attribution": "Photo · Darren Schubert (Google Maps)"
+        },
+        {
+          "url": "stop-photos/acc-1796606353569-hotel-villa-fontaine-tokyo-hatch-2.jpg",
+          "alt": "Hotel Villa Fontaine Tokyo Hatchobori",
+          "attribution": "Photo · Kong H (Google Maps)"
+        },
+        {
+          "url": "stop-photos/acc-1796606353569-hotel-villa-fontaine-tokyo-hatch-3.jpg",
+          "alt": "Hotel Villa Fontaine Tokyo Hatchobori",
+          "attribution": "Photo · raku luo (Google Maps)"
+        },
+        {
+          "url": "stop-photos/acc-1796606353569-hotel-villa-fontaine-tokyo-hatch-4.jpg",
+          "alt": "Hotel Villa Fontaine Tokyo Hatchobori",
+          "attribution": "Photo · Hock Sing Tan (Google Maps)"
+        }
+      ],
+      "headerImage": "stop-photos/acc-1796606353569-hotel-villa-fontaine-tokyo-hatch.jpg",
+      "headerImageAlt": "Hotel Villa Fontaine Tokyo Hatchobori",
+      "headerImageAttribution": "Photo · Darren Schubert (Google Maps)",
       "defaultTransitMode": "train",
       "familyPerk": "",
       "status": "booked",
@@ -2279,6 +2316,26 @@
       "lat": 41.78923,
       "lng": 140.75407,
       "googlePlaceId": "ChIJv6Pzpnr0nl8ReqEsxM21kUA",
+      "headerPhotos": [
+        {
+          "url": "stop-photos/acc-1796626607144-hotel-hokke-club-hakodate.jpg",
+          "alt": "HOTEL Hokke Club Hakodate",
+          "attribution": "Photo · ホテル法華クラブ函館 (Google Maps)"
+        },
+        {
+          "url": "stop-photos/acc-1796626607144-hotel-hokke-club-hakodate-2.jpg",
+          "alt": "HOTEL Hokke Club Hakodate",
+          "attribution": "Photo · 胖編大弘 (Google Maps)"
+        },
+        {
+          "url": "stop-photos/acc-1796626607144-hotel-hokke-club-hakodate-3.jpg",
+          "alt": "HOTEL Hokke Club Hakodate",
+          "attribution": "Photo · HSIAOPING HSIEH (Google Maps)"
+        }
+      ],
+      "headerImage": "stop-photos/acc-1796626607144-hotel-hokke-club-hakodate.jpg",
+      "headerImageAlt": "HOTEL Hokke Club Hakodate",
+      "headerImageAttribution": "Photo · ホテル法華クラブ函館 (Google Maps)",
       "defaultTransitMode": "drive",
       "familyPerk": "",
       "status": "booked",
@@ -2300,6 +2357,28 @@
       "lat": 43.18336,
       "lng": 141.02388,
       "googlePlaceId": "ChIJP6RWqWjgCl8R7l9C1m33iHY",
+      "headerPhotos": [
+        {
+          "url": "stop-photos/acc-1796604693596-grand-park-otaru.jpg",
+          "alt": "GRAND PARK OTARU",
+          "attribution": "Photo · グランドパーク小樽 (Google Maps)"
+        },
+        {
+          "url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9Q4GtWIleh3bjieoZAmJg__M0JTZrIXiXgpM1AD240e6Nz_-JwgADKZzsmacpzwisj29kUsWS29QoKU46rCh5qtBrG9BM1HKOgMptQeXYNC9dF_km3CQ3gZvqST-YjLWIZqyx6RkA=s2000",
+          "alt": "GRAND PARK OTARU"
+        },
+        {
+          "url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9RE9XhvL7jF1gjmHZn8734l5gOcNN05t1dJrJ50rL01WEAUt85TipvIdoxUX3Gt-Qc0cNNEuHGC52m0vYWOHo7s_Y8Vhl1eVVpUG4NpuXWbjnEtXiharSCZdGOPReHuhVxg9Z8z=s0",
+          "alt": "GRAND PARK OTARU"
+        },
+        {
+          "url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9Th4phijKI1l5kbuSqmpdPQOBADvmx0cF7X4QbdbaBfa0x_dyu478vOrRKgwprErIcIKtVRR01vOfjXlN31htuHkikr65rCkJyQVhiUrWzP3XwnIUmOs4COluyT4jURxv0C9kAqNuPRL8bK=s0",
+          "alt": "GRAND PARK OTARU"
+        }
+      ],
+      "headerImage": "stop-photos/acc-1796604693596-grand-park-otaru.jpg",
+      "headerImageAlt": "GRAND PARK OTARU",
+      "headerImageAttribution": "Photo · グランドパーク小樽 (Google Maps)",
       "defaultTransitMode": "drive",
       "familyPerk": "",
       "status": "booked",
@@ -2321,6 +2400,43 @@
       "lat": 43.24656,
       "lng": 141.80555,
       "googlePlaceId": "ChIJSbFje5NOC18RwsbKFmaIRpY",
+      "headerPhotos": [
+        {
+          "url": "stop-photos/acc-1796626563917-mikasa-tennen-onsen-taikonoyu-sp.jpg",
+          "alt": "Mikasa Tennen Onsen Taikonoyu Sparesort Hotel Taiko Bettei Hatago",
+          "attribution": "Photo · 三笠天然温泉 太古の湯スパリゾート HOTEL TAIKO 別邸 旅籠 (Google Maps)"
+        },
+        {
+          "url": "stop-photos/acc-1796626563917-mikasa-tennen-onsen-taikonoyu-sp-2.jpg",
+          "alt": "Mikasa Tennen Onsen Taikonoyu Sparesort Hotel Taiko Bettei Hatago",
+          "attribution": "Photo · 三笠天然温泉 太古の湯スパリゾート HOTEL TAIKO 別邸 旅籠 (Google Maps)"
+        },
+        {
+          "url": "stop-photos/acc-1796626563917-mikasa-tennen-onsen-taikonoyu-sp-3.jpg",
+          "alt": "Mikasa Tennen Onsen Taikonoyu Sparesort Hotel Taiko Bettei Hatago",
+          "attribution": "Photo · 三笠天然温泉 太古の湯スパリゾート HOTEL TAIKO 別邸 旅籠 (Google Maps)"
+        },
+        {
+          "url": "stop-photos/acc-1796626563917-mikasa-tennen-onsen-taikonoyu-sp-4.jpg",
+          "alt": "Mikasa Tennen Onsen Taikonoyu Sparesort Hotel Taiko Bettei Hatago",
+          "attribution": "Photo · K Sa (Google Maps)"
+        },
+        {
+          "url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9TwROeoH7dxe948ygdE2XC4zSgqcnnWs27RW3TMGX4HoHJQR5kX_1V7EbTM2nmSBcTI-hx6k_7_5Y9l_mQZgpH5x-gWiOVhKGMt3fLrrpU0ezdddJPXgKUwvrs77uyZTLUsvJv8xQ=s0",
+          "alt": "Mikasa Tennen Onsen Taikonoyu Sparesort Hotel Taiko Bettei Hatago"
+        },
+        {
+          "url": "https://lh3.googleusercontent.com/gps-cs-s/ANWiy9Qqrh7d2dKKBJZoSws3NDhIEuxryUJWxX9uXOx4Nn3S7OXk9fFclItoFm3QmwDYoIX6le8PPclPY1EppcEHW8BFOf_iCclMrHdOE4L0Kx6-PGj4XIC8Ubt8tIh9LLTIoc7rp_ji=s0",
+          "alt": "Mikasa Tennen Onsen Taikonoyu Sparesort Hotel Taiko Bettei Hatago"
+        },
+        {
+          "url": "https://lh3.googleusercontent.com/gps-proxy/ALd4DhGNJEZGCXpz9_RS3qbWOvrZz58ikKrGPXZrydEEEBw7qkk3G33FgIp4_E4lLtckH1Nu-7hrtesDWE7jNdHTtAP1P13l6Sa6WnLNrvFVW1pqOgIkIU3M97JfEXesI64w73qDLsVxwXDzOyhZqr4KLyPCjaOv4daa0vKgbNG4AfKMcJdaTlbs81-W=s0",
+          "alt": "Mikasa Tennen Onsen Taikonoyu Sparesort Hotel Taiko Bettei Hatago"
+        }
+      ],
+      "headerImage": "stop-photos/acc-1796626563917-mikasa-tennen-onsen-taikonoyu-sp.jpg",
+      "headerImageAlt": "Mikasa Tennen Onsen Taikonoyu Sparesort Hotel Taiko Bettei Hatago",
+      "headerImageAttribution": "Photo · 三笠天然温泉 太古の湯スパリゾート HOTEL TAIKO 別邸 旅籠 (Google Maps)",
       "defaultTransitMode": "drive",
       "familyPerk": "",
       "status": "booked",
@@ -2342,6 +2458,28 @@
       "lat": 35.55443,
       "lng": 139.74124,
       "googlePlaceId": "ChIJqeR8iRphGGARqxTxLoq2kJQ",
+      "headerPhotos": [
+        {
+          "url": "stop-photos/acc-1796787346179-henn-na-hotel-tokyo-haneda.jpg",
+          "alt": "Henn na Hotel Tokyo Haneda",
+          "attribution": "Photo · 室数限定！アンカー・ジャパンとのコラボルームをを本日7月7日より発売いたします! (Google Maps)"
+        },
+        {
+          "url": "https://lh3.googleusercontent.com/gps-proxy/ALd4DhHV4XqMjV3eq4lbYP0MepxB6OJuyRjugoltVueyC537FKujiAxzfY2tfzUdodDWV8pR8u86uCPJu-f4hG-o8vtlhjdcf-6Ah_JkTHbJVnbw5cW8O5-RHONfB2Frk6ZLHF1locE2Jp9A7EZEBmKxvr9BeDpPRdmxueLEiaE5JIkbVlqvalStdVvj=s0",
+          "alt": "Henn na Hotel Tokyo Haneda"
+        },
+        {
+          "url": "https://tokyo-haneda.hennnahotel.com/wp-content/uploads/sites/240/2022/06/Haneda_TheaterTwinRooms_03.jpg",
+          "alt": "Henn na Hotel Tokyo Haneda"
+        },
+        {
+          "url": "https://tokyo-haneda.hennnahotel.com/wp-content/uploads/sites/240/2022/06/Haneda_TheaterTwinRooms_01.jpg",
+          "alt": "Henn na Hotel Tokyo Haneda"
+        }
+      ],
+      "headerImage": "stop-photos/acc-1796787346179-henn-na-hotel-tokyo-haneda.jpg",
+      "headerImageAlt": "Henn na Hotel Tokyo Haneda",
+      "headerImageAttribution": "Photo · 室数限定！アンカー・ジャパンとのコラボルームをを本日7月7日より発売いたします! (Google Maps)",
       "defaultTransitMode": "drive",
       "familyPerk": "",
       "status": "booked",
