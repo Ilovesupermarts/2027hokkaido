@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T03:23:33.175Z",
+  "updatedAt": "2026-12-09T03:35:51.542Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -2027,7 +2027,7 @@
       "subtitle": "Drive south to Salmon Park Chitose and enjoy 3+ hours of shopping & dining inside New Chitose Airport before flying back to Haneda.",
       "accentColor": "#0E7490",
       "weatherHint": "13°C–20°C · Rain showers",
-      "overnightBase": "Mikasa Tennen Onsen Taikonoyu Sparesort Hotel Taiko Bettei Hatago",
+      "overnightBase": "Henn na Hotel Tokyo Haneda",
       "stops": [
         {
           "id": "d8-s1",
@@ -2164,6 +2164,12 @@
         "duration": "1 hr 7 min",
         "distanceKm": 55.5,
         "label": "Car · 56 km"
+      },
+      "endAccommodationTransit": {
+        "mode": "drive",
+        "duration": "13 min",
+        "distanceKm": 6,
+        "label": "Car · 6.0 km"
       }
     },
     {
@@ -2177,7 +2183,7 @@
       "subtitle": "Enjoy a relaxed final morning in Tokyo before heading to Haneda Terminal 3 for your flight home.",
       "accentColor": "#B06D3B",
       "weatherHint": "20°C–26°C · Warm early summer morning",
-      "overnightBase": "",
+      "overnightBase": "Henn na Hotel Tokyo Haneda",
       "stops": [
         {
           "id": "d9-s1",
@@ -2200,7 +2206,13 @@
             "Station / Airport / Transit"
           ]
         }
-      ]
+      ],
+      "startAccommodationTransit": {
+        "mode": "drive",
+        "duration": "11 min",
+        "distanceKm": 4.4,
+        "label": "Car · 4.4 km"
+      }
     }
   ],
   "flights": [
@@ -2309,6 +2321,27 @@
       "lat": 43.24656,
       "lng": 141.80555,
       "googlePlaceId": "ChIJSbFje5NOC18RwsbKFmaIRpY",
+      "defaultTransitMode": "drive",
+      "familyPerk": "",
+      "status": "booked",
+      "stopId": ""
+    },
+    {
+      "id": "acc-1796787346179",
+      "name": "Henn na Hotel Tokyo Haneda",
+      "japaneseName": "",
+      "city": "2-chōme-11-18 Higashikōjiya",
+      "nights": "1 Night",
+      "dates": "25 Jun – 26 Jun",
+      "checkIn": "15:00",
+      "checkOut": "11:00",
+      "checkInDate": "2027-06-25",
+      "checkOutDate": "2027-06-26",
+      "location": "Henn na Hotel Tokyo Haneda, 2-chōme-11-18 Higashikōjiya, Ota City, Tokyo 144-0033",
+      "address": "2-chōme-11-18 Higashikōjiya, Ota City, Tokyo 144-0033",
+      "lat": 35.55443,
+      "lng": 139.74124,
+      "googlePlaceId": "ChIJqeR8iRphGGARqxTxLoq2kJQ",
       "defaultTransitMode": "drive",
       "familyPerk": "",
       "status": "booked",
