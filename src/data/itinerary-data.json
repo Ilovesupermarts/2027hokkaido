@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-09T12:19:59.194Z",
+  "updatedAt": "2026-12-10T00:23:40.468Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -582,9 +582,9 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "52 min",
-            "distanceKm": 44.3,
-            "label": "Car · 44 km"
+            "duration": "2 min",
+            "distanceKm": 0.42,
+            "label": "Car · 420 m"
           },
           "googlePlaceId": "ChIJsw48tWv0nl8RnqjxKCD49XU",
           "headerPhotos": [
@@ -612,6 +612,72 @@
           "headerImage": "stop-photos/d3-s2-gory-kaku-tower.jpg",
           "headerImageAlt": "Goryōkaku Tower",
           "headerImageAttribution": "Photo · 五稜郭タワー (Google Maps)"
+        },
+        {
+          "id": "stop-1796860728893",
+          "dayId": "day-3",
+          "time": "",
+          "duration": "",
+          "title": "Rokkatei Goryokaku shop 六花亭 五稜郭店",
+          "location": "Rokkatei Goryokaku shop, 27-6 Goryōkakuchō, Hakodate, Hokkaido 040-0001",
+          "purpose": "cafe-dessert",
+          "japaneseName": "",
+          "category": "food",
+          "neighborhood": "27-6 Goryōkakuchō, Hakodate, Hokkaido 040-0001",
+          "address": "Rokkatei Goryokaku shop, 27-6 Goryōkakuchō, Hakodate, Hokkaido 040-0001",
+          "googlePlaceId": "ChIJwXNQh2v0nl8RgLZJKhfQQ4c",
+          "lat": 41.79637,
+          "lng": 140.75329,
+          "headerPhotos": [
+            {
+              "url": "stop-photos/stop-1796860728893-rokkatei-goryokaku-shop.jpg",
+              "alt": "Rokkatei Goryokaku shop 六花亭 五稜郭店",
+              "attribution": "Photo · TAKA (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796860728893-rokkatei-goryokaku-shop-2.jpg",
+              "alt": "Rokkatei Goryokaku shop 六花亭 五稜郭店",
+              "attribution": "Photo · TAKA (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796860728893-rokkatei-goryokaku-shop-3.jpg",
+              "alt": "Rokkatei Goryokaku shop 六花亭 五稜郭店",
+              "attribution": "Photo · K Gourmeet. (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796860728893-rokkatei-goryokaku-shop-4.jpg",
+              "alt": "Rokkatei Goryokaku shop 六花亭 五稜郭店",
+              "attribution": "Photo · 関口典子 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796860728893-rokkatei-goryokaku-shop-5.jpg",
+              "alt": "Rokkatei Goryokaku shop 六花亭 五稜郭店",
+              "attribution": "Photo · 関口典子 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796860728893-rokkatei-goryokaku-shop-6.jpg",
+              "alt": "Rokkatei Goryokaku shop 六花亭 五稜郭店",
+              "attribution": "Photo · ねぎはともだち (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796860728893-rokkatei-goryokaku-shop-7.jpg",
+              "alt": "Rokkatei Goryokaku shop 六花亭 五稜郭店",
+              "attribution": "Photo · 関口典子 (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/stop-1796860728893-rokkatei-goryokaku-shop.jpg",
+          "headerImageAlt": "Rokkatei Goryokaku shop 六花亭 五稜郭店",
+          "headerImageAttribution": "Photo · TAKA (Google Maps)",
+          "summary": "Tucked directly beside the lush grounds of Goryokaku Park just minutes from Goryokaku Tower, Rokkatei Goryokaku Shop is one of Hokkaido's most scenic direct stores for the iconic confectioner. Floor-to-ceiling glass windows frame peaceful views of the park's greenery, making it a relaxing afternoon tea and souvenir stop right in your hotel's neighborhood.<p><br></p><p>​<strong><em>Highlights &amp; What to Do</em></strong></p><ul><li>​<strong>Park-View Cafe (Kissa-shitsu)</strong>: Unwind at the sit-down cafe overlooking Goryokaku Park for freshly made, dine-in-only treats—including fluffy hotcakes, Marusei Ice Sandwiches, crispy Yukikon Cheese biscuits, seasonal fruit desserts, and light savory pizzas, paired with reasonably priced coffee and tea.</li><li><strong>​Mix-and-Match Single-Piece Shopping (Bara-uri):</strong> Unlike airport gift shops that mainly sell full boxes, this flagship store lets you buy individual pieces of classics like Marusei Butter Sandwiches, Marron Pies, and Strawberry Chocolates to sample at your own pace.</li><li><strong>Direct-Store Exclusives</strong>: Look out for items rarely found outside Hokkaido's standalone Rokkatei branches, such as Rokkatei potato chips, house dressings, and seasonal limited-edition confections.</li><li><strong>Relaxed Indoor Stroll</strong>: Enjoy the calm, bright, completely non-smoking interior—a comfortable climate-controlled break after walking around Goryokaku Tower.</li></ul><p>​Visitor Info &amp; Practical Tips</p><p>​Opening Hours:</p><p>​Retail Shop: 9:30 AM – 5:30 PM (daily)</p><p>​Cafe (Kissa-shitsu): Typically 11:00 AM – 4:00 PM (Last Order 3:30 PM) (confirm current cafe hours and any weekday closures closer to June 2027)</p><p>​Weekend Strategy: Put your name down on the cafe waitlist immediately upon arrival and browse the retail floor while you wait; aim to arrive no later than 2:45–3:00 PM if you want guaranteed cafe seating before the 3:30 PM last order.</p><p>​Smart Souvenir Tip: Buy fresh pastries and single-piece snacks here to enjoy in Hakodate, and save bulky boxed gifts (like full boxes of Marusei Butter Sandwiches, which have a short shelf life) for Day 8 at New Chitose Airport before flying home.</p>",
+          "familyTip": "",
+          "bookingStatus": "walk-in",
+          "tags": [],
+          "transitToNext": {
+            "mode": "drive",
+            "duration": "51 min",
+            "distanceKm": 44,
+            "label": "Car · 44 km"
+          }
         },
         {
           "id": "d3-s3",
@@ -970,7 +1036,38 @@
             "mode": "drive",
             "duration": "10 min",
             "label": "Car · 10 min"
-          }
+          },
+          "googlePlaceId": "ChIJO-7UnWOuCl8RdIzbwhhfH2c",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d4-s4-niseko-view-plaza-rest-area.jpg",
+              "alt": "Niseko View Plaza Rest Area",
+              "attribution": "Photo · 328sakura (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s4-niseko-view-plaza-rest-area-2.jpg",
+              "alt": "Niseko View Plaza Rest Area",
+              "attribution": "Photo · tama go (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s4-niseko-view-plaza-rest-area-3.jpg",
+              "alt": "Niseko View Plaza Rest Area",
+              "attribution": "Photo · ゆきしずり (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s4-niseko-view-plaza-rest-area-4.jpg",
+              "alt": "Niseko View Plaza Rest Area",
+              "attribution": "Photo · tomokky (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s4-niseko-view-plaza-rest-area-5.jpg",
+              "alt": "Niseko View Plaza Rest Area",
+              "attribution": "Photo · ゆきしずり (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d4-s4-niseko-view-plaza-rest-area.jpg",
+          "headerImageAlt": "Niseko View Plaza Rest Area",
+          "headerImageAttribution": "Photo · 328sakura (Google Maps)"
         },
         {
           "id": "stop-1796488766154",
@@ -996,7 +1093,42 @@
             "duration": "13 min",
             "distanceKm": 9.7,
             "label": "Car · 9.7 km"
-          }
+          },
+          "headerPhotos": [
+            {
+              "url": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko.jpg",
+              "alt": "Ostrich Arishima 2nd farm Niseko",
+              "attribution": "Photo · たかえりさん（えり） (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko-2.jpg",
+              "alt": "Ostrich Arishima 2nd farm Niseko",
+              "attribution": "Photo · はるか (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko-3.jpg",
+              "alt": "Ostrich Arishima 2nd farm Niseko",
+              "attribution": "Photo · HT (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko-4.jpg",
+              "alt": "Ostrich Arishima 2nd farm Niseko",
+              "attribution": "Photo · 水水 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko-5.jpg",
+              "alt": "Ostrich Arishima 2nd farm Niseko",
+              "attribution": "Photo · 中村昌太郎 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko-6.jpg",
+              "alt": "Ostrich Arishima 2nd farm Niseko",
+              "attribution": "Photo · ニセコ 第二有島だちょう牧場 (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko.jpg",
+          "headerImageAlt": "Ostrich Arishima 2nd farm Niseko",
+          "headerImageAttribution": "Photo · たかえりさん（えり） (Google Maps)"
         },
         {
           "id": "d4-s5",
@@ -1017,7 +1149,53 @@
           "bookingStatus": "walk-in",
           "tags": [
             "Food & Sweets"
-          ]
+          ],
+          "googlePlaceId": "ChIJO72qL8CvCl8RCD79oSW_yOE",
+          "headerPhotos": [
+            {
+              "url": "stop-photos/d4-s5-niseko-takahashi-dairy-farm-milk.jpg",
+              "alt": "Niseko Takahashi Dairy Farm MILK KOBO",
+              "attribution": "Photo · Ken Chow (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s5-niseko-takahashi-dairy-farm-milk-2.jpg",
+              "alt": "Niseko Takahashi Dairy Farm MILK KOBO",
+              "attribution": "Photo · Kelvin Wong (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s5-niseko-takahashi-dairy-farm-milk-3.jpg",
+              "alt": "Niseko Takahashi Dairy Farm MILK KOBO",
+              "attribution": "Photo · 【YOU】 【YOU】 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s5-niseko-takahashi-dairy-farm-milk-4.jpg",
+              "alt": "Niseko Takahashi Dairy Farm MILK KOBO",
+              "attribution": "Photo · 【YOU】 【YOU】 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s5-niseko-takahashi-dairy-farm-milk-5.jpg",
+              "alt": "Niseko Takahashi Dairy Farm MILK KOBO",
+              "attribution": "Photo · Fluffy (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s5-niseko-takahashi-dairy-farm-milk-6.jpg",
+              "alt": "Niseko Takahashi Dairy Farm MILK KOBO",
+              "attribution": "Photo · 内宮萌佳 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s5-niseko-takahashi-dairy-farm-milk-7.jpg",
+              "alt": "Niseko Takahashi Dairy Farm MILK KOBO",
+              "attribution": "Photo · 北のゴルファー (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d4-s5-niseko-takahashi-dairy-farm-milk-8.jpg",
+              "alt": "Niseko Takahashi Dairy Farm MILK KOBO",
+              "attribution": "Photo · 大村岳雄 (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/d4-s5-niseko-takahashi-dairy-farm-milk.jpg",
+          "headerImageAlt": "Niseko Takahashi Dairy Farm MILK KOBO",
+          "headerImageAttribution": "Photo · Ken Chow (Google Maps)"
         }
       ],
       "startAccommodationTransit": {
