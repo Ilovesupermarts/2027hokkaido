@@ -289,18 +289,30 @@ export function PhotoLightbox({
       lastDx: number
       startedOnBackdrop: boolean
       didMove: boolean
+      /** Scroll area of the PDF viewer the touch started in, if any. */
+      panArea: HTMLElement | null
     } | null = null
+
+    // A swipe inside the PDF viewer may switch attachments only when the page
+    // can't scroll sideways (i.e. not zoomed in) and no text is being selected.
+    const panAreaAllowsSwipe = (panArea: HTMLElement): boolean => {
+      if (panArea.scrollWidth > panArea.clientWidth + 1) return false
+      const selection = window.getSelection()
+      if (
+        selection &&
+        !selection.isCollapsed &&
+        selection.anchorNode &&
+        panArea.contains(selection.anchorNode)
+      ) {
+        return false
+      }
+      return true
+    }
 
     const onTouchStart = (e: globalThis.TouchEvent) => {
       e.stopPropagation()
       suppressNextClickRef.current = false
       if (isClosingRef.current) return
-      // The PDF viewer handles its own scroll / pan / pinch-zoom gestures
-      if (isPanAreaTarget(e.target)) {
-        touchGesture = null
-        setDragFade(0)
-        return
-      }
       if (e.touches.length !== 1) {
         touchGesture = null
         setDragFade(0)
@@ -313,6 +325,17 @@ export function PhotoLightbox({
         touchGesture = null
         return
       }
+      // The PDF viewer handles its own scroll / pan / pinch-zoom gestures;
+      // a sideways swipe there only switches attachments when not zoomed in.
+      const panArea =
+        isPanAreaTarget(e.target) && e.target instanceof Element
+          ? e.target.closest<HTMLElement>('[data-lightbox-pan="true"]')
+          : null
+      if (panArea && (photos.length <= 1 || !panAreaAllowsSwipe(panArea))) {
+        touchGesture = null
+        setDragFade(0)
+        return
+      }
       const touch = e.touches[0]
       touchGesture = {
         startX: touch.clientX,
@@ -320,17 +343,21 @@ export function PhotoLightbox({
         startTime: performance.now(),
         axis: null,
         lastDx: 0,
-        startedOnBackdrop: isBackdropTarget(e.target),
+        startedOnBackdrop: !panArea && isBackdropTarget(e.target),
         didMove: false,
+        panArea,
       }
     }
 
     const onTouchMove = (e: globalThis.TouchEvent) => {
       e.stopPropagation()
-      // Let the PDF viewer scroll natively (it contains its own overscroll)
-      if (isPanAreaTarget(e.target)) return
-      // Always prevent native scroll/bounce while the lightbox is open
-      if (e.cancelable) {
+      const panGesture = touchGesture?.panArea ? touchGesture : null
+      if (isPanAreaTarget(e.target) && !panGesture) {
+        // Let the PDF viewer scroll natively (it contains its own overscroll)
+        return
+      }
+      if (!panGesture && e.cancelable) {
+        // Always prevent native scroll/bounce while the lightbox is open
         e.preventDefault()
       }
       if (!touchGesture || e.touches.length !== 1) return
@@ -338,6 +365,27 @@ export function PhotoLightbox({
       const touch = e.touches[0]
       const dx = touch.clientX - touchGesture.startX
       const dy = touch.clientY - touchGesture.startY
+
+      if (panGesture) {
+        // Inside the PDF: vertical drags scroll the document natively; a
+        // long press (text selection) or a selection in progress never swipes.
+        if (panGesture.axis === null) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < AXIS_LOCK_PX) return
+          const heldTooLong = performance.now() - panGesture.startTime > 450
+          panGesture.axis =
+            !heldTooLong &&
+            Math.abs(dx) > Math.abs(dy) * 1.2 &&
+            panGesture.panArea !== null &&
+            panAreaAllowsSwipe(panGesture.panArea)
+              ? 'horizontal'
+              : 'vertical'
+          if (panGesture.axis === 'vertical') {
+            touchGesture = null
+            return
+          }
+        }
+        if (e.cancelable) e.preventDefault()
+      }
 
       if (Math.max(Math.abs(dx), Math.abs(dy)) >= AXIS_LOCK_PX) {
         touchGesture.didMove = true
@@ -603,7 +651,7 @@ export function PhotoLightbox({
             handleClose()
           }}
           aria-label={currentPhoto.document ? 'Close document' : 'Close photo'}
-          className="absolute -top-3.5 -right-3.5 z-30 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-[#12354e]/95 text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition-transform duration-150 hover:scale-105 hover:bg-[#12354e] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:-top-4 sm:-right-4 sm:h-10 sm:w-10"
+          className="absolute -top-3.5 -right-3.5 z-30 flex h-9 w-9 cursor-pointer before:absolute before:-inset-1.5 before:rounded-full before:content-[''] items-center justify-center rounded-full border-2 border-white bg-[#12354e]/95 text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition-transform duration-150 hover:scale-105 hover:bg-[#12354e] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:-top-4 sm:-right-4 sm:h-10 sm:w-10"
         >
           <X className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={2.5} />
         </button>
@@ -676,7 +724,7 @@ export function PhotoLightbox({
                         e.stopPropagation()
                         navigateTo(idx)
                       }}
-                      className="flex cursor-pointer items-center justify-center rounded-full p-0.5 focus:outline-none"
+                      className="flex h-9 min-w-7 cursor-pointer items-center justify-center rounded-full px-1 focus:outline-none pointer-fine:h-auto pointer-fine:min-w-0 pointer-fine:p-0.5"
                     >
                       <span
                         className={`block h-1.5 rounded-full transition-all duration-200 ${

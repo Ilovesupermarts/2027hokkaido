@@ -337,7 +337,8 @@ export function PdfDocumentViewer({ document: doc, title }: PdfDocumentViewerPro
   }, [isPanning])
 
   const toolbarBtnCls =
-    'flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#12354e] transition-colors hover:bg-[#12354e]/10 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 sm:h-9 sm:w-9'
+    // 44px touch targets on phones/tablets; compact 36px with a mouse
+    'flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#12354e] transition-colors hover:bg-[#12354e]/10 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 pointer-fine:h-9 pointer-fine:w-9'
 
   return (
     <div className="flex w-[calc(100vw-56px)] max-w-[920px] flex-col sm:w-[calc(100vw-112px)]">
@@ -385,7 +386,7 @@ export function PdfDocumentViewer({ document: doc, title }: PdfDocumentViewerPro
                 onClick={resetZoom}
                 aria-label="Reset zoom to fit width"
                 title="Fit width (0)"
-                className="h-8 min-w-[3.25rem] cursor-pointer rounded-lg px-1 font-mono-code text-[0.6875rem] font-bold text-[#12354e] transition-colors hover:bg-[#12354e]/10 sm:h-9"
+                className="h-11 min-w-12 shrink-0 cursor-pointer rounded-lg px-1 font-mono-code text-[0.6875rem] font-bold text-[#12354e] transition-colors hover:bg-[#12354e]/10 pointer-fine:h-9 pointer-fine:min-w-[3.25rem]"
               >
                 {Math.round(zoom * 100)}%
               </button>
