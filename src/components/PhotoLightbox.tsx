@@ -2,12 +2,28 @@ import { ChevronLeft, ChevronRight, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { resolveStopImageUrl } from '../utils/stopImages'
+import { PdfDocumentViewer, type LightboxDocument } from './PdfDocumentViewer'
 import { StopPhotoImg } from './StopPhotoImg'
+
+export type { LightboxDocument } from './PdfDocumentViewer'
 
 export interface LightboxPhoto {
   rawUrl: string
   alt: string
   attribution?: string
+  /** When set, the item is a multi-page PDF shown in the zoomable document viewer. */
+  document?: LightboxDocument
+}
+
+/**
+ * True when a touch/mouse/wheel event starts inside the PDF viewer's own
+ * scrollable page area, which handles its own scrolling, panning and zooming.
+ */
+function isPanAreaTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    target.closest('[data-lightbox-pan="true"]') !== null
+  )
 }
 
 export interface PhotoLightboxState {
@@ -164,6 +180,7 @@ export function PhotoLightbox({
     const imgEl = imgRef.current
     if (
       !currentPhoto ||
+      currentPhoto.document ||
       failedUrls.includes(currentPhoto.rawUrl) ||
       (imgEl && imgEl.complete && imgEl.naturalWidth > 0)
     ) {
@@ -226,7 +243,9 @@ export function PhotoLightbox({
     const candidates = [photos[activeIndex - 1], photos[activeIndex + 1]]
     for (const item of candidates) {
       if (!item) continue
-      const src = resolveStopImageUrl(item.rawUrl)
+      const src = resolveStopImageUrl(
+        item.document?.pages[0] ?? item.rawUrl,
+      )
       if (!src) continue
       const preload = new Image()
       preload.referrerPolicy = 'no-referrer'
@@ -276,6 +295,12 @@ export function PhotoLightbox({
       e.stopPropagation()
       suppressNextClickRef.current = false
       if (isClosingRef.current) return
+      // The PDF viewer handles its own scroll / pan / pinch-zoom gestures
+      if (isPanAreaTarget(e.target)) {
+        touchGesture = null
+        setDragFade(0)
+        return
+      }
       if (e.touches.length !== 1) {
         touchGesture = null
         setDragFade(0)
@@ -302,6 +327,8 @@ export function PhotoLightbox({
 
     const onTouchMove = (e: globalThis.TouchEvent) => {
       e.stopPropagation()
+      // Let the PDF viewer scroll natively (it contains its own overscroll)
+      if (isPanAreaTarget(e.target)) return
       // Always prevent native scroll/bounce while the lightbox is open
       if (e.cancelable) {
         e.preventDefault()
@@ -393,6 +420,7 @@ export function PhotoLightbox({
 
     const onWheel = (e: WheelEvent) => {
       e.stopPropagation()
+      if (isPanAreaTarget(e.target)) return
       if (e.cancelable) {
         e.preventDefault()
       }
@@ -427,6 +455,7 @@ export function PhotoLightbox({
     suppressNextClickRef.current = false
     mouseDownOnBackdropRef.current = isBackdropTarget(e.target)
     if (isClosingRef.current || e.button !== 0) return
+    if (isPanAreaTarget(e.target)) return
     if (
       e.target instanceof HTMLElement &&
       e.target.closest('button, [data-lightbox-controls="true"]')
@@ -573,13 +602,19 @@ export function PhotoLightbox({
             e.stopPropagation()
             handleClose()
           }}
-          aria-label="Close photo"
+          aria-label={currentPhoto.document ? 'Close document' : 'Close photo'}
           className="absolute -top-3.5 -right-3.5 z-30 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-[#12354e]/95 text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition-transform duration-150 hover:scale-105 hover:bg-[#12354e] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:-top-4 sm:-right-4 sm:h-10 sm:w-10"
         >
           <X className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={2.5} />
         </button>
 
-        {isCurrentFailed ? (
+        {currentPhoto.document ? (
+          <PdfDocumentViewer
+            key={`${currentPhoto.rawUrl}-${activeIndex}`}
+            document={currentPhoto.document}
+            title={currentPhoto.alt}
+          />
+        ) : isCurrentFailed ? (
           <div className="flex h-40 w-60 items-center justify-center rounded-[4px] bg-[#f4f1ea] px-4 text-center text-xs font-medium text-[#5c6f7f]">
             Photo unavailable
           </div>

@@ -2,6 +2,7 @@ import {
   ClipboardPaste,
   ExternalLink,
   Eye,
+  FileText,
   HardDrive,
   ImagePlus,
   Link2,
@@ -19,18 +20,24 @@ import {
 import { StopPhotoImg } from '../../components/StopPhotoImg'
 import type { StopPhoto } from '../../types/itinerary'
 import {
+  bookingAttachmentToLightboxPhoto,
+  getBookingAttachmentCoverUrl,
+} from '../../utils/bookingAttachments'
+import {
   buildGoogleDriveViewUrl,
   extractGoogleDriveFileId,
   hasGoogleDriveConfig,
   normalizeGoogleDriveLinkToInlineUrl,
   subscribeGoogleDriveConfigChange,
+  uploadFileToGoogleDrive,
   uploadImageToGoogleDrive,
 } from '../../utils/googleDrive'
 import {
   compressFileToJpegDataUrl,
   getBookingScreenshots,
-  isDataImageUri,
+  isLocalOnlyBookingAttachment,
   MAX_BOOKING_SCREENSHOTS,
+  MAX_PDF_PAGES,
   registerStopPhotoPreview,
   sanitizeStopPhotoFilename,
 } from '../../utils/stopImages'
@@ -44,6 +51,10 @@ interface BookingScreenshotUploaderProps {
   compact?: boolean
 }
 
+/** Rendered PDF page width (px) — wide enough to stay crisp when zoomed in. */
+const PDF_PAGE_RENDER_WIDTH = 1800
+const MAX_PDF_FILE_BYTES = 25 * 1024 * 1024
+
 function buildTimestampedScreenshotFilename(
   bookingLabel: string,
   index: number,
@@ -53,6 +64,16 @@ function buildTimestampedScreenshotFilename(
     bookingLabel || 'screenshot',
     index,
   )
+}
+
+function isPdfFile(file: File): boolean {
+  return (
+    file.type === 'application/pdf' || /\.pdf$/i.test(file.name.trim())
+  )
+}
+
+function isImageFile(file: File): boolean {
+  return file.type.startsWith('image/')
 }
 
 export function BookingScreenshotUploader({
@@ -74,6 +95,7 @@ export function BookingScreenshotUploader({
   const [isDragging, setIsDragging] = useState(false)
   const [showDriveLinkInput, setShowDriveLinkInput] = useState(false)
   const [driveLinkDraft, setDriveLinkDraft] = useState('')
+  const [driveLinkIsPdf, setDriveLinkIsPdf] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
 
@@ -83,37 +105,113 @@ export function BookingScreenshotUploader({
     })
   }, [])
 
+  const uploadPdfFile = async (
+    file: File,
+    index: number,
+    setProgress: (msg: string) => void,
+  ): Promise<StopPhoto> => {
+    if (file.size > MAX_PDF_FILE_BYTES) {
+      throw new Error(
+        `"${file.name}" is larger than 25 MB. Please upload a smaller PDF.`,
+      )
+    }
+    setProgress(`Reading ${file.name}...`)
+    const { renderPdfFileToJpegPages } = await import('../../utils/pdfRender')
+    const rendered = await renderPdfFileToJpegPages(file, {
+      targetWidth: PDF_PAGE_RENDER_WIDTH,
+      quality: 0.85,
+      maxPages: MAX_PDF_PAGES,
+      onProgress: (pageNumber, total) =>
+        setProgress(`Rendering page ${pageNumber} of ${total}...`),
+    })
+    if (rendered.pages.length === 0) {
+      throw new Error(`"${file.name}" has no pages to display.`)
+    }
+
+    const baseName = buildTimestampedScreenshotFilename(
+      bookingLabel,
+      normalized.length + index,
+    ).replace(/\.jpg$/i, '')
+
+    setProgress('Uploading PDF to Google Drive...')
+    const pdfUpload = await uploadFileToGoogleDrive({
+      blob:
+        file.type === 'application/pdf'
+          ? file
+          : new Blob([file], { type: 'application/pdf' }),
+      filename: `${baseName}.pdf`,
+    })
+    // Show the first rendered page instantly while Drive generates its thumbnail
+    registerStopPhotoPreview(pdfUpload.inlineUrl, rendered.pages[0].dataUrl)
+
+    const pageUrls: string[] = []
+    for (let p = 0; p < rendered.pages.length; p += 1) {
+      setProgress(
+        `Uploading page ${p + 1} of ${rendered.pages.length} to Google Drive...`,
+      )
+      const pageUpload = await uploadImageToGoogleDrive({
+        dataUrl: rendered.pages[p].dataUrl,
+        filename: `${baseName}-page-${p + 1}.jpg`,
+        inlineWidth: PDF_PAGE_RENDER_WIDTH,
+      })
+      registerStopPhotoPreview(pageUpload.inlineUrl, rendered.pages[p].dataUrl)
+      pageUrls.push(pageUpload.inlineUrl)
+    }
+
+    if (rendered.totalPages > rendered.pages.length) {
+      setError(
+        `"${file.name}" has ${rendered.totalPages} pages — only the first ${rendered.pages.length} are shown in the app. Tap "Drive" to open the full PDF.`,
+      )
+    }
+
+    return {
+      url: pdfUpload.inlineUrl,
+      alt: `${bookingLabel || 'Booking'} PDF`,
+      kind: 'pdf',
+      pdfPages: pageUrls,
+      fileName: file.name.trim() || undefined,
+    }
+  }
+
   const processFiles = async (fileList: FileList | File[]) => {
-    const files = Array.from(fileList).filter((f) =>
-      f.type.startsWith('image/'),
+    const files = Array.from(fileList).filter(
+      (f) => isImageFile(f) || isPdfFile(f),
     )
     if (files.length === 0) {
-      setError('Please choose an image file (PNG, JPG, or WebP).')
+      setError('Please choose an image (PNG, JPG, WebP) or a PDF file.')
       return
     }
     if (remaining <= 0) {
-      setError(`Maximum ${MAX_BOOKING_SCREENSHOTS} screenshots per booking.`)
+      setError(
+        `Maximum ${MAX_BOOKING_SCREENSHOTS} screenshots or PDFs per booking.`,
+      )
       return
     }
     if (!hasGoogleDriveConfig()) {
       setError(
-        'Connect your Google Drive in Publish & Sync first so booking screenshots upload privately to your Drive instead of GitHub — or tap "Drive Link" to paste an existing Google Drive share link.',
+        'Connect your Google Drive in Publish & Sync first so booking screenshots and PDFs upload privately to your Drive instead of GitHub — or tap "Drive Link" to paste an existing Google Drive share link.',
       )
       return
     }
 
     setUploading(true)
     setError(null)
+    const added: StopPhoto[] = []
     try {
       const toProcess = files.slice(0, remaining)
-      const added: StopPhoto[] = []
       for (let i = 0; i < toProcess.length; i += 1) {
         const file = toProcess[i]
-        setUploadProgress(
-          toProcess.length > 1
-            ? `Uploading ${i + 1} of ${toProcess.length} to Google Drive...`
-            : 'Uploading to Google Drive...',
-        )
+        const prefix =
+          toProcess.length > 1 ? `File ${i + 1} of ${toProcess.length}: ` : ''
+        const setProgress = (msg: string) =>
+          setUploadProgress(`${prefix}${msg}`)
+
+        if (isPdfFile(file)) {
+          added.push(await uploadPdfFile(file, i, setProgress))
+          continue
+        }
+
+        setProgress('Uploading to Google Drive...')
         const dataUrl = await compressFileToJpegDataUrl(file, {
           maxWidth: 1600,
           quality: 0.88,
@@ -132,16 +230,15 @@ export function BookingScreenshotUploader({
           alt: `${bookingLabel || 'Booking'} screenshot`,
         })
       }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Could not upload to Google Drive.',
+      )
+    } finally {
+      // Keep anything that finished uploading even if a later file failed
       if (added.length > 0) {
         onChange(getBookingScreenshots([...normalized, ...added], bookingLabel))
       }
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : 'Could not upload screenshot to Google Drive.',
-      )
-    } finally {
       setUploading(false)
       setUploadProgress(null)
       if (fileInputRef.current) {
@@ -152,7 +249,9 @@ export function BookingScreenshotUploader({
 
   const handlePasteFromClipboard = async () => {
     if (remaining <= 0) {
-      setError(`Maximum ${MAX_BOOKING_SCREENSHOTS} screenshots per booking.`)
+      setError(
+        `Maximum ${MAX_BOOKING_SCREENSHOTS} screenshots or PDFs per booking.`,
+      )
       return
     }
     setPasting(true)
@@ -201,7 +300,9 @@ export function BookingScreenshotUploader({
     const raw = driveLinkDraft.trim()
     if (!raw) return
     if (remaining <= 0) {
-      setError(`Maximum ${MAX_BOOKING_SCREENSHOTS} screenshots per booking.`)
+      setError(
+        `Maximum ${MAX_BOOKING_SCREENSHOTS} screenshots or PDFs per booking.`,
+      )
       return
     }
     const parsed = normalizeGoogleDriveLinkToInlineUrl(raw)
@@ -216,15 +317,22 @@ export function BookingScreenshotUploader({
       getBookingScreenshots(
         [
           ...normalized,
-          {
-            url: parsed.inlineUrl,
-            alt: `${bookingLabel || 'Booking'} screenshot`,
-          },
+          driveLinkIsPdf
+            ? {
+                url: parsed.inlineUrl,
+                alt: `${bookingLabel || 'Booking'} PDF`,
+                kind: 'pdf' as const,
+              }
+            : {
+                url: parsed.inlineUrl,
+                alt: `${bookingLabel || 'Booking'} screenshot`,
+              },
         ],
         bookingLabel,
       ),
     )
     setDriveLinkDraft('')
+    setDriveLinkIsPdf(false)
     setShowDriveLinkInput(false)
   }
 
@@ -233,12 +341,16 @@ export function BookingScreenshotUploader({
     onChange(next)
   }
 
-  const hasLocalOnlyScreenshot = normalized.some((s) => isDataImageUri(s.url))
+  const hasLocalOnlyScreenshot = normalized.some((s) =>
+    isLocalOnlyBookingAttachment(s),
+  )
 
-  const lightboxPhotos: LightboxPhoto[] = normalized.map((shot, idx) => ({
-    rawUrl: shot.url,
-    alt: shot.alt?.trim() || `${bookingLabel || 'Booking'} screenshot ${idx + 1}`,
-  }))
+  const lightboxPhotos: LightboxPhoto[] = normalized.map((shot, idx) =>
+    bookingAttachmentToLightboxPhoto(
+      shot,
+      `${bookingLabel || 'Booking'} ${shot.kind === 'pdf' ? 'PDF' : 'screenshot'} ${idx + 1}`,
+    ),
+  )
 
   return (
     <div
@@ -264,7 +376,7 @@ export function BookingScreenshotUploader({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-[#111827]">
             <ImagePlus className="h-3.5 w-3.5 shrink-0 text-[#1E7A6E]" />
-            <span>Booking Screenshot{normalized.length > 1 ? 's' : ''}</span>
+            <span>Booking Screenshots &amp; PDFs</span>
             <span className="rounded-md bg-white px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-[#64748B] ring-1 ring-[#E2E8F0]">
               {normalized.length}/{MAX_BOOKING_SCREENSHOTS}
             </span>
@@ -276,8 +388,9 @@ export function BookingScreenshotUploader({
             )}
           </div>
           <p className="mt-0.5 text-[11px] text-[#64748B]">
-            Stored in your Google Drive (unlisted, never uploaded to GitHub) and
-            viewable full-screen on the main app.
+            Images or PDFs, stored in your Google Drive (unlisted, never
+            uploaded to GitHub) and viewable full-screen on the main app — PDFs
+            open in a zoomable page viewer.
           </p>
         </div>
 
@@ -300,7 +413,7 @@ export function BookingScreenshotUploader({
                     ? uploadProgress || 'Uploading...'
                     : normalized.length === 0
                       ? 'Upload to Google Drive'
-                      : 'Add Screenshot'}
+                      : 'Add Screenshot / PDF'}
                 </span>
               </button>
 
@@ -355,7 +468,7 @@ export function BookingScreenshotUploader({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/*,application/pdf,.pdf"
         multiple
         onChange={(e) => {
           if (e.target.files?.length) {
@@ -363,7 +476,7 @@ export function BookingScreenshotUploader({
           }
         }}
         className="hidden"
-        aria-label={`Upload booking screenshot for ${bookingLabel || 'booking'}`}
+        aria-label={`Upload booking screenshot or PDF for ${bookingLabel || 'booking'}`}
       />
 
       {/* Setup prompt when Google Drive OAuth is not configured yet */}
@@ -415,6 +528,21 @@ export function BookingScreenshotUploader({
               Add Link
             </button>
           </div>
+          <label className="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-[11px] font-semibold text-[#334155]">
+            <input
+              type="checkbox"
+              checked={driveLinkIsPdf}
+              onChange={(e) => setDriveLinkIsPdf(e.target.checked)}
+              className="h-3.5 w-3.5 cursor-pointer accent-[#1E7A6E]"
+            />
+            <span>This link is a PDF document</span>
+          </label>
+          {driveLinkIsPdf && (
+            <p className="mt-1 text-[10.5px] text-[#64748B]">
+              Linked PDFs open in Google Drive&apos;s built-in viewer. For the
+              app&apos;s own zoomable page viewer, upload the PDF file instead.
+            </p>
+          )}
           <p className="mt-1.5 text-[10.5px] text-[#64748B]">
             Make sure the file&apos;s Google Drive sharing is set to{' '}
             <strong>Anyone with the link (Viewer)</strong> so it loads inline
@@ -425,7 +553,7 @@ export function BookingScreenshotUploader({
 
       {hasLocalOnlyScreenshot && (
         <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900">
-          One or more screenshots below are stored locally only. Remove and
+          One or more screenshots or PDFs below are stored locally only. Remove and
           re-upload them through Google Drive before publishing to GitHub so
           they stay out of your public repo.
         </p>
@@ -445,6 +573,8 @@ export function BookingScreenshotUploader({
             const driveViewUrl = driveId
               ? buildGoogleDriveViewUrl(driveId)
               : null
+            const isPdf = shot.kind === 'pdf'
+            const pdfPageCount = shot.pdfPages?.length ?? 0
             return (
               <div
                 key={`${shot.url.slice(0, 48)}-${idx}`}
@@ -454,24 +584,39 @@ export function BookingScreenshotUploader({
                   type="button"
                   onClick={() => setLightboxIndex(idx)}
                   className="relative flex aspect-[4/3] w-full cursor-pointer items-center justify-center overflow-hidden bg-slate-100 text-left focus:outline-none"
-                  title="Tap to view full screenshot"
+                  title={isPdf ? 'Tap to view PDF' : 'Tap to view full screenshot'}
                 >
                   <div className="pointer-events-none flex flex-col items-center gap-1 px-3 text-center text-[10.5px] font-medium text-[#64748B]">
-                    <HardDrive className="h-4 w-4 text-[#94A3B8]" />
+                    {isPdf ? (
+                      <FileText className="h-5 w-5 text-[#b3261e]" />
+                    ) : (
+                      <HardDrive className="h-4 w-4 text-[#94A3B8]" />
+                    )}
                     <span>
-                      {driveViewUrl
-                        ? 'Preview unavailable — check Drive sharing'
-                        : 'Preview unavailable'}
+                      {isPdf
+                        ? shot.fileName || 'PDF document'
+                        : driveViewUrl
+                          ? 'Preview unavailable — check Drive sharing'
+                          : 'Preview unavailable'}
                     </span>
                   </div>
                   <StopPhotoImg
-                    rawUrl={shot.url}
-                    alt={shot.alt || `Screenshot ${idx + 1}`}
+                    rawUrl={getBookingAttachmentCoverUrl(shot)}
+                    alt={shot.alt || `${isPdf ? 'PDF' : 'Screenshot'} ${idx + 1}`}
                     loading="lazy"
-                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                    className={`absolute inset-0 h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03] ${
+                      isPdf ? 'object-top' : ''
+                    }`}
                   />
-                  <span className="pointer-events-none absolute top-1.5 left-1.5 z-10 rounded-md bg-black/65 px-1.5 py-0.5 font-mono-code text-[10px] font-bold text-white">
-                    #{idx + 1}
+                  <span className="pointer-events-none absolute top-1.5 left-1.5 z-10 flex items-center gap-1">
+                    <span className="rounded-md bg-black/65 px-1.5 py-0.5 font-mono-code text-[10px] font-bold text-white">
+                      #{idx + 1}
+                    </span>
+                    {isPdf && (
+                      <span className="rounded-md bg-[#b3261e]/90 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        PDF{pdfPageCount > 0 ? ` · ${pdfPageCount}p` : ' · link'}
+                      </span>
+                    )}
                   </span>
                   <span className="pointer-events-none absolute right-1.5 bottom-1.5 z-10 inline-flex items-center gap-1 rounded-md bg-black/65 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                     <Eye className="h-3 w-3" />
@@ -495,8 +640,8 @@ export function BookingScreenshotUploader({
                 <button
                   type="button"
                   onClick={() => handleRemove(idx)}
-                  aria-label={`Remove screenshot ${idx + 1}`}
-                  title="Remove screenshot"
+                  aria-label={`Remove ${isPdf ? 'PDF' : 'screenshot'} ${idx + 1}`}
+                  title={`Remove ${isPdf ? 'PDF' : 'screenshot'}`}
                   className="absolute top-1.5 right-1.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-white/95 text-red-600 shadow-sm ring-1 ring-black/10 transition-colors hover:bg-red-600 hover:text-white"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -522,10 +667,10 @@ export function BookingScreenshotUploader({
             <span className="text-xs font-bold text-[#111827]">
               {uploading
                 ? uploadProgress || 'Uploading to Google Drive...'
-                : 'Tap to upload screenshot(s) to your Google Drive'}
+                : 'Tap to upload screenshots or PDFs to your Google Drive'}
             </span>
             <span className="text-[11px] text-[#64748B]">
-              PNG, JPG, or WebP · Saved as Unlisted (&ldquo;Anyone with the
+              PNG, JPG, WebP, or PDF · Saved as Unlisted (&ldquo;Anyone with the
               link&rdquo;) · Never stored in GitHub
             </span>
           </button>

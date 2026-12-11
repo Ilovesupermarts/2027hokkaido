@@ -21,6 +21,17 @@ export interface StopPhoto {
   url: string;
   alt?: string;
   attribution?: string;
+  /**
+   * Booking attachments only: `'pdf'` marks a PDF document stored in Google Drive.
+   * For PDFs, `url` is the Drive inline URL of the original PDF file (its thumbnail
+   * and "Drive" link), while `pdfPages` holds the rendered page images.
+   * Omitted (or `'image'`) for ordinary photos/screenshots.
+   */
+  kind?: 'image' | 'pdf';
+  /** Booking PDF attachments only: Drive inline URLs of each rendered page image. */
+  pdfPages?: string[];
+  /** Booking PDF attachments only: original PDF filename (display only). */
+  fileName?: string;
 }
 
 export interface ItineraryStop {

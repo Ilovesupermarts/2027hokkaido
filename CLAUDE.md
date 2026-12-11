@@ -21,7 +21,8 @@
 2. **Booking Screenshot Privacy Guard:**
    - Stop & accommodation *header photos* (`headerPhotos[]` / `headerImage`) are public scenery/hotel photos and upload to `public/stop-photos/` in GitHub on Publish.
    - *Booking confirmation screenshots* (`AccommodationInfo.bookingScreenshots`, `CarRentalBooking.screenshots`, `ShinkansenBooking.screenshots`) may contain personal reservation info and **MUST NEVER** be committed to the public GitHub repository.
-   - They upload directly to the user's Google Drive via `src/utils/googleDrive.ts` as Unlisted (`role: 'reader', type: 'anyone'`). `publishItineraryToGithub()` in `src/utils/githubPublish.ts` enforces this by throwing if any booking screenshot still contains a `data:image/...` URI.
+   - They upload directly to the user's Google Drive via `src/utils/googleDrive.ts` as Unlisted (`role: 'reader', type: 'anyone'`). `publishItineraryToGithub()` in `src/utils/githubPublish.ts` enforces this by throwing if any booking screenshot (or rendered PDF page, via `isLocalOnlyBookingAttachment`) still contains a `data:image/...` URI.
+   - **Booking PDFs:** the same uploaders accept PDFs (`StopPhoto.kind === 'pdf'`). Admin rasterizes pages with `pdfjs-dist` (`src/utils/pdfRender.ts`, lazy-imported so it never ships in the main bundle), uploads the original PDF + one JPEG per page (max `MAX_PDF_PAGES` = 15, 1800px wide) to Drive, and stores `url` (PDF thumbnail/Drive link), `pdfPages[]`, `fileName`. The main app opens them in `PdfDocumentViewer` inside `PhotoLightbox` (zoom buttons, pinch, Ctrl/⌘+wheel, double-tap, drag-pan, `+`/`-`/`0`). Pasted Drive PDF links without pages fall back to Drive's `/preview` iframe.
 
 3. **Do NOT Re-Add Intentionally Removed Features:**
    - Stop `tags`, `familyTip` display, search/category filter bar, mobile quick day strip, and the old Trip Info Hub tabs (Flights / Rail / Packing / Phrases / Budget) were deliberately removed in PRs #1, #3, and #5 for a clean, senior-friendly UX.
@@ -98,7 +99,7 @@
 - `src/components/QuickInfoPanel.tsx` & `QuickInfoRichText.tsx`: Rich text cards with one-tap `CopyChip` (from `<code>` or inline `` `backtick` ``) and `CopyableBlockquote` (from `<blockquote>`).
 - `src/components/TimelinePanel.tsx`: Day headers, optional `DayFlight` cards, automatic start/end-of-day accommodation cards, stop cards (up to 8 swipeable photos with arrows, dots & lightbox), purpose badge, rich text description, opt-in start time, "Locate on Map", and between-stop transit legs with Google Maps directions links.
 - `src/components/ItineraryMap.tsx`: Leaflet map with Esri basemaps (`Esri Street`, `Esri Topo`, `Satellite`), numbered stop pins, square hotel pins, real transit-mode polylines (Google Routes / precomputed Shinkansen + Seikan Tunnel pill / BRouter rail / OSM foot / OSRM car / curved flight arcs), custom HTML popups with lightbox support, Prev/Next stepper, and `Fit Route`.
-- `src/components/PhotoLightbox.tsx`: Portal-rendered full-screen viewer with double-rAF swipe crossfade, keyboard arrows/Esc, and tap-outside-photo dismissal.
+- `src/components/PhotoLightbox.tsx`: Portal-rendered full-screen viewer with double-rAF swipe crossfade, keyboard arrows/Esc, and tap-outside-photo dismissal. Items with `document` render `PdfDocumentViewer.tsx` (zoomable multi-page PDF viewer); its `[data-lightbox-pan="true"]` scroll area is exempt from the lightbox's swipe/scroll-lock handlers.
 - `src/components/StopPhotoImg.tsx`: `<img>` with `referrerPolicy="no-referrer"` + automatic fallback (`raw.githubusercontent.com` for repo-relative `stop-photos/*`; `lh3.googleusercontent.com/d/<ID>=w1600` for Google Drive thumbnails).
 - `src/components/MobileBottomNav.tsx`: Mobile `Timeline` / `Split` / `Map` switcher.
 
