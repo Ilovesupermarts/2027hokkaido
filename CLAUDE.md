@@ -44,6 +44,11 @@
    - `.oxlintrc.json` enforces `react/rules-of-hooks: "error"` and `react/only-export-components: "warn"`.
    - Always verify changes with `npm run lint` and `npm run build` (`tsc -b && vite build`).
 
+8. **Device Viewing Priority (see `AGENTS.md`):**
+   - Optimise every UI change for **(1) mobile phone portrait → (2) tablet landscape → (3) desktop**, in that order. The higher-priority device wins any conflict.
+   - Write mobile-first Tailwind (unprefixed classes = phone portrait). Landscape tablets usually reach the `lg:` / `DESKTOP_MEDIA_QUERY` (`>=1024px`) layout but are touch devices, so desktop layouts must also work by touch: no hover-only UI, and tap targets of at least ~44px.
+   - Verify on phone portrait, tablet landscape and desktop, in that order, before finishing.
+
 ---
 
 ## 2. Deployment, URLs & Toolchain
