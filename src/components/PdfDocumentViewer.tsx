@@ -36,6 +36,11 @@ export interface LightboxDocument {
 interface PdfDocumentViewerProps {
   document: LightboxDocument
   title: string
+  /**
+   * Near-full-screen sizing (booking lightbox `variant="maximized"`), where the
+   * close button is pinned to the screen corner instead of the frame corner.
+   */
+  maximized?: boolean
 }
 
 const MIN_ZOOM = 1
@@ -72,7 +77,11 @@ interface ZoomAnchor {
  * (+, -, 0); image mode also supports double-click zoom and mouse drag panning
  * (native mode leaves the mouse free for selecting text).
  */
-export function PdfDocumentViewer({ document: doc, title }: PdfDocumentViewerProps) {
+export function PdfDocumentViewer({
+  document: doc,
+  title,
+  maximized = false,
+}: PdfDocumentViewerProps) {
   const [zoom, setZoom] = useState(1)
   const [currentPage, setCurrentPage] = useState(1)
   const [isPanning, setIsPanning] = useState(false)
@@ -336,16 +345,28 @@ export function PdfDocumentViewer({ document: doc, title }: PdfDocumentViewerPro
     }
   }, [isPanning])
 
+  const pageAreaHeightCls = maximized
+    ? 'h-[calc(100dvh-176px)] sm:h-[calc(100dvh-186px)]'
+    : 'h-[calc(100dvh-210px)] sm:h-[calc(100dvh-220px)]'
+
   const toolbarBtnCls =
     // 44px touch targets on phones/tablets; compact 36px with a mouse
     'flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#12354e] transition-colors hover:bg-[#12354e]/10 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 pointer-fine:h-9 pointer-fine:w-9'
 
   return (
-    <div className="flex w-[calc(100vw-56px)] max-w-[920px] flex-col sm:w-[calc(100vw-112px)]">
+    <div
+      className={`flex flex-col ${
+        maximized
+          ? 'w-[calc(100vw-28px)] max-w-[1100px] sm:w-[calc(100vw-56px)]'
+          : 'w-[calc(100vw-56px)] max-w-[920px] sm:w-[calc(100vw-112px)]'
+      }`}
+    >
       {/* Toolbar */}
       <div
         data-lightbox-controls="true"
-        className="mb-2 flex items-center justify-between gap-2 rounded-[6px] bg-[#f4f1ea] px-1.5 py-1 pr-7 sm:pr-8"
+        className={`mb-2 flex items-center justify-between gap-2 rounded-[6px] bg-[#f4f1ea] px-1.5 py-1 ${
+          maximized ? 'pr-11 sm:pr-12' : 'pr-7 sm:pr-8'
+        }`}
       >
         <div className="flex min-w-0 items-center gap-1.5 pl-1 text-[#12354e]">
           <FileText className="h-4 w-4 shrink-0" />
@@ -446,7 +467,7 @@ export function PdfDocumentViewer({ document: doc, title }: PdfDocumentViewerPro
               e.clientY - rect.top,
             )
           }}
-          className={`h-[calc(100dvh-210px)] overflow-auto overscroll-contain rounded-[4px] bg-[#e6e2d9] sm:h-[calc(100dvh-220px)] ${
+          className={`overflow-auto overscroll-contain rounded-[4px] bg-[#e6e2d9] ${pageAreaHeightCls} ${
             mode === 'images'
               ? isPanning
                 ? 'cursor-grabbing'
@@ -506,7 +527,9 @@ export function PdfDocumentViewer({ document: doc, title }: PdfDocumentViewerPro
           )}
         </div>
       ) : mode === 'embed' && doc.embedUrl ? (
-        <div className="h-[calc(100dvh-210px)] overflow-hidden rounded-[4px] bg-[#e6e2d9] sm:h-[calc(100dvh-220px)]">
+        <div
+          className={`overflow-hidden rounded-[4px] bg-[#e6e2d9] ${pageAreaHeightCls}`}
+        >
           <iframe
             src={doc.embedUrl}
             title={`${title} PDF viewer`}

@@ -41,7 +41,7 @@ import {
 import { buildGoogleMapsPlaceUrl } from '../utils/routing'
 import { getBookingScreenshots, resolveStopImageUrl } from '../utils/stopImages'
 import { formatNoOrphans } from '../utils/typography'
-import type { LightboxPhoto } from './PhotoLightbox'
+import type { LightboxPhoto, LightboxVariant } from './PhotoLightbox'
 import { StopPhotoImg } from './StopPhotoImg'
 
 type BookingFilter = 'all' | 'accommodation' | 'car-rental' | 'shinkansen'
@@ -54,6 +54,7 @@ interface BookingsPanelProps {
     photos: LightboxPhoto[],
     initialIndex: number,
     title?: string,
+    options?: { variant?: LightboxVariant },
   ) => void
   scrollLocked?: boolean
 }
@@ -84,6 +85,7 @@ interface ScreenshotGalleryProps {
     photos: LightboxPhoto[],
     initialIndex: number,
     title?: string,
+    options?: { variant?: LightboxVariant },
   ) => void
 }
 
@@ -153,7 +155,11 @@ function ScreenshotGallery({
             >
               <button
                 type="button"
-                onClick={() => onOpenPhotoLightbox(lightboxPhotos, idx, title)}
+                onClick={() =>
+                  onOpenPhotoLightbox(lightboxPhotos, idx, title, {
+                    variant: 'maximized',
+                  })
+                }
                 className={`relative flex w-full cursor-pointer items-center justify-center bg-black/5 text-left focus:outline-none active:scale-[0.99] ${
                   validShots.length === 1
                     ? 'min-h-[150px] max-h-60'

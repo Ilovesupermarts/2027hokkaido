@@ -48,8 +48,9 @@ import {
   getStopPhotos,
   resolveStopImageUrl,
 } from '../utils/stopImages'
+import { bookingAttachmentToLightboxPhoto } from '../utils/bookingAttachments'
 import { formatNoOrphans, formatRichTextForDisplay } from '../utils/typography'
-import type { LightboxPhoto } from './PhotoLightbox'
+import type { LightboxPhoto, LightboxVariant } from './PhotoLightbox'
 import { StopPhotoImg } from './StopPhotoImg'
 
 function StopHeaderPhoto({
@@ -341,6 +342,7 @@ interface TimelinePanelProps {
     photos: LightboxPhoto[],
     index: number,
     title?: string,
+    options?: { variant?: LightboxVariant },
   ) => void
   scrollLocked?: boolean
 }
@@ -732,14 +734,15 @@ export function TimelinePanel({
                                       type="button"
                                       onClick={() =>
                                         onOpenPhotoLightbox?.(
-                                          shots.map((s, idx) => ({
-                                            rawUrl: s.url,
-                                            alt:
-                                              s.alt ||
-                                              `${startAcc.name} booking screenshot ${idx + 1}`,
-                                          })),
+                                          shots.map((s, idx) =>
+                                            bookingAttachmentToLightboxPhoto(
+                                              s,
+                                              `${startAcc.name} booking ${s.kind === 'pdf' ? 'PDF' : 'screenshot'} ${idx + 1}`,
+                                            ),
+                                          ),
                                           0,
                                           `${startAcc.name} — Booking`,
+                                          { variant: 'maximized' },
                                         )
                                       }
                                       className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--wada-border-strong)] bg-white/90 px-2.5 py-0.5 text-[0.6875rem] font-bold transition-colors hover:bg-white active:scale-[0.98]"
@@ -747,7 +750,9 @@ export function TimelinePanel({
                                     >
                                       <Ticket className="h-3 w-3 shrink-0" />
                                       <span>
-                                        Booking Screenshot
+                                        {shots.some((s) => s.kind === 'pdf')
+                                          ? 'Booking File'
+                                          : 'Booking Screenshot'}
                                         {shots.length > 1
                                           ? `s (${shots.length})`
                                           : ''}
@@ -1211,14 +1216,15 @@ export function TimelinePanel({
                                       type="button"
                                       onClick={() =>
                                         onOpenPhotoLightbox?.(
-                                          shots.map((s, idx) => ({
-                                            rawUrl: s.url,
-                                            alt:
-                                              s.alt ||
-                                              `${endAcc.name} booking screenshot ${idx + 1}`,
-                                          })),
+                                          shots.map((s, idx) =>
+                                            bookingAttachmentToLightboxPhoto(
+                                              s,
+                                              `${endAcc.name} booking ${s.kind === 'pdf' ? 'PDF' : 'screenshot'} ${idx + 1}`,
+                                            ),
+                                          ),
                                           0,
                                           `${endAcc.name} — Booking`,
+                                          { variant: 'maximized' },
                                         )
                                       }
                                       className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--wada-border-strong)] bg-white/90 px-2.5 py-0.5 text-[0.6875rem] font-bold transition-colors hover:bg-white active:scale-[0.98]"
@@ -1226,7 +1232,9 @@ export function TimelinePanel({
                                     >
                                       <Ticket className="h-3 w-3 shrink-0" />
                                       <span>
-                                        Booking Screenshot
+                                        {shots.some((s) => s.kind === 'pdf')
+                                          ? 'Booking File'
+                                          : 'Booking Screenshot'}
                                         {shots.length > 1
                                           ? `s (${shots.length})`
                                           : ''}

@@ -34,7 +34,6 @@ import {
 } from '../../utils/googleDrive'
 import { registerLocalPdfFile } from '../../utils/pdfSource'
 import {
-  compressFileToJpegDataUrl,
   getBookingScreenshots,
   isLocalOnlyBookingAttachment,
   MAX_BOOKING_SCREENSHOTS,
@@ -43,6 +42,7 @@ import {
   sanitizeStopPhotoFilename,
 } from '../../utils/stopImages'
 import { INPUT_CLS } from '../ui'
+import { ImageCropModal } from './ImageCropModal'
 
 interface BookingScreenshotUploaderProps {
   screenshots: StopPhoto[]
@@ -99,6 +99,7 @@ export function BookingScreenshotUploader({
   const [driveLinkIsPdf, setDriveLinkIsPdf] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  const [pendingCropFiles, setPendingCropFiles] = useState<File[] | null>(null)
 
   useEffect(() => {
     return subscribeGoogleDriveConfigChange(() => {
@@ -176,49 +177,49 @@ export function BookingScreenshotUploader({
     }
   }
 
-  const processFiles = async (fileList: FileList | File[]) => {
-    const files = Array.from(fileList).filter(
-      (f) => isImageFile(f) || isPdfFile(f),
-    )
-    if (files.length === 0) {
-      setError('Please choose an image (PNG, JPG, WebP) or a PDF file.')
-      return
-    }
-    if (remaining <= 0) {
-      setError(
-        `Maximum ${MAX_BOOKING_SCREENSHOTS} screenshots or PDFs per booking.`,
-      )
-      return
-    }
-    if (!hasGoogleDriveConfig()) {
-      setError(
-        'Connect your Google Drive in Publish & Sync first so booking screenshots and PDFs upload privately to your Drive instead of GitHub — or tap "Drive Link" to paste an existing Google Drive share link.',
-      )
-      return
-    }
-
+  /** PDFs skip the cropper and upload straight to Google Drive. */
+  const uploadPdfFiles = async (pdfFiles: File[]) => {
+    if (pdfFiles.length === 0) return
     setUploading(true)
     setError(null)
     const added: StopPhoto[] = []
     try {
-      const toProcess = files.slice(0, remaining)
-      for (let i = 0; i < toProcess.length; i += 1) {
-        const file = toProcess[i]
+      for (let i = 0; i < pdfFiles.length; i += 1) {
         const prefix =
-          toProcess.length > 1 ? `File ${i + 1} of ${toProcess.length}: ` : ''
-        const setProgress = (msg: string) =>
-          setUploadProgress(`${prefix}${msg}`)
+          pdfFiles.length > 1 ? `PDF ${i + 1} of ${pdfFiles.length}: ` : ''
+        added.push(
+          await uploadPdfFile(pdfFiles[i], i, (msg) =>
+            setUploadProgress(`${prefix}${msg}`),
+          ),
+        )
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Could not upload PDF to Google Drive.',
+      )
+    } finally {
+      // Keep anything that finished uploading even if a later file failed
+      if (added.length > 0) {
+        onChange(getBookingScreenshots([...normalized, ...added], bookingLabel))
+      }
+      setUploading(false)
+      setUploadProgress(null)
+    }
+  }
 
-        if (isPdfFile(file)) {
-          added.push(await uploadPdfFile(file, i, setProgress))
-          continue
-        }
-
-        setProgress('Uploading to Google Drive...')
-        const dataUrl = await compressFileToJpegDataUrl(file, {
-          maxWidth: 1600,
-          quality: 0.88,
-        })
+  const uploadCroppedDataUrls = async (dataUrls: string[]) => {
+    if (dataUrls.length === 0) return
+    setUploading(true)
+    setError(null)
+    const added: StopPhoto[] = []
+    try {
+      for (let i = 0; i < dataUrls.length; i += 1) {
+        const dataUrl = dataUrls[i]
+        setUploadProgress(
+          dataUrls.length > 1
+            ? `Uploading ${i + 1} of ${dataUrls.length} to Google Drive...`
+            : 'Uploading to Google Drive...',
+        )
         const filename = buildTimestampedScreenshotFilename(
           bookingLabel,
           normalized.length + i,
@@ -244,9 +245,43 @@ export function BookingScreenshotUploader({
       }
       setUploading(false)
       setUploadProgress(null)
-      if (fileInputRef.current) {
-        fileInputRef.current.value = ''
-      }
+    }
+  }
+
+  const processFiles = async (fileList: FileList | File[]) => {
+    const files = Array.from(fileList).filter(
+      (f) => isImageFile(f) || isPdfFile(f),
+    )
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+    if (files.length === 0) {
+      setError('Please choose an image (PNG, JPG, WebP) or a PDF file.')
+      return
+    }
+    if (remaining <= 0) {
+      setError(
+        `Maximum ${MAX_BOOKING_SCREENSHOTS} screenshots or PDFs per booking.`,
+      )
+      return
+    }
+    if (!hasGoogleDriveConfig()) {
+      setError(
+        'Connect your Google Drive in Publish & Sync first so booking screenshots and PDFs upload privately to your Drive instead of GitHub — or tap "Drive Link" to paste an existing Google Drive share link.',
+      )
+      return
+    }
+    setError(null)
+    const accepted = files.slice(0, remaining)
+    const pdfFiles = accepted.filter((f) => isPdfFile(f))
+    const imageFiles = accepted.filter((f) => !isPdfFile(f))
+    // Upload PDFs first, then open the cropper for images, so the two never
+    // race to save the screenshot list.
+    if (pdfFiles.length > 0) {
+      await uploadPdfFiles(pdfFiles)
+    }
+    if (imageFiles.length > 0) {
+      setPendingCropFiles(imageFiles)
     }
   }
 
@@ -680,11 +715,28 @@ export function BookingScreenshotUploader({
         )
       )}
 
+      {pendingCropFiles && pendingCropFiles.length > 0 && (
+        <ImageCropModal
+          files={pendingCropFiles}
+          title="Crop Booking Screenshot"
+          confirmLabel="Crop & Upload"
+          defaultAspect="free"
+          maxWidth={1600}
+          quality={0.88}
+          onComplete={(croppedDataUrls) => {
+            setPendingCropFiles(null)
+            void uploadCroppedDataUrls(croppedDataUrls)
+          }}
+          onCancel={() => setPendingCropFiles(null)}
+        />
+      )}
+
       {lightboxIndex !== null && lightboxPhotos.length > 0 && (
         <PhotoLightbox
           photos={lightboxPhotos}
           initialIndex={lightboxIndex}
           title={bookingLabel || 'Booking Screenshot'}
+          variant="maximized"
           onClose={() => setLightboxIndex(null)}
         />
       )}

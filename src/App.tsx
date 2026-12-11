@@ -18,6 +18,7 @@ import { OverviewPanel } from './components/OverviewPanel'
 import {
   PhotoLightbox,
   type LightboxPhoto,
+  type LightboxVariant,
   type PhotoLightboxState,
 } from './components/PhotoLightbox'
 import { QuickInfoPanel } from './components/QuickInfoPanel'
@@ -142,9 +143,19 @@ export function App() {
   }, [isPhotoLightboxOpen])
 
   const handleOpenPhotoLightbox = useCallback(
-    (photos: LightboxPhoto[], initialIndex: number, title?: string) => {
+    (
+      photos: LightboxPhoto[],
+      initialIndex: number,
+      title?: string,
+      options?: { variant?: LightboxVariant },
+    ) => {
       if (photos.length === 0) return
-      setPhotoLightbox({ photos, initialIndex, title })
+      setPhotoLightbox({
+        photos,
+        initialIndex,
+        title,
+        variant: options?.variant,
+      })
     },
     [],
   )
@@ -780,6 +791,7 @@ export function App() {
           photos={photoLightbox.photos}
           initialIndex={photoLightbox.initialIndex}
           title={photoLightbox.title}
+          variant={photoLightbox.variant}
           onClose={handleClosePhotoLightbox}
         />
       )}
