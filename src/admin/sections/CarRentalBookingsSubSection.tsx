@@ -6,7 +6,6 @@ import {
   CopyCheck,
   Hash,
   Image as ImageIcon,
-  MapPin,
   Plus,
   Trash2,
 } from 'lucide-react'
@@ -20,6 +19,10 @@ import {
 import { getBookingScreenshots } from '../../utils/stopImages'
 import { BookingScreenshotUploader } from '../components/BookingScreenshotUploader'
 import { FormattedDatePicker } from '../components/FormattedDatePicker'
+import {
+  LocationAutocomplete,
+  type LocationSuggestion,
+} from '../components/LocationAutocomplete'
 import { CARD_CLS, INPUT_CLS, LABEL_CLS, TEXTAREA_CLS } from '../ui'
 
 interface CarRentalBookingsSubSectionProps {
@@ -257,13 +260,47 @@ export function CarRentalBookingsSubSection({
             const heading =
               car.company.trim() || `Car Rental Booking #${index + 1}`
 
+            const resolveBiasCity = (isoDate: string): string => {
+              if (isoDate) {
+                const matchedDay = bundle.days.find(
+                  (d) => parseDisplayDateToIso(d.date) === isoDate,
+                )
+                if (matchedDay?.region?.trim()) return matchedDay.region.trim()
+              }
+              return bundle.days[0]?.region?.trim() || 'Hokkaido'
+            }
+
+            const handleSelectPickupLocation = (place: LocationSuggestion) => {
+              handleUpdate(car.id, {
+                pickupLocation: place.fullLabel,
+                pickupLat: place.lat,
+                pickupLng: place.lng,
+                pickupGooglePlaceId: place.googlePlaceId,
+              })
+            }
+
+            const handleSelectDropoffLocation = (place: LocationSuggestion) => {
+              handleUpdate(car.id, {
+                dropoffLocation: place.fullLabel,
+                dropoffLat: place.lat,
+                dropoffLng: place.lng,
+                dropoffGooglePlaceId: place.googlePlaceId,
+              })
+            }
+
             return (
               <article
                 key={car.id}
-                className="overflow-hidden rounded-2xl border border-[#E5E9F0] bg-white shadow-2xs"
+                className="rounded-2xl border border-[#E5E9F0] bg-white shadow-2xs"
               >
                 {/* Card Header */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F1F5F9] bg-[#FAFBFD] px-4 py-3 sm:px-5">
+                <div
+                  className={`flex flex-wrap items-center justify-between gap-2 bg-[#FAFBFD] px-4 py-3 sm:px-5 ${
+                    isExpanded
+                      ? 'rounded-t-2xl border-b border-[#F1F5F9]'
+                      : 'rounded-2xl'
+                  }`}
+                >
                   <button
                     type="button"
                     onClick={() => toggleExpand(car.id)}
@@ -515,21 +552,25 @@ export function CarRentalBookingsSubSection({
                           >
                             Pick-up Branch / Location
                           </label>
-                          <div className="relative">
-                            <MapPin className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#1E7A6E]" />
-                            <input
-                              id={`car-pickup-loc-${car.id}`}
-                              type="text"
-                              value={car.pickupLocation}
-                              onChange={(e) =>
-                                handleUpdate(car.id, {
-                                  pickupLocation: e.target.value,
-                                })
-                              }
-                              placeholder="e.g. Shin-Hakodate-Hokuto Station Branch"
-                              className={`${INPUT_CLS} pl-8`}
-                            />
-                          </div>
+                          <LocationAutocomplete
+                            id={`car-pickup-loc-${car.id}`}
+                            value={car.pickupLocation}
+                            hasCoordinates={
+                              car.pickupLat !== undefined &&
+                              car.pickupLng !== undefined
+                            }
+                            biasCity={resolveBiasCity(car.pickupDate)}
+                            onChangeText={(text) =>
+                              handleUpdate(car.id, {
+                                pickupLocation: text,
+                                pickupLat: undefined,
+                                pickupLng: undefined,
+                                pickupGooglePlaceId: undefined,
+                              })
+                            }
+                            onSelectLocation={handleSelectPickupLocation}
+                            placeholder="Search rental branch, paste Google Maps link, or lat, lng..."
+                          />
                         </div>
                       </div>
 
@@ -552,6 +593,10 @@ export function CarRentalBookingsSubSection({
                                 onClick={() =>
                                   handleUpdate(car.id, {
                                     dropoffLocation: car.pickupLocation,
+                                    dropoffLat: car.pickupLat,
+                                    dropoffLng: car.pickupLng,
+                                    dropoffGooglePlaceId:
+                                      car.pickupGooglePlaceId,
                                   })
                                 }
                                 className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#DCE2EC] bg-white px-2 py-1 text-[10.5px] font-semibold text-[#1B365D] hover:bg-slate-50"
@@ -613,21 +658,25 @@ export function CarRentalBookingsSubSection({
                           >
                             Drop-off Branch / Location
                           </label>
-                          <div className="relative">
-                            <MapPin className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#1B365D]" />
-                            <input
-                              id={`car-dropoff-loc-${car.id}`}
-                              type="text"
-                              value={car.dropoffLocation}
-                              onChange={(e) =>
-                                handleUpdate(car.id, {
-                                  dropoffLocation: e.target.value,
-                                })
-                              }
-                              placeholder="e.g. New Chitose Airport Poplar Branch"
-                              className={`${INPUT_CLS} pl-8`}
-                            />
-                          </div>
+                          <LocationAutocomplete
+                            id={`car-dropoff-loc-${car.id}`}
+                            value={car.dropoffLocation}
+                            hasCoordinates={
+                              car.dropoffLat !== undefined &&
+                              car.dropoffLng !== undefined
+                            }
+                            biasCity={resolveBiasCity(car.dropoffDate)}
+                            onChangeText={(text) =>
+                              handleUpdate(car.id, {
+                                dropoffLocation: text,
+                                dropoffLat: undefined,
+                                dropoffLng: undefined,
+                                dropoffGooglePlaceId: undefined,
+                              })
+                            }
+                            onSelectLocation={handleSelectDropoffLocation}
+                            placeholder="Search return branch, paste Google Maps link, or lat, lng..."
+                          />
                         </div>
                       </div>
                     </div>

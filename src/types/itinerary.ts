@@ -135,9 +135,15 @@ export interface CarRentalBooking {
   pickupDate: string; // YYYY-MM-DD
   pickupTime: string; // HH:mm
   pickupLocation: string;
+  pickupLat?: number;
+  pickupLng?: number;
+  pickupGooglePlaceId?: string;
   dropoffDate: string; // YYYY-MM-DD
   dropoffTime: string; // HH:mm
   dropoffLocation: string;
+  dropoffLat?: number;
+  dropoffLng?: number;
+  dropoffGooglePlaceId?: string;
   extras?: string;
   price?: string;
   notes?: string;
@@ -151,7 +157,13 @@ export interface ShinkansenBooking {
   departureTime: string; // HH:mm
   arrivalTime: string; // HH:mm
   fromStation: string;
+  fromLat?: number;
+  fromLng?: number;
+  fromGooglePlaceId?: string;
   toStation: string;
+  toLat?: number;
+  toLng?: number;
+  toGooglePlaceId?: string;
   carNumber?: string;
   seatNumbers?: string;
   confirmationNumber: string;
