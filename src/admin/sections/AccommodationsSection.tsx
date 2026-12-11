@@ -1083,6 +1083,7 @@ export function AccommodationsSection({
                     onChange={(nextShots) =>
                       handleQuickScreenshotsChange(acc, nextShots)
                     }
+                    onOpenPublishSettings={onOpenPublish}
                   />
                 </div>
 
@@ -1432,6 +1433,14 @@ export function AccommodationsSection({
                         ? { ...prev, bookingScreenshots: nextShots }
                         : null,
                     )
+                  }
+                  onOpenPublishSettings={
+                    onOpenPublish
+                      ? () => {
+                          setDialog(null)
+                          onOpenPublish()
+                        }
+                      : undefined
                   }
                 />
               </div>

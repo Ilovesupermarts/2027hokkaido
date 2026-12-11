@@ -29,6 +29,10 @@ import {
 } from '../utils/accommodations'
 import { copyToClipboard } from '../utils/clipboard'
 import { formatIsoDate } from '../utils/dates'
+import {
+  buildGoogleDriveViewUrl,
+  extractGoogleDriveFileId,
+} from '../utils/googleDrive'
 import { buildGoogleMapsPlaceUrl } from '../utils/routing'
 import { getBookingScreenshots, resolveStopImageUrl } from '../utils/stopImages'
 import { formatNoOrphans } from '../utils/typography'
@@ -122,35 +126,63 @@ function ScreenshotGallery({
           validShots.length === 1 ? 'grid-cols-1' : 'grid-cols-2'
         }`}
       >
-        {validShots.map((shot, idx) => (
-          <button
-            key={`${shot.url.slice(0, 48)}-${idx}`}
-            type="button"
-            onClick={() => onOpenPhotoLightbox(lightboxPhotos, idx, title)}
-            className="group relative overflow-hidden rounded-xl border border-[var(--wada-border-strong)] bg-white/80 text-left shadow-2xs transition-all hover:border-black/25 hover:shadow-sm focus:outline-none active:scale-[0.99]"
-            aria-label={`View booking screenshot ${idx + 1} for ${title}`}
-          >
-            <StopPhotoImg
-              rawUrl={shot.url}
-              alt={shot.alt?.trim() || `${title} screenshot ${idx + 1}`}
-              loading="lazy"
-              className={`w-full object-cover transition-transform duration-200 group-hover:scale-[1.02] ${
-                validShots.length === 1
-                  ? 'max-h-60 object-top'
-                  : 'aspect-[4/3] object-top'
-              }`}
-            />
-            <span className="pointer-events-none absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[0.6875rem] font-bold text-white backdrop-blur-xs">
-              <Expand className="h-3 w-3" />
-              <span>View Full Screen</span>
-            </span>
-            {validShots.length > 1 && (
-              <span className="pointer-events-none absolute top-2 left-2 rounded-md bg-black/65 px-1.5 py-0.5 font-mono-code text-[0.625rem] font-bold text-white">
-                #{idx + 1}
-              </span>
-            )}
-          </button>
-        ))}
+        {validShots.map((shot, idx) => {
+          const driveId = extractGoogleDriveFileId(shot.url)
+          const driveViewUrl = driveId
+            ? buildGoogleDriveViewUrl(driveId)
+            : null
+          return (
+            <div
+              key={`${shot.url.slice(0, 48)}-${idx}`}
+              className="group relative overflow-hidden rounded-xl border border-[var(--wada-border-strong)] bg-white/80 shadow-2xs transition-all hover:border-black/25 hover:shadow-sm"
+            >
+              <button
+                type="button"
+                onClick={() => onOpenPhotoLightbox(lightboxPhotos, idx, title)}
+                className={`relative flex w-full cursor-pointer items-center justify-center bg-black/5 text-left focus:outline-none active:scale-[0.99] ${
+                  validShots.length === 1
+                    ? 'min-h-[150px] max-h-60'
+                    : 'aspect-[4/3]'
+                }`}
+                aria-label={`View booking screenshot ${idx + 1} for ${title}`}
+              >
+                <span className="pointer-events-none px-4 text-center text-xs font-medium text-[var(--wada-ink-muted)]">
+                  {driveViewUrl
+                    ? 'Tap Drive to view original screenshot'
+                    : 'Screenshot unavailable'}
+                </span>
+                <StopPhotoImg
+                  rawUrl={shot.url}
+                  alt={shot.alt?.trim() || `${title} screenshot ${idx + 1}`}
+                  loading="lazy"
+                  className={`absolute inset-0 h-full w-full object-cover object-top transition-transform duration-200 group-hover:scale-[1.02]`}
+                />
+                <span className="pointer-events-none absolute right-2 bottom-2 z-10 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[0.6875rem] font-bold text-white backdrop-blur-xs">
+                  <Expand className="h-3 w-3" />
+                  <span>View Full Screen</span>
+                </span>
+                {validShots.length > 1 && (
+                  <span className="pointer-events-none absolute top-2 left-2 z-10 rounded-md bg-black/65 px-1.5 py-0.5 font-mono-code text-[0.625rem] font-bold text-white">
+                    #{idx + 1}
+                  </span>
+                )}
+              </button>
+
+              {driveViewUrl && (
+                <a
+                  href={driveViewUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Open original file in Google Drive"
+                  className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-white/92 px-2 py-1 text-[0.6875rem] font-bold text-[var(--wada-ink)] shadow-xs ring-1 ring-black/10 backdrop-blur-xs hover:bg-white"
+                >
+                  <span>Drive</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+            </div>
+          )
+        })}
       </div>
     </div>
   )

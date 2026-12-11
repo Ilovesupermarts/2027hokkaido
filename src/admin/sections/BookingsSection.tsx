@@ -159,11 +159,19 @@ export function BookingsSection({
         )}
 
         {activeSub === 'car-rental' && (
-          <CarRentalBookingsSubSection bundle={bundle} onChange={onChange} />
+          <CarRentalBookingsSubSection
+            bundle={bundle}
+            onChange={onChange}
+            onOpenPublish={onOpenPublish}
+          />
         )}
 
         {activeSub === 'shinkansen' && (
-          <ShinkansenBookingsSubSection bundle={bundle} onChange={onChange} />
+          <ShinkansenBookingsSubSection
+            bundle={bundle}
+            onChange={onChange}
+            onOpenPublish={onOpenPublish}
+          />
         )}
       </div>
     </div>

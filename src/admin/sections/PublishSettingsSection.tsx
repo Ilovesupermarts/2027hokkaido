@@ -1,11 +1,15 @@
 import {
+  Check,
   CheckCircle2,
   CloudDownload,
+  Copy,
   Download,
   ExternalLink,
   Eye,
   EyeOff,
+  FolderOpen,
   GitBranch,
+  HardDrive,
   KeyRound,
   Loader2,
   MapPin,
@@ -17,6 +21,7 @@ import {
 import { useRef, useState } from 'react'
 import { isValidItineraryBundle } from '../../data/store'
 import type { ItineraryBundle } from '../../types/itinerary'
+import { copyToClipboard } from '../../utils/clipboard'
 import {
   clearGithubToken,
   fetchLatestFromGithub,
@@ -25,6 +30,14 @@ import {
   type GithubPublishConfig,
   type GithubPublishResult,
 } from '../../utils/githubPublish'
+import {
+  buildGoogleDriveFolderUrl,
+  clearGoogleDriveConfig,
+  loadGoogleDriveConfig,
+  saveGoogleDriveConfig,
+  testGoogleDriveConnection,
+  type GoogleDriveConfig,
+} from '../../utils/googleDrive'
 import {
   clearGoogleMapsApiKey,
   hasGoogleMapsApiKey,
@@ -73,6 +86,16 @@ export function PublishSettingsSection({
   const [testingGmaps, setTestingGmaps] = useState(false)
   const [gmapsTestResult, setGmapsTestResult] =
     useState<GoogleMapsKeyTestResult | null>(null)
+  const [gdriveConfig, setGdriveConfig] = useState<GoogleDriveConfig>(() =>
+    loadGoogleDriveConfig(),
+  )
+  const [testingGdrive, setTestingGdrive] = useState(false)
+  const [gdriveTestResult, setGdriveTestResult] = useState<{
+    ok: boolean
+    folderUrl?: string
+    message: string
+  } | null>(null)
+  const [copiedOrigin, setCopiedOrigin] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const handleGmapsKeyChange = (next: string) => {
@@ -102,6 +125,59 @@ export function PublishSettingsSection({
   }
 
   const gmapsActive = hasGoogleMapsApiKey()
+
+  const handleGdriveConfigChange = (patch: Partial<GoogleDriveConfig>) => {
+    setGdriveConfig((prev) => {
+      const folderNameChanged =
+        patch.folderName !== undefined && patch.folderName !== prev.folderName
+      const next: GoogleDriveConfig = {
+        ...prev,
+        ...patch,
+        folderId: folderNameChanged ? undefined : (patch.folderId ?? prev.folderId),
+      }
+      saveGoogleDriveConfig(next)
+      return next
+    })
+    setGdriveTestResult(null)
+  }
+
+  const handleTestGdrive = async () => {
+    setTestingGdrive(true)
+    setGdriveTestResult(null)
+    try {
+      const res = await testGoogleDriveConnection(gdriveConfig)
+      setGdriveTestResult(res)
+      if (res.ok) {
+        setGdriveConfig(loadGoogleDriveConfig())
+      }
+    } catch (err) {
+      setGdriveTestResult({
+        ok: false,
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Could not connect to Google Drive.',
+      })
+    } finally {
+      setTestingGdrive(false)
+    }
+  }
+
+  const handleCopyOrigin = async (origin: string) => {
+    const ok = await copyToClipboard(origin)
+    if (!ok) return
+    setCopiedOrigin(origin)
+    window.setTimeout(() => {
+      setCopiedOrigin((cur) => (cur === origin ? null : cur))
+    }, 1800)
+  }
+
+  const gdriveActive = gdriveConfig.clientId.trim().length > 0
+  const pagesOrigin = `https://${githubConfig.owner.toLowerCase()}.github.io`
+  const currentBrowserOrigin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : ''
 
   const updateCfg = <K extends keyof GithubPublishConfig>(
     key: K,
@@ -642,6 +718,256 @@ export function PublishSettingsSection({
               Paste the key above and click <strong>Test Key</strong>. (Personal
               trip planning stays well within Google’s monthly free usage
               credit.)
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      {/* Google Drive (Unlisted Booking Screenshots) */}
+      <section id="publish-google-drive-section" className={CARD_CLS}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#1B365D] text-white">
+              <HardDrive className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-base font-bold text-[#111827]">
+                Google Drive (Booking Screenshots)
+              </h2>
+              <p className="mt-0.5 text-xs text-[#64748B]">
+                Upload Accommodation, Car Rental, and Shinkansen booking
+                screenshots straight into your own Google Drive as{' '}
+                <strong>Unlisted (&ldquo;Anyone with the link&rdquo;)</strong>{' '}
+                so they are never committed to GitHub or publicly searchable,
+                while still rendering inline inside the main app&apos;s
+                full-screen lightbox.
+              </p>
+            </div>
+          </div>
+
+          <span
+            className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+              gdriveActive
+                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
+                : 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
+            }`}
+          >
+            {gdriveActive ? 'Google Drive Configured' : 'Not Configured'}
+          </span>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div>
+            <label htmlFor="gdrive-client-id" className={LABEL_CLS}>
+              Google OAuth Client ID (Stored Locally in This Browser)
+            </label>
+            <div className="relative">
+              <KeyRound className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]" />
+              <input
+                id="gdrive-client-id"
+                type="text"
+                value={gdriveConfig.clientId}
+                onChange={(e) =>
+                  handleGdriveConfigChange({ clientId: e.target.value })
+                }
+                placeholder="123456789-abcdefg.apps.googleusercontent.com"
+                autoComplete="off"
+                className={`${INPUT_CLS} pl-8.5 font-mono-code`}
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="gdrive-folder-name" className={LABEL_CLS}>
+              Google Drive Folder Name
+            </label>
+            <div className="relative">
+              <FolderOpen className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#94A3B8]" />
+              <input
+                id="gdrive-folder-name"
+                type="text"
+                value={gdriveConfig.folderName}
+                onChange={(e) =>
+                  handleGdriveConfigChange({ folderName: e.target.value })
+                }
+                placeholder="Hokkaido 2027 — Booking Screenshots"
+                className={`${INPUT_CLS} pl-8.5`}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-3.5 flex flex-wrap items-center gap-2">
+          <button
+            id="gdrive-connect-test-btn"
+            type="button"
+            onClick={() => void handleTestGdrive()}
+            disabled={testingGdrive || !gdriveActive}
+            className="inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-xl bg-[#1E7A6E] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#176157] disabled:cursor-not-allowed disabled:opacity-55"
+          >
+            {testingGdrive ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <ShieldCheck className="h-3.5 w-3.5" />
+            )}
+            <span>
+              {testingGdrive
+                ? 'Connecting...'
+                : 'Connect & Test Google Drive'}
+            </span>
+          </button>
+
+          {gdriveConfig.folderId && (
+            <a
+              href={buildGoogleDriveFolderUrl(gdriveConfig.folderId)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE2EC] bg-white px-3.5 py-2 text-xs font-semibold text-[#1B365D] hover:bg-slate-50"
+            >
+              <FolderOpen className="h-3.5 w-3.5" />
+              <span>Open Drive Folder</span>
+              <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
+
+          {gdriveActive && (
+            <button
+              type="button"
+              onClick={() => {
+                setGdriveConfig(clearGoogleDriveConfig())
+                setGdriveTestResult(null)
+              }}
+              className="cursor-pointer rounded-xl border border-[#DCE2EC] bg-white px-3.5 py-2 text-xs font-semibold text-[#475569] hover:bg-red-50 hover:text-red-700"
+            >
+              Clear Settings
+            </button>
+          )}
+        </div>
+
+        {gdriveTestResult && (
+          <div
+            className={`mt-4 flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
+              gdriveTestResult.ok
+                ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800'
+                : 'border-red-200 bg-red-50 text-red-700'
+            }`}
+          >
+            {gdriveTestResult.ok ? (
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+            ) : (
+              <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />
+            )}
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <p>{gdriveTestResult.message}</p>
+              {gdriveTestResult.folderUrl && (
+                <a
+                  href={gdriveTestResult.folderUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 font-bold underline"
+                >
+                  <span>Open your Google Drive screenshots folder</span>
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Quick Setup Guide */}
+        <div className="mt-5 rounded-xl border border-[#E5E9F0] bg-[#FAFBFD] p-4">
+          <h3 className="text-xs font-bold text-[#111827]">
+            How to connect your Google Drive (100% free · 3 minutes · reuses
+            your Google Cloud project)
+          </h3>
+          <ol className="mt-2 list-decimal space-y-1.5 pl-4 text-[11px] leading-relaxed text-[#475569]">
+            <li>
+              In{' '}
+              <a
+                href="https://console.cloud.google.com/apis/library/drive.googleapis.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#1B365D] underline"
+              >
+                Google Cloud Console → Google Drive API ↗
+              </a>
+              , click <strong>Enable</strong> (no billing required).
+            </li>
+            <li>
+              Open{' '}
+              <a
+                href="https://console.cloud.google.com/auth/audience"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#1B365D] underline"
+              >
+                Google Auth Platform → Audience ↗
+              </a>
+              , make sure User Type is <strong>External</strong>, and add your
+              Google email under <strong>Test users</strong> (so only you can
+              upload).
+            </li>
+            <li>
+              Go to{' '}
+              <a
+                href="https://console.cloud.google.com/auth/clients"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#1B365D] underline"
+              >
+                Google Auth Platform → Clients ↗
+              </a>{' '}
+              → <strong>Create Client</strong> → choose{' '}
+              <strong>Web application</strong>.
+            </li>
+            <li>
+              Under <strong>Authorized JavaScript origins</strong>, click{' '}
+              <strong>+ Add URI</strong> and add:
+              <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => void handleCopyOrigin(pagesOrigin)}
+                  className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#CBD5E1] bg-white px-2 py-0.5 font-mono-code text-[10.5px] font-semibold text-[#111827] hover:bg-slate-50"
+                >
+                  <span>{pagesOrigin}</span>
+                  {copiedOrigin === pagesOrigin ? (
+                    <Check className="h-3 w-3 text-emerald-600" />
+                  ) : (
+                    <Copy className="h-3 w-3 text-[#64748B]" />
+                  )}
+                </button>
+                {currentBrowserOrigin &&
+                  currentBrowserOrigin !== pagesOrigin && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void handleCopyOrigin(currentBrowserOrigin)
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-[#CBD5E1] bg-white px-2 py-0.5 font-mono-code text-[10.5px] font-semibold text-[#111827] hover:bg-slate-50"
+                    >
+                      <span>{currentBrowserOrigin}</span>
+                      {copiedOrigin === currentBrowserOrigin ? (
+                        <Check className="h-3 w-3 text-emerald-600" />
+                      ) : (
+                        <Copy className="h-3 w-3 text-[#64748B]" />
+                      )}
+                    </button>
+                  )}
+              </div>
+            </li>
+            <li>
+              Click <strong>Create</strong>, copy the{' '}
+              <strong>Client ID</strong> (ending in{' '}
+              <code className="rounded bg-slate-200/70 px-1 py-0.5 font-mono-code text-[10px]">
+                .apps.googleusercontent.com
+              </code>
+              ), paste it above, and click{' '}
+              <strong>Connect &amp; Test Google Drive</strong>. Uses the minimal{' '}
+              <code className="rounded bg-slate-200/70 px-1 py-0.5 font-mono-code text-[10px]">
+                drive.file
+              </code>{' '}
+              scope — this app can only access the screenshots it uploads and
+              cannot see any other files in your Drive.
             </li>
           </ol>
         </div>

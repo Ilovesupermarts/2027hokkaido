@@ -26,6 +26,7 @@ import { CARD_CLS, INPUT_CLS, LABEL_CLS, TEXTAREA_CLS } from '../ui'
 interface ShinkansenBookingsSubSectionProps {
   bundle: ItineraryBundle
   onChange: (updater: (prev: ItineraryBundle) => ItineraryBundle) => void
+  onOpenPublish?: () => void
 }
 
 const POPULAR_TRAINS = [
@@ -108,6 +109,7 @@ function hasBulletToken(current: string | undefined, token: string): boolean {
 export function ShinkansenBookingsSubSection({
   bundle,
   onChange,
+  onOpenPublish,
 }: ShinkansenBookingsSubSectionProps) {
   const bookings = useMemo(
     () => bundle.shinkansenBookings ?? [],
@@ -787,6 +789,7 @@ export function ShinkansenBookingsSubSection({
                             nextShots.length > 0 ? nextShots : undefined,
                         })
                       }
+                      onOpenPublishSettings={onOpenPublish}
                     />
                   </div>
                 )}
