@@ -7,6 +7,7 @@ import {
   ImagePlus,
   Link2,
   Loader2,
+  Lock,
   Settings,
   ShieldCheck,
   Trash2,
@@ -22,24 +23,28 @@ import type { StopPhoto } from '../../types/itinerary'
 import {
   bookingAttachmentToLightboxPhoto,
   getBookingAttachmentCoverUrl,
+  getBookingAttachmentDriveViewUrl,
 } from '../../utils/bookingAttachments'
 import {
-  buildGoogleDriveViewUrl,
-  extractGoogleDriveFileId,
+  dataUrlToBlob,
+  uploadLockedBookingFile,
+} from '../../utils/bookingFileLocking'
+import { registerEncryptedAttachments } from '../../utils/encryptedFiles'
+import {
+  getCurrentFamilyKey,
+  getCurrentFamilyLock,
+  subscribeFamilyLockChange,
+} from '../../utils/familyLock'
+import {
   hasGoogleDriveConfig,
   normalizeGoogleDriveLinkToInlineUrl,
   subscribeGoogleDriveConfigChange,
-  uploadFileToGoogleDrive,
-  uploadImageToGoogleDrive,
 } from '../../utils/googleDrive'
-import { registerLocalPdfFile } from '../../utils/pdfSource'
 import {
   getBookingScreenshots,
   isLocalOnlyBookingAttachment,
   MAX_BOOKING_SCREENSHOTS,
   MAX_PDF_PAGES,
-  registerStopPhotoPreview,
-  sanitizeStopPhotoFilename,
 } from '../../utils/stopImages'
 import { INPUT_CLS } from '../ui'
 import { ImageCropModal } from './ImageCropModal'
@@ -55,17 +60,6 @@ interface BookingScreenshotUploaderProps {
 /** Rendered PDF page width (px) — wide enough to stay crisp when zoomed in. */
 const PDF_PAGE_RENDER_WIDTH = 1800
 const MAX_PDF_FILE_BYTES = 25 * 1024 * 1024
-
-function buildTimestampedScreenshotFilename(
-  bookingLabel: string,
-  index: number,
-): string {
-  return sanitizeStopPhotoFilename(
-    `booking-${Date.now()}`,
-    bookingLabel || 'screenshot',
-    index,
-  )
-}
 
 function isPdfFile(file: File): boolean {
   return (
@@ -100,12 +94,44 @@ export function BookingScreenshotUploader({
   const [error, setError] = useState<string | null>(null)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const [pendingCropFiles, setPendingCropFiles] = useState<File[] | null>(null)
+  const [lockState, setLockState] = useState(() => ({
+    hasLock: Boolean(getCurrentFamilyLock()),
+    key: getCurrentFamilyKey(),
+  }))
+  const familyKey = lockState.key
+  const canUpload = driveConfigured && Boolean(familyKey)
 
   useEffect(() => {
     return subscribeGoogleDriveConfigChange(() => {
       setDriveConfigured(hasGoogleDriveConfig())
     })
   }, [])
+
+  useEffect(() => {
+    return subscribeFamilyLockChange(() => {
+      setLockState({
+        hasLock: Boolean(getCurrentFamilyLock()),
+        key: getCurrentFamilyKey(),
+      })
+    })
+  }, [])
+
+  // Lets thumbnails of locked files decrypt (registered once per list change)
+  useEffect(() => {
+    registerEncryptedAttachments(normalized)
+  }, [normalized])
+
+  const requireFamilyKey = (): CryptoKey => {
+    const key = getCurrentFamilyKey()
+    if (!key) {
+      throw new Error(
+        lockState.hasLock
+          ? 'Enter the family passcode in Publish & Sync → Family Passcode on this device first, so booking files can be locked before they upload.'
+          : 'Set up a family passcode in Publish & Sync → Family Passcode first. Booking files are locked with it before they upload, so nobody else can open them.',
+      )
+    }
+    return key
+  }
 
   const uploadPdfFile = async (
     file: File,
@@ -117,6 +143,7 @@ export function BookingScreenshotUploader({
         `"${file.name}" is larger than 25 MB. Please upload a smaller PDF.`,
       )
     }
+    const dataKey = requireFamilyKey()
     setProgress(`Reading ${file.name}...`)
     const { renderPdfFileToJpegPages } = await import('../../utils/pdfRender')
     const rendered = await renderPdfFileToJpegPages(file, {
@@ -130,36 +157,27 @@ export function BookingScreenshotUploader({
       throw new Error(`"${file.name}" has no pages to display.`)
     }
 
-    const baseName = buildTimestampedScreenshotFilename(
-      bookingLabel,
-      normalized.length + index,
-    ).replace(/\.jpg$/i, '')
-
-    setProgress('Uploading PDF to Google Drive...')
-    const pdfUpload = await uploadFileToGoogleDrive({
-      blob:
-        file.type === 'application/pdf'
-          ? file
-          : new Blob([file], { type: 'application/pdf' }),
-      filename: `${baseName}.pdf`,
-    })
-    // Show the first rendered page instantly while Drive generates its thumbnail,
-    // and keep the original in memory so it opens natively right away
-    registerStopPhotoPreview(pdfUpload.inlineUrl, rendered.pages[0].dataUrl)
-    registerLocalPdfFile(pdfUpload.fileId, file)
+    void index
+    setProgress('Locking & uploading PDF to Google Drive...')
+    // Encrypted on this device; Drive only ever receives ciphertext
+    const pdfUrl = await uploadLockedBookingFile(
+      new Blob([file], { type: 'application/pdf' }),
+      'application/pdf',
+      dataKey,
+    )
 
     const pageUrls: string[] = []
     for (let p = 0; p < rendered.pages.length; p += 1) {
       setProgress(
-        `Uploading page ${p + 1} of ${rendered.pages.length} to Google Drive...`,
+        `Locking & uploading page ${p + 1} of ${rendered.pages.length}...`,
       )
-      const pageUpload = await uploadImageToGoogleDrive({
-        dataUrl: rendered.pages[p].dataUrl,
-        filename: `${baseName}-page-${p + 1}.jpg`,
-        inlineWidth: PDF_PAGE_RENDER_WIDTH,
-      })
-      registerStopPhotoPreview(pageUpload.inlineUrl, rendered.pages[p].dataUrl)
-      pageUrls.push(pageUpload.inlineUrl)
+      pageUrls.push(
+        await uploadLockedBookingFile(
+          dataUrlToBlob(rendered.pages[p].dataUrl),
+          'image/jpeg',
+          dataKey,
+        ),
+      )
     }
 
     if (rendered.totalPages > rendered.pages.length) {
@@ -169,11 +187,13 @@ export function BookingScreenshotUploader({
     }
 
     return {
-      url: pdfUpload.inlineUrl,
+      url: pdfUrl,
       alt: `${bookingLabel || 'Booking'} PDF`,
       kind: 'pdf',
       pdfPages: pageUrls,
       fileName: file.name.trim() || undefined,
+      encrypted: true,
+      mimeType: 'application/pdf',
     }
   }
 
@@ -213,25 +233,22 @@ export function BookingScreenshotUploader({
     setError(null)
     const added: StopPhoto[] = []
     try {
+      const dataKey = requireFamilyKey()
       for (let i = 0; i < dataUrls.length; i += 1) {
         const dataUrl = dataUrls[i]
         setUploadProgress(
           dataUrls.length > 1
-            ? `Uploading ${i + 1} of ${dataUrls.length} to Google Drive...`
-            : 'Uploading to Google Drive...',
+            ? `Locking & uploading ${i + 1} of ${dataUrls.length}...`
+            : 'Locking & uploading to Google Drive...',
         )
-        const filename = buildTimestampedScreenshotFilename(
-          bookingLabel,
-          normalized.length + i,
-        )
-        const uploaded = await uploadImageToGoogleDrive({
-          dataUrl,
-          filename,
-        })
-        registerStopPhotoPreview(uploaded.inlineUrl, dataUrl)
+        const blob = dataUrlToBlob(dataUrl)
+        const mimeType = blob.type || 'image/jpeg'
+        const url = await uploadLockedBookingFile(blob, mimeType, dataKey)
         added.push({
-          url: uploaded.inlineUrl,
+          url,
           alt: `${bookingLabel || 'Booking'} screenshot`,
+          encrypted: true,
+          mimeType,
         })
       }
     } catch (err) {
@@ -262,6 +279,14 @@ export function BookingScreenshotUploader({
     if (remaining <= 0) {
       setError(
         `Maximum ${MAX_BOOKING_SCREENSHOTS} screenshots or PDFs per booking.`,
+      )
+      return
+    }
+    if (!getCurrentFamilyKey()) {
+      setError(
+        lockState.hasLock
+          ? 'Enter the family passcode in Publish & Sync → Family Passcode on this device first, so booking files are locked before they upload.'
+          : 'Set up a family passcode first (Publish & Sync → Family Passcode). Booking files are locked with it on this device before they upload, so only your family can open them.',
       )
       return
     }
@@ -382,6 +407,9 @@ export function BookingScreenshotUploader({
   const hasLocalOnlyScreenshot = normalized.some((s) =>
     isLocalOnlyBookingAttachment(s),
   )
+  const unlockedCount = normalized.filter(
+    (s) => s.encrypted !== true && !isLocalOnlyBookingAttachment(s),
+  ).length
 
   const lightboxPhotos: LightboxPhoto[] = normalized.map((shot, idx) =>
     bookingAttachmentToLightboxPhoto(
@@ -399,7 +427,7 @@ export function BookingScreenshotUploader({
       } ${compact ? 'p-3' : 'p-3.5 sm:p-4'}`}
       onDragOver={(e) => {
         e.preventDefault()
-        if (remaining > 0 && driveConfigured) setIsDragging(true)
+        if (remaining > 0 && canUpload) setIsDragging(true)
       }}
       onDragLeave={() => setIsDragging(false)}
       onDrop={(e) => {
@@ -418,22 +446,23 @@ export function BookingScreenshotUploader({
             <span className="rounded-md bg-white px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-[#64748B] ring-1 ring-[#E2E8F0]">
               {normalized.length}/{MAX_BOOKING_SCREENSHOTS}
             </span>
-            {driveConfigured && (
+            {canUpload && (
               <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
                 <ShieldCheck className="h-3 w-3 shrink-0" />
-                <span>Google Drive · Unlisted</span>
+                <span>Locked · Google Drive</span>
               </span>
             )}
           </div>
           <p className="mt-0.5 text-[11px] text-[#64748B]">
-            Images or PDFs, stored in your Google Drive (unlisted, never
-            uploaded to GitHub) and viewable full-screen on the main app — PDFs
-            open in a zoomable page viewer.
+            Images or PDFs are locked (encrypted) on this device with the
+            family passcode, then stored in your Google Drive — never in
+            GitHub. Family members see them on the main app after entering
+            the passcode once.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {driveConfigured ? (
+          {canUpload ? (
             <>
               <button
                 type="button"
@@ -450,7 +479,7 @@ export function BookingScreenshotUploader({
                   {uploading
                     ? uploadProgress || 'Uploading...'
                     : normalized.length === 0
-                      ? 'Upload to Google Drive'
+                      ? 'Lock & Upload'
                       : 'Add Screenshot / PDF'}
                 </span>
               </button>
@@ -477,10 +506,20 @@ export function BookingScreenshotUploader({
               <button
                 type="button"
                 onClick={onOpenPublishSettings}
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#1B365D] px-3 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#142947]"
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl bg-[#1B365D] px-3 py-2 text-xs font-bold text-white shadow-xs transition-colors hover:bg-[#142947]"
               >
-                <HardDrive className="h-3.5 w-3.5" />
-                <span>Connect Google Drive</span>
+                {familyKey ? (
+                  <HardDrive className="h-3.5 w-3.5" />
+                ) : (
+                  <Lock className="h-3.5 w-3.5" />
+                )}
+                <span>
+                  {!familyKey
+                    ? lockState.hasLock
+                      ? 'Enter Family Passcode'
+                      : 'Set Family Passcode'
+                    : 'Connect Google Drive'}
+                </span>
               </button>
             )
           )}
@@ -517,8 +556,29 @@ export function BookingScreenshotUploader({
         aria-label={`Upload booking screenshot or PDF for ${bookingLabel || 'booking'}`}
       />
 
+      {!familyKey && (
+        <div className="mt-2.5 rounded-xl border border-amber-200 bg-amber-50/85 px-3 py-2 text-[11px] leading-relaxed text-amber-950">
+          <strong>
+            {lockState.hasLock
+              ? 'Booking files are locked on this device.'
+              : 'Family passcode needed.'}
+          </strong>{' '}
+          {lockState.hasLock
+            ? 'Enter the family passcode in Publish & Sync → Family Passcode to add or view booking files here.'
+            : 'Set one up in Publish & Sync → Family Passcode. Every booking file is locked with it on this device before uploading, so nobody outside the family can open it — even with the link.'}
+        </div>
+      )}
+
+      {unlockedCount > 0 && lockState.hasLock && (
+        <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900">
+          {unlockedCount === 1 ? '1 file below is' : `${unlockedCount} files below are`}{' '}
+          not locked yet. Tap <strong>Lock existing booking files</strong> in
+          Publish &amp; Sync → Family Passcode before publishing.
+        </p>
+      )}
+
       {/* Setup prompt when Google Drive OAuth is not configured yet */}
-      {!driveConfigured && (
+      {familyKey && !driveConfigured && (
         <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/85 px-3 py-2 text-[11px] text-amber-950">
           <div className="min-w-0 flex-1 leading-relaxed">
             <strong>Private upload via your Google Drive:</strong> Set up your
@@ -607,12 +667,10 @@ export function BookingScreenshotUploader({
       {normalized.length > 0 ? (
         <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
           {normalized.map((shot, idx) => {
-            const driveId = extractGoogleDriveFileId(shot.url)
-            const driveViewUrl = driveId
-              ? buildGoogleDriveViewUrl(driveId)
-              : null
+            const driveViewUrl = getBookingAttachmentDriveViewUrl(shot)
             const isPdf = shot.kind === 'pdf'
             const pdfPageCount = shot.pdfPages?.length ?? 0
+            const isLocked = shot.encrypted === true
             return (
               <div
                 key={`${shot.url.slice(0, 48)}-${idx}`}
@@ -633,9 +691,11 @@ export function BookingScreenshotUploader({
                     <span>
                       {isPdf
                         ? shot.fileName || 'PDF document'
-                        : driveViewUrl
-                          ? 'Preview unavailable — check Drive sharing'
-                          : 'Preview unavailable'}
+                        : isLocked
+                          ? 'Locked file — add the Drive viewer key to preview'
+                          : driveViewUrl
+                            ? 'Preview unavailable — check Drive sharing'
+                            : 'Preview unavailable'}
                     </span>
                   </div>
                   <StopPhotoImg
@@ -653,6 +713,16 @@ export function BookingScreenshotUploader({
                     {isPdf && (
                       <span className="rounded-md bg-[#b3261e]/90 px-1.5 py-0.5 text-[10px] font-bold text-white">
                         PDF{pdfPageCount > 0 ? ` · ${pdfPageCount}p` : ' · link'}
+                      </span>
+                    )}
+                    {isLocked ? (
+                      <span className="inline-flex items-center gap-0.5 rounded-md bg-emerald-700/90 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        <Lock className="h-2.5 w-2.5" />
+                        Locked
+                      </span>
+                    ) : (
+                      <span className="rounded-md bg-amber-600/95 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        Not locked
                       </span>
                     )}
                   </span>
@@ -690,7 +760,7 @@ export function BookingScreenshotUploader({
         </div>
       ) : (
         !compact &&
-        driveConfigured && (
+        canUpload && (
           <button
             type="button"
             disabled={uploading || pasting}
@@ -705,11 +775,12 @@ export function BookingScreenshotUploader({
             <span className="text-xs font-bold text-[#111827]">
               {uploading
                 ? uploadProgress || 'Uploading to Google Drive...'
-                : 'Tap to upload screenshots or PDFs to your Google Drive'}
+                : 'Tap to lock & upload screenshots or PDFs'}
             </span>
             <span className="text-[11px] text-[#64748B]">
-              PNG, JPG, WebP, or PDF · Saved as Unlisted (&ldquo;Anyone with the
-              link&rdquo;) · Never stored in GitHub
+              PNG, JPG, WebP, or PDF · Encrypted on this device with the
+              family passcode · Drive only stores scrambled data · Never in
+              GitHub
             </span>
           </button>
         )

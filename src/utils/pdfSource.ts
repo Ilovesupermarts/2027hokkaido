@@ -10,19 +10,24 @@
  * page images, then to Google Drive's embedded viewer.
  */
 
-const DRIVE_FILES_API = 'https://www.googleapis.com/drive/v3/files'
+import {
+  DRIVE_FILES_API,
+  getDriveViewerApiKey,
+  parseDriveApiError,
+  setDriveViewerApiKey,
+} from './driveViewerKey'
+import {
+  canLoadEncryptedFile,
+  isEncryptedDriveFileId,
+  loadDecryptedBlob,
+} from './encryptedFiles'
 
-let viewerApiKey = ''
 const localPdfFiles = new Map<string, Blob>()
 const fetchedPdfBytes = new Map<string, Promise<ArrayBuffer>>()
 
-export function setPdfViewerApiKey(key?: string | null): void {
-  viewerApiKey = key?.trim() ?? ''
-}
-
-export function getPdfViewerApiKey(): string {
-  return viewerApiKey
-}
+/** Kept for backwards compatibility: the key is now the general "Drive viewer key". */
+export const setPdfViewerApiKey = setDriveViewerApiKey
+export const getPdfViewerApiKey = getDriveViewerApiKey
 
 /**
  * Remembers a just-uploaded PDF in memory (Admin Studio) so it opens natively at
@@ -34,17 +39,11 @@ export function registerLocalPdfFile(fileId: string, file: Blob): void {
 
 export function canLoadNativePdf(fileId?: string): boolean {
   const id = fileId?.trim()
-  return Boolean(id && (localPdfFiles.has(id) || viewerApiKey))
-}
-
-async function parseDriveApiError(res: Response): Promise<string> {
-  try {
-    const data = (await res.json()) as { error?: { message?: string } }
-    if (data?.error?.message) return data.error.message
-  } catch {
-    // ignore
-  }
-  return `HTTP ${res.status}`
+  if (!id) return false
+  if (localPdfFiles.has(id)) return true
+  // Locked (encrypted) PDFs are downloaded and decrypted in the browser
+  if (isEncryptedDriveFileId(id)) return canLoadEncryptedFile(id)
+  return Boolean(getDriveViewerApiKey())
 }
 
 function looksLikePdf(buffer: ArrayBuffer): boolean {
@@ -90,6 +89,12 @@ export async function loadPdfBytes(fileId: string): Promise<ArrayBuffer> {
   const id = fileId.trim()
   const local = localPdfFiles.get(id)
   if (local) return local.arrayBuffer()
+  if (isEncryptedDriveFileId(id)) {
+    const buffer = await (await loadDecryptedBlob(id)).arrayBuffer()
+    if (!looksLikePdf(buffer)) throw new Error('The unlocked file is not a PDF.')
+    return buffer
+  }
+  const viewerApiKey = getDriveViewerApiKey()
   if (!viewerApiKey) {
     throw new Error('No Google API key is configured for in-app PDF viewing.')
   }

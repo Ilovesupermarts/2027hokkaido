@@ -539,8 +539,8 @@ export function PdfDocumentViewer({
           />
         </div>
       ) : (
-        <div className="flex h-40 items-center justify-center rounded-[4px] bg-[#f4f1ea] px-4 text-center text-xs font-medium text-[#5c6f7f]">
-          PDF preview unavailable
+        <div className="flex min-h-40 items-center justify-center rounded-[4px] bg-[#f4f1ea] px-4 py-4 text-center text-sm font-medium text-[#334155]">
+          {fallbackReason ?? 'PDF preview unavailable'}
         </div>
       )}
     </div>

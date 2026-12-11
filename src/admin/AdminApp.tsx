@@ -10,6 +10,7 @@ import {
   GitBranch,
   Info,
   Loader2,
+  Lock,
   MapPinned,
   Mountain,
   Palette,
@@ -18,7 +19,7 @@ import {
   Ticket,
   X,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { DEFAULT_ITINERARY_BUNDLE } from '../data/itinerary'
 import {
   bundlesHaveSameContent,
@@ -44,6 +45,18 @@ import {
   type GithubPublishResult,
 } from '../utils/githubPublish'
 import { countRichTextWords } from '../utils/sanitizeHtml'
+import {
+  hasPlaintextBookingSecrets,
+  isSealedBundle,
+  openBookingSecrets,
+} from '../utils/bookingSecrets'
+import { registerBundleEncryptedAttachments } from '../utils/encryptedFiles'
+import {
+  getActiveFamilyKey,
+  restoreRememberedFamilyKey,
+  setCurrentFamilyLock,
+  subscribeFamilyLockChange,
+} from '../utils/familyLock'
 import { setPdfViewerApiKey } from '../utils/pdfSource'
 import { countBundlePhotos } from '../utils/stopImages'
 import { BookingsSection } from './sections/BookingsSection'
@@ -114,6 +127,55 @@ export function AdminApp() {
   useEffect(() => {
     setPdfViewerApiKey(draft.pdfViewerApiKey)
   }, [draft.pdfViewerApiKey])
+
+  // ---- Family passcode: unlock this draft's private booking details ----
+  const [familyKeyVersion, setFamilyKeyVersion] = useState(0)
+  useEffect(
+    () => subscribeFamilyLockChange(() => setFamilyKeyVersion((v) => v + 1)),
+    [],
+  )
+  useEffect(() => {
+    setCurrentFamilyLock(draft.familyLock)
+    if (draft.familyLock) void restoreRememberedFamilyKey(draft.familyLock)
+  }, [draft.familyLock])
+  useEffect(() => {
+    registerBundleEncryptedAttachments(draft)
+  }, [draft])
+
+  const draftRef = useRef(draft)
+  const savedSnapshotRef = useRef(savedSnapshot)
+  useEffect(() => {
+    draftRef.current = draft
+    savedSnapshotRef.current = savedSnapshot
+  })
+
+  // A sealed draft (e.g. just pulled/published) is opened for editing as soon as
+  // this device has the family key. Opening isn't an edit, so a clean draft stays clean.
+  useEffect(() => {
+    if (!isSealedBundle(draft)) return
+    const key = getActiveFamilyKey(draft.familyLock)
+    if (!key) return
+    let cancelled = false
+    const sealedDraft = draft
+    openBookingSecrets(sealedDraft, key)
+      .then((opened) => {
+        if (cancelled || draftRef.current !== sealedDraft) return
+        const wasClean = JSON.stringify(sealedDraft) === savedSnapshotRef.current
+        setDraft(opened)
+        if (wasClean) setSavedSnapshot(JSON.stringify(opened))
+      })
+      .catch(() => {
+        // Key doesn't match this envelope: stay locked
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [draft, familyKeyVersion])
+
+  const bookingsLockedOnDevice =
+    isSealedBundle(draft) && !getActiveFamilyKey(draft.familyLock)
+  const bookingsNeedPasscode =
+    !draft.familyLock && hasPlaintextBookingSecrets(draft)
   const [baseRemoteUpdatedAt, setBaseRemoteUpdatedAt] = useState<string>(() =>
     loadBaseRemoteUpdatedAt(),
   )
@@ -241,7 +303,16 @@ export function AdminApp() {
             return
           }
 
-          const finalBundle = result.publishedBundle ?? stamped
+          let finalBundle = result.publishedBundle ?? stamped
+          // Keep editing the unlocked version of what was just published
+          const familyKey = getActiveFamilyKey(finalBundle.familyLock)
+          if (familyKey && isSealedBundle(finalBundle)) {
+            try {
+              finalBundle = await openBookingSecrets(finalBundle, familyKey)
+            } catch {
+              // stay sealed; the auto-open effect will retry
+            }
+          }
           const postPublishLocal = trySaveLocalItineraryBundle(
             finalBundle,
             finalBundle.updatedAt,
@@ -259,10 +330,15 @@ export function AdminApp() {
             result.uploadedPhotosCount && result.uploadedPhotosCount > 0
               ? ` Uploaded ${result.uploadedPhotosCount} image${result.uploadedPhotosCount === 1 ? '' : 's'} to GitHub.`
               : ''
+          const lockNote = result.bookingsNotLocked
+            ? ' ⚠️ Booking details are NOT locked yet — set up a Family Passcode in Publish & Sync so confirmation numbers and booking files stay private.'
+            : finalBundle.familyLock
+              ? ' 🔒 Booking details were published locked with the family passcode.'
+              : ''
           setBanner({
             tone: 'success',
             title: 'Main site updated & published to GitHub Pages!',
-            detail: `Instant preview is active now, and commit ${result.commitSha.slice(0, 7)} was pushed to ${githubConfig.owner}/${githubConfig.repo} (${githubConfig.branch}).${photoNote} GitHub Actions will finish deploying to all devices in ~1 minute.`,
+            detail: `Instant preview is active now, and commit ${result.commitSha.slice(0, 7)} was pushed to ${githubConfig.owner}/${githubConfig.repo} (${githubConfig.branch}).${photoNote} GitHub Actions will finish deploying to all devices in ~1 minute.${lockNote}`,
             publishResult: result,
           })
         } catch (err) {
@@ -635,6 +711,43 @@ export function AdminApp() {
 
         {/* Active Editor Workspace */}
         <main className="min-w-0 flex-1 space-y-5 pb-16">
+          {(bookingsLockedOnDevice || bookingsNeedPasscode) &&
+            activeSection !== 'publish' && (
+              <div
+                role="status"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50/95 p-4 text-amber-950 shadow-2xs"
+              >
+                <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                  <Lock className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+                  <p className="text-xs leading-relaxed sm:text-sm">
+                    {bookingsLockedOnDevice ? (
+                      <>
+                        <strong>Booking details are locked on this device.</strong>{' '}
+                        Enter the family passcode to see or edit confirmation
+                        numbers, notes and booking files.
+                      </>
+                    ) : (
+                      <>
+                        <strong>Your booking details aren&apos;t protected yet.</strong>{' '}
+                        Anyone with the website link can read confirmation numbers
+                        and open booking files. Set up a family passcode to lock them.
+                      </>
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveSection('publish')}
+                  className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-amber-800 px-3.5 py-2 text-xs font-bold text-white hover:bg-amber-900"
+                >
+                  <Lock className="h-3.5 w-3.5" />
+                  <span>
+                    {bookingsLockedOnDevice ? 'Enter Passcode' : 'Set Family Passcode'}
+                  </span>
+                </button>
+              </div>
+            )}
+
           {/* Cross-Device Publish Conflict Safeguard Banner */}
           {publishConflict && (
             <div
@@ -933,6 +1046,7 @@ export function AdminApp() {
 
           {activeSection === 'publish' && (
             <PublishSettingsSection
+              onPublishNow={() => void handleUpdateMainSite()}
               bundle={draft}
               onChange={handleDraftChange}
               githubConfig={githubConfig}

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { getEncryptedFileRef } from '../utils/encryptedFiles'
 import { resolveStopImageUrl } from '../utils/stopImages'
 import { PdfDocumentViewer, type LightboxDocument } from './PdfDocumentViewer'
 import { StopPhotoImg } from './StopPhotoImg'
@@ -124,6 +125,9 @@ export function PhotoLightbox({
   const [dragFade, setDragFade] = useState(0)
   const [isOpenVisible, setIsOpenVisible] = useState(false)
   const [failedUrls, setFailedUrls] = useState<string[]>([])
+  const [failedMessages, setFailedMessages] = useState<Record<string, string>>(
+    {},
+  )
   const [zoom, setZoom] = useState<ZoomState>(INITIAL_ZOOM)
   const [isZoomInteracting, setIsZoomInteracting] = useState(false)
   const [naturalDims, setNaturalDims] = useState<{ w: number; h: number }>({
@@ -437,7 +441,10 @@ export function PhotoLightbox({
     const candidates = [photos[activeIndex - 1], photos[activeIndex + 1]]
     for (const item of candidates) {
       if (!item) continue
-      const src = resolveStopImageUrl(item.document?.pages[0] ?? item.rawUrl)
+      const raw = item.document?.pages[0] ?? item.rawUrl
+      // Locked (encrypted) files are decrypted on demand, never preloaded as images
+      if (getEncryptedFileRef(raw)) continue
+      const src = resolveStopImageUrl(raw)
       if (!src) continue
       const preload = new Image()
       preload.referrerPolicy = 'no-referrer'
@@ -1190,8 +1197,8 @@ export function PhotoLightbox({
             maximized={isMaximized}
           />
         ) : isCurrentFailed ? (
-          <div className="flex h-40 w-60 items-center justify-center rounded-[4px] bg-[#f4f1ea] px-4 text-center text-xs font-medium text-[#5c6f7f]">
-            Photo unavailable
+          <div className="flex min-h-40 w-72 max-w-[calc(100vw-32px)] items-center justify-center rounded-[4px] bg-[#f4f1ea] px-4 py-4 text-center text-sm font-medium text-[#334155]">
+            {failedMessages[currentPhoto.rawUrl] ?? 'Photo unavailable'}
           </div>
         ) : (
           <div
@@ -1233,7 +1240,22 @@ export function PhotoLightbox({
                   finishFadeIn()
                 }
               }}
-              onFinalError={() => {
+              loadingFallback={
+                <div className="flex h-40 w-64 max-w-full items-center justify-center gap-2 rounded-[4px] bg-[#f4f1ea] px-4 text-center text-sm font-semibold text-[#334155]">
+                  <span
+                    className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+                    aria-hidden="true"
+                  />
+                  <span>Opening private file…</span>
+                </div>
+              }
+              onFinalError={(message) => {
+                if (message) {
+                  setFailedMessages((prev) => ({
+                    ...prev,
+                    [currentPhoto.rawUrl]: message,
+                  }))
+                }
                 setFailedUrls((prev) =>
                   prev.includes(currentPhoto.rawUrl)
                     ? prev

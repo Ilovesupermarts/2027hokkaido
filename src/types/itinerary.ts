@@ -32,6 +32,15 @@ export interface StopPhoto {
   pdfPages?: string[];
   /** Booking PDF attachments only: original PDF filename (display only). */
   fileName?: string;
+  /**
+   * Booking attachments only: true when the Drive file(s) behind `url` (and every
+   * `pdfPages` entry) hold ciphertext encrypted with the family trip data key
+   * (see `src/utils/familyLock.ts`). They are fetched via the Drive API and
+   * decrypted in the browser.
+   */
+  encrypted?: boolean;
+  /** Encrypted attachments only: MIME type of the original file (e.g. `image/jpeg`, `application/pdf`). */
+  mimeType?: string;
 }
 
 export interface ItineraryStop {
@@ -132,6 +141,12 @@ export interface AccommodationInfo {
   confirmationNumber?: string;
   bookingNotes?: string;
   bookingScreenshots?: StopPhoto[];
+  /**
+   * Public, non-secret hint written when booking details are locked: how many
+   * private booking files this stay has, so the timeline can show a locked
+   * "Booking Files" button before the family passcode is entered.
+   */
+  privateFileCount?: number;
   defaultTransitMode?: TransitMode;
   familyPerk: string;
   status: BookingStatus;
@@ -239,16 +254,62 @@ export interface QuickInfoCard {
   content: string;
 }
 
+/**
+ * Published, NON-secret metadata of the family passcode lock (see
+ * `src/utils/familyLock.ts`). The passcode itself is never stored anywhere.
+ */
+export interface FamilyLockInfo {
+  version: 1;
+  /** Random id of the trip data key — changes only on a "full re-lock". */
+  keyId: string;
+  kdf: 'PBKDF2-SHA256';
+  iterations: number;
+  /** base64 PBKDF2 salt. */
+  salt: string;
+  /** base64 AES-GCM IV used to wrap the trip data key. */
+  wrapIv: string;
+  /** base64 trip data key, AES-GCM-wrapped with the passcode-derived key. */
+  wrappedKey: string;
+  /** base64 IV + ciphertext of a known string under the data key (verifier). */
+  keyCheckIv: string;
+  keyCheck: string;
+  /** Shown in "check with …" when a passcode is wrong. */
+  organiserName?: string;
+  updatedAt: string;
+}
+
+/**
+ * Encrypted envelope holding every booking's confirmation number, notes and
+ * attachment list (AES-GCM with the trip data key).
+ */
+export interface EncryptedBookingSecrets {
+  version: 1;
+  keyId: string;
+  iv: string;
+  ciphertext: string;
+  /**
+   * LOCAL ONLY — Admin Studio drafts: canonical JSON of the decrypted secrets
+   * this envelope was opened into, so unchanged secrets can re-use the same
+   * ciphertext. Stripped before publishing; the publish guard refuses it.
+   */
+  openedJson?: string;
+}
+
 export interface ItineraryBundle {
   version: number;
   updatedAt: string;
   themeSeasonMode?: ThemeSeasonMode;
   /**
-   * Optional browser Google API key (Drive API only, restricted to this site's
-   * referrer) published with the itinerary so the main app can fetch booking PDFs
-   * from Google Drive and render them natively with selectable text.
+   * "Drive viewer key": browser Google API key (Drive API only, restricted to
+   * this site's referrer) published with the itinerary so the main app can fetch
+   * locked booking files (and PDFs) from Google Drive. Required to show
+   * encrypted booking files. (Field name kept for backwards compatibility.)
    */
   pdfViewerApiKey?: string;
+  /** Family passcode lock metadata (non-secret). */
+  familyLock?: FamilyLockInfo;
+  /** Encrypted booking details (confirmation numbers, notes, attachment lists). */
+  bookingSecrets?: EncryptedBookingSecrets;
   overviewTitle?: string;
   overviewContent?: string;
   quickInfo?: QuickInfoCard[];

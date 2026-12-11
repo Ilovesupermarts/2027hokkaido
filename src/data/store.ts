@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ItineraryBundle } from '../types/itinerary'
+import { toComparableBundle } from '../utils/bookingSecrets'
 import { buildDateRangesFromDays } from '../utils/dates'
 import { DEFAULT_ITINERARY_BUNDLE } from './itinerary'
 
@@ -39,9 +40,25 @@ function parseTimestamp(iso: string | undefined): number {
   return Number.isNaN(ms) ? 0 : ms
 }
 
+/** JSON.stringify with object keys sorted, so key order never matters. */
+function stableStringify(value: unknown): string {
+  return JSON.stringify(value, (_key, val: unknown) => {
+    if (val && typeof val === 'object' && !Array.isArray(val)) {
+      const sorted: Record<string, unknown> = {}
+      for (const k of Object.keys(val as Record<string, unknown>).sort()) {
+        sorted[k] = (val as Record<string, unknown>)[k]
+      }
+      return sorted
+    }
+    return val
+  })
+}
+
 function normalizeForContentCompare(bundle: ItineraryBundle): string {
-  const { updatedAt: _ignored, ...rest } = bundle
-  return JSON.stringify(rest)
+  // An Admin draft with unlocked (opened) booking details compares equal to the
+  // sealed bundle it was opened from, as long as those details are unchanged.
+  const { updatedAt: _ignored, ...rest } = toComparableBundle(bundle)
+  return stableStringify(rest)
 }
 
 /**

@@ -43,6 +43,10 @@ import {
 import { createInkScrollBridge } from './theme/inkScrollBridge'
 import type { ItineraryStop } from './types/itinerary'
 import { setPdfViewerApiKey } from './utils/pdfSource'
+import { FamilyPasscodeDialog } from './components/FamilyPasscodeScreen'
+import { useFamilyBookingLock } from './hooks/useFamilyBookingLock'
+import { bookingAttachmentToLightboxPhoto } from './utils/bookingAttachments'
+import { getBookingScreenshots } from './utils/stopImages'
 
 type ViewportOrientation = 'portrait' | 'landscape'
 
@@ -76,10 +80,16 @@ function getDefaultMobileView(
 export function App() {
   const { bundle } = useItineraryBundle()
 
-  // Published Drive API key used to render booking PDFs natively in the lightbox
+  // Published "Drive viewer key": loads locked booking files & native PDFs from Drive
   useEffect(() => {
     setPdfViewerApiKey(bundle.pdfViewerApiKey)
   }, [bundle.pdfViewerApiKey])
+
+  // Family passcode: private booking details are decrypted into `viewBundle`
+  const bookingLock = useFamilyBookingLock(bundle)
+  const [unlockForAccommodationId, setUnlockForAccommodationId] = useState<
+    string | null
+  >(null)
   const itineraryDays = bundle.days
   const shortDateRange = useMemo(() => deriveShortDateRange(bundle), [bundle])
   const itinerarySectionRef = useRef<HTMLElement>(null)
@@ -162,6 +172,10 @@ export function App() {
 
   const handleClosePhotoLightbox = useCallback(() => {
     setPhotoLightbox(null)
+  }, [])
+
+  const handleRequestBookingUnlock = useCallback((accommodationId: string) => {
+    setUnlockForAccommodationId(accommodationId)
   }, [])
 
   // Keep mobile default view synced with device orientation (portrait -> timeline, landscape -> split)
@@ -573,8 +587,8 @@ export function App() {
   return (
     <>
       <div
-        inert={isPhotoLightboxOpen}
-        aria-hidden={isPhotoLightboxOpen || undefined}
+        inert={isPhotoLightboxOpen || unlockForAccommodationId !== null}
+        aria-hidden={isPhotoLightboxOpen || unlockForAccommodationId !== null || undefined}
         className={`relative w-full bg-transparent ${
           isPhotoLightboxOpen ? 'pointer-events-none select-none' : ''
         }`}
@@ -739,7 +753,8 @@ export function App() {
                 />
               ) : effectiveSelectedDayId === 'bookings' ? (
                 <BookingsPanel
-                  bundle={bundle}
+                  bundle={bookingLock.viewBundle}
+                  bookingLock={bookingLock}
                   activePalette={activePalette}
                   scrollBridge={scrollBridge}
                   onOpenPhotoLightbox={handleOpenPhotoLightbox}
@@ -756,7 +771,13 @@ export function App() {
                 <TimelinePanel
                   visibleDays={visibleDays}
                   allDays={itineraryDays}
-                  accommodations={bundle.accommodations}
+                  accommodations={bookingLock.viewBundle.accommodations}
+                  onRequestBookingUnlock={
+                    bookingLock.status === 'locked' ||
+                    bookingLock.status === 'checking'
+                      ? handleRequestBookingUnlock
+                      : undefined
+                  }
                   selectedDayId={effectiveSelectedDayId}
                   selectedStopId={selectedStopId}
                   hoveredStopId={hoveredStopId}
@@ -785,6 +806,34 @@ export function App() {
         />
       </main>
       </div>
+
+      {unlockForAccommodationId && (
+        <FamilyPasscodeDialog
+          organiserName={bookingLock.organiserName}
+          onUnlock={bookingLock.unlock}
+          onClose={() => setUnlockForAccommodationId(null)}
+          onSuccess={(result) => {
+            const accId = unlockForAccommodationId
+            setUnlockForAccommodationId(null)
+            // Open the stay's booking files straight away
+            const acc = result.bundle?.accommodations.find((a) => a.id === accId)
+            if (!acc) return
+            const shots = getBookingScreenshots(acc.bookingScreenshots, acc.name)
+            if (shots.length === 0) return
+            handleOpenPhotoLightbox(
+              shots.map((s, idx) =>
+                bookingAttachmentToLightboxPhoto(
+                  s,
+                  `${acc.name} booking ${s.kind === 'pdf' ? 'PDF' : 'screenshot'} ${idx + 1}`,
+                ),
+              ),
+              0,
+              `${acc.name} — Booking`,
+              { variant: 'maximized' },
+            )
+          }}
+        />
+      )}
 
       {photoLightbox && (
         <PhotoLightbox

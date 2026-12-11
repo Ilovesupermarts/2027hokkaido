@@ -18,12 +18,17 @@
    - Pass a relevant `biasCity` (e.g., matching itinerary day's `region` for the booking/stop date, falling back to `'Hokkaido'`).
    - Parent card/section containers around `LocationAutocomplete` must **NOT** set `overflow-hidden` (it clips the absolute `z-50` dropdown). Use `rounded-t-*` on headers instead.
 
-2. **Booking Screenshot Privacy Guard:**
-   - Stop & accommodation *header photos* (`headerPhotos[]` / `headerImage`) are public scenery/hotel photos and upload to `public/stop-photos/` in GitHub on Publish.
-   - *Booking confirmation screenshots* (`AccommodationInfo.bookingScreenshots`, `CarRentalBooking.screenshots`, `ShinkansenBooking.screenshots`) may contain personal reservation info and **MUST NEVER** be committed to the public GitHub repository.
-   - They upload directly to the user's Google Drive via `src/utils/googleDrive.ts` as Unlisted (`role: 'reader', type: 'anyone'`). `publishItineraryToGithub()` in `src/utils/githubPublish.ts` enforces this by throwing if any booking screenshot (or rendered PDF page, via `isLocalOnlyBookingAttachment`) still contains a `data:image/...` URI.
-   - **Booking PDFs:** the same uploaders accept PDFs (`StopPhoto.kind === 'pdf'`). Admin uploads the original PDF to Drive plus one fallback JPEG per page (rendered with `pdfjs-dist` in `src/utils/pdfRender.ts`; max `MAX_PDF_PAGES` = 15, 1800px wide), storing `url` (PDF thumbnail/Drive link), `pdfPages[]`, `fileName`.
-   - **Native PDF viewing:** `PdfDocumentViewer` (inside `PhotoLightbox`) renders the *original* PDF with pdf.js canvas + selectable text layer (`PdfNativeDocument.tsx`, `React.lazy`; styles in `pdfTextLayer.css`). Bytes come from `src/utils/pdfSource.ts`: an in-memory copy right after upload (admin), else the Drive API (`files/<id>?alt=media&key=…`) using the **published** browser key `ItineraryBundle.pdfViewerApiKey` (set in Publish & Sync; must be restricted to Google Drive API + site referrer). Drive download URLs lack CORS, so there is no keyless path. Fallback order: native → page images (amber "Image preview" badge) → Drive `/preview` iframe (pasted links). pdf.js lives only in lazy chunks (`src/utils/pdfjs.ts`).
+2. **Booking Privacy: Family Passcode + Client-Side Encryption (end-to-end):**
+   - The GitHub repo is PUBLIC and Drive "Anyone with the link" is not privacy, so booking data is encrypted in the browser. **Booking details and files must NEVER be published unencrypted.** GitHub and Google Drive only ever hold ciphertext.
+   - **Crypto (`src/utils/familyLock.ts`, WebCrypto only):** family passcode (normalised: NFKC, lowercase, collapsed spaces) → PBKDF2-SHA256 (600k iterations, random 16-byte salt) → KEK that AES-GCM-wraps a random AES-GCM-256 *trip data key*. Only non-secret metadata is published in `ItineraryBundle.familyLock` (salt, iterations, wrapped key + IV, `keyId`, key-check verifier, optional `organiserName`). The passcode is never stored or published. Random 12-byte IV per encryption. Files use the `HK27\x01` + IV + ciphertext format.
+   - **Sensitive fields** (`src/utils/bookingSecrets.ts`): accommodation `confirmationNumber` / `bookingNotes` / `bookingScreenshots`, car rental & Shinkansen `confirmationNumber` / `notes` / `screenshots`. Once `familyLock` exists, `sealBookingSecrets()` strips them into the encrypted `bundle.bookingSecrets` envelope (re-using the ciphertext when unchanged so `noChanges` still works) and writes the public hint `AccommodationInfo.privateFileCount`. Hotel names, locations, dates and header photos stay public.
+   - **Draft shapes:** sealed (published) vs opened (Admin draft: plaintext fields + `bookingSecrets.openedJson`, LOCAL ONLY). `bundlesHaveSameContent()` compares via `toComparableBundle()` (opened-but-unchanged == sealed) with key-order-insensitive JSON.
+   - **Booking files:** `BookingScreenshotUploader` encrypts images (after the cropper) and PDFs (original + rendered fallback JPEG pages, `pdfRender.ts`, max `MAX_PDF_PAGES` = 15) on-device and uploads `application/octet-stream` blobs via `uploadLockedBookingFile()` (`src/utils/bookingFileLocking.ts`). Attachments are marked `StopPhoto.encrypted: true` + `mimeType`; `url`/`pdfPages` are Drive `/file/d/<id>/view` URLs. Uploading requires the passcode to be set & unlocked on the device. Header photos (`headerPhotos[]`) remain public in `public/stop-photos/`.
+   - **Viewing:** `src/utils/encryptedFiles.ts` registers locked files by URL; `StopPhotoImg` (thumbnails, `PhotoLightbox`, PDF fallback pages) and `pdfSource.loadPdfBytes()` (native `PdfNativeDocument`, selectable text) download ciphertext via `files/<id>?alt=media&key=` with the published **Drive viewer key** (`ItineraryBundle.pdfViewerApiKey`, field name kept for compatibility; `src/utils/driveViewerKey.ts`; admin falls back to its OAuth token), decrypt in the browser and show short-lived `blob:` URLs revoked on unmount. Locked files never get "Drive" links or the Drive `/preview` iframe.
+   - **Main app:** `useFamilyBookingLock()` (`src/hooks/`) restores a remembered key, decrypts the envelope and returns `viewBundle`. Bookings tab shows `FamilyPasscodeCard`; timeline hotel buttons show a locked "Booking Files" button opening `FamilyPasscodeDialog` (`src/components/FamilyPasscodeScreen.tsx`). The unwrapped key is remembered as a NON-EXTRACTABLE `CryptoKey` in IndexedDB (`hokkaido2027-family-lock`); "Lock bookings on this device" forgets it.
+   - **Admin:** Publish & Sync → `FamilyPasscodeCard` (`src/admin/components/`): set up, unlock on this device, change passcode (re-wrap, same `keyId`, unlocked phones keep working), full re-lock (new key, re-encrypt/re-upload every file, revoke old files), and "Lock existing booking files" migration (download via OAuth/viewer key → encrypt → re-upload → `revokeGoogleDriveFilePublicAccess()` removes the `anyoneWithLink` permission and trashes, or deletes, the old file).
+   - **Publish guard:** `publishItineraryToGithub()` seals before uploading anything; it THROWS if a passcode is set and any booking attachment is unencrypted (`isUnencryptedBookingAttachment`), or plaintext edits exist on a device without the key; `assertBundleSafeToPublish()` re-checks the final JSON (no plaintext secrets, no `openedJson`). The legacy `data:image/...` guard (`isLocalOnlyBookingAttachment`) still applies. Without a passcode, publishing is allowed but Admin nudges (`bookingsNotLocked`).
+   - `index.html` / `admin.html` carry `<meta name="robots" content="noindex, nofollow">`.
 
 3. **Do NOT Re-Add Intentionally Removed Features:**
    - Stop `tags`, `familyTip` display, search/category filter bar, mobile quick day strip, and the old Trip Info Hub tabs (Flights / Rail / Packing / Phrases / Budget) were deliberately removed in PRs #1, #3, and #5 for a clean, senior-friendly UX.
@@ -81,7 +86,7 @@
   - Day 7 (24 Jun Thu, Furano): 5 stops · 31 photos
   - Day 8 (25 Jun Fri, Chitose & Tokyo): 3 stops · 8 photos
   - Day 9 (26 Jun Sat, Tokyo ➔ Home): 1 stop · 0 photos
-- **Accommodations (5 stays, 22 header photos, 1 Google Drive booking screenshot):**
+- **Accommodations (5 stays, 22 header photos, 2 plaintext Google Drive booking screenshots — Villa Fontaine & Hokke Club Hakodate — awaiting "Lock existing booking files"):**
   1. `Hotel Villa Fontaine Tokyo Hatchobori` (18–19 Jun, 4 photos, 1 verified Google Drive booking screenshot from commit `6b19096`)
   2. `HOTEL Hokke Club Hakodate` (19–21 Jun, 3 photos)
   3. `GRAND PARK OTARU` (21–23 Jun, 4 photos)
@@ -106,7 +111,8 @@
 - `src/components/TimelinePanel.tsx`: Day headers, optional `DayFlight` cards, automatic start/end-of-day accommodation cards, stop cards (up to 8 swipeable photos with arrows, dots & lightbox), purpose badge, rich text description, opt-in start time, "Locate on Map", and between-stop transit legs with Google Maps directions links.
 - `src/components/ItineraryMap.tsx`: Leaflet map with Esri basemaps (`Esri Street`, `Esri Topo`, `Satellite`), numbered stop pins, square hotel pins, real transit-mode polylines (Google Routes / precomputed Shinkansen + Seikan Tunnel pill / BRouter rail / OSM foot / OSRM car / curved flight arcs), custom HTML popups with lightbox support, Prev/Next stepper, and `Fit Route`.
 - `src/components/PhotoLightbox.tsx`: Portal-rendered full-screen viewer with double-rAF swipe crossfade, keyboard arrows/Esc, and tap-outside-photo dismissal. Items with `document` render `PdfDocumentViewer.tsx` (zoomable multi-page PDF viewer); its `[data-lightbox-pan="true"]` scroll area is exempt from the lightbox's swipe/scroll-lock handlers.
-- `src/components/StopPhotoImg.tsx`: `<img>` with `referrerPolicy="no-referrer"` + automatic fallback (`raw.githubusercontent.com` for repo-relative `stop-photos/*`; `lh3.googleusercontent.com/d/<ID>=w1600` for Google Drive thumbnails).
+- `src/components/FamilyPasscodeScreen.tsx`: Senior-friendly passcode form / Bookings-tab card / timeline modal.
+- `src/components/StopPhotoImg.tsx`: Decrypts locked booking files to `blob:` URLs; otherwise `<img>` with `referrerPolicy="no-referrer"` + automatic fallback (`raw.githubusercontent.com` for repo-relative `stop-photos/*`; `lh3.googleusercontent.com/d/<ID>=w1600` for Google Drive thumbnails).
 - `src/components/MobileBottomNav.tsx`: Mobile `Timeline` / `Split` / `Map` switcher.
 
 ### Admin Studio (`src/admin/`)
@@ -131,8 +137,10 @@
 - `src/data/categories.ts`, `src/data/purposes.ts`, `src/data/introContent.ts`.
 - `src/theme/haishokuTheme.ts` (4 Sanzo Wada seasonal palettes + `:root` CSS vars), `src/theme/fontSize.ts`, `src/theme/inkScrollBridge.ts`.
 - `src/hooks/useTimelineSwipe.ts`: Horizontal touch swipe day/tab switcher.
+- `src/hooks/useFamilyBookingLock.ts`: Main-app family passcode unlock state + decrypted `viewBundle`.
 - `src/utils/`:
-  - `githubPublish.ts`: GitHub Contents API read/write, sequential `public/stop-photos/*` upload, booking screenshot privacy guard, `GithubConflictError`.
+  - `githubPublish.ts`: GitHub Contents API read/write, sequential `public/stop-photos/*` upload, booking seal + privacy guards, `GithubConflictError`.
+  - `familyLock.ts`, `bookingSecrets.ts`, `encryptedFiles.ts`, `bookingFileLocking.ts`, `driveViewerKey.ts`: family passcode encryption (see rule 2).
   - `googleDrive.ts`: Google Identity Services (`accounts.google.com/gsi/client`) implicit OAuth2 (`drive.file` scope), folder lookup/creation (`Hokkaido 2027 — Booking Screenshots`), multipart upload, unlisted `anyone` reader permission, URL builders/parsers.
   - `googleMaps.ts`: Google Maps URL/coordinate/share-snippet parser, Places API New (`autocomplete`, `searchText`, `placeDetails`, `placePhotos`), Routes API (`computeRoutes` + polyline decoder).
   - `routing.ts`: Mode-specific route fetcher & cache (Google Routes, precomputed Shinkansen, BRouter rail, OSM foot, OSRM driving), `FASTEST_RAIL_CORRIDORS`, Google Maps place & directions URL builders.
@@ -157,6 +165,9 @@
 - `hokkaido2027:itinerary-updated`
 - `hokkaido2027:gmaps-key-changed`
 - `hokkaido2027:gdrive-config-changed`
+- `hokkaido2027:family-lock-changed`
+
+(IndexedDB `hokkaido2027-family-lock` → store `keys` → `trip-data-key`: the remembered non-extractable trip key. Never the passcode.)
 
 ### External APIs (100% Client-Side, No Backend)
 - **GitHub REST API** (`api.github.com/repos/.../contents/...`) — Fine-grained PAT (`Contents: Read and write`)

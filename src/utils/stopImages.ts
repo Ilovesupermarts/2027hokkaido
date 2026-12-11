@@ -267,6 +267,8 @@ export function getBookingScreenshots(
           .slice(0, MAX_PDF_PAGES)
       : []
     const fileName = isPdf ? item.fileName?.trim() || undefined : undefined
+    const encrypted = item.encrypted === true
+    const mimeType = encrypted ? item.mimeType?.trim() || undefined : undefined
     cleaned.push({
       url,
       ...(alt ? { alt } : {}),
@@ -274,6 +276,8 @@ export function getBookingScreenshots(
       ...(isPdf ? { kind: 'pdf' as const } : {}),
       ...(pdfPages.length > 0 ? { pdfPages } : {}),
       ...(fileName ? { fileName } : {}),
+      ...(encrypted ? { encrypted: true } : {}),
+      ...(mimeType ? { mimeType } : {}),
     })
     if (cleaned.length >= MAX_BOOKING_SCREENSHOTS) break
   }
@@ -294,6 +298,14 @@ export function isLocalOnlyBookingAttachment(shot: StopPhoto): boolean {
     isDataImageUri(shot.url) ||
     (shot.pdfPages ?? []).some((page) => isDataImageUri(page))
   )
+}
+
+/**
+ * True when a booking attachment is NOT locked with the family passcode key
+ * (a plaintext Drive file anyone with the link could open, or a local data URI).
+ */
+export function isUnencryptedBookingAttachment(shot: StopPhoto): boolean {
+  return shot.encrypted !== true || isLocalOnlyBookingAttachment(shot)
 }
 
 /**

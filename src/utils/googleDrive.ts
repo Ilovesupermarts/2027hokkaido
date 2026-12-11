@@ -381,6 +381,14 @@ export async function requestGoogleDriveAccessToken(
   })
 }
 
+/** Admin Studio: the current Google Drive OAuth token if one is still valid (no popup). */
+export function getCachedGoogleDriveAccessToken(): string | null {
+  if (cachedAccessToken && Date.now() < cachedTokenExpiresAt - 60_000) {
+    return cachedAccessToken
+  }
+  return null
+}
+
 async function parseDriveError(res: Response): Promise<string> {
   try {
     const data = (await res.json()) as {
@@ -697,5 +705,102 @@ export async function testGoogleDriveConnection(
           ? err.message
           : 'Could not connect to Google Drive.',
     }
+  }
+}
+
+/**
+ * Admin Studio: downloads a Drive file's bytes with the admin's own Drive sign-in
+ * (works for files this app created — `drive.file` scope). Falls back to the
+ * published Drive viewer key for "Anyone with the link" files.
+ */
+export async function downloadGoogleDriveFile(
+  fileId: string,
+  options?: { viewerApiKey?: string; config?: GoogleDriveConfig },
+): Promise<{ bytes: ArrayBuffer; mimeType: string }> {
+  const id = encodeURIComponent(fileId.trim())
+  const config = options?.config ?? loadGoogleDriveConfig()
+  let lastError = ''
+  if (config.clientId.trim()) {
+    try {
+      const token = await requestGoogleDriveAccessToken(config.clientId)
+      const res = await fetch(
+        `https://www.googleapis.com/drive/v3/files/${id}?alt=media&supportsAllDrives=true`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      )
+      if (res.ok) {
+        return {
+          bytes: await res.arrayBuffer(),
+          mimeType: res.headers.get('Content-Type')?.split(';')[0]?.trim() || '',
+        }
+      }
+      invalidateCachedTokenOn401(res)
+      lastError = await parseDriveError(res)
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err)
+    }
+  }
+  const key = options?.viewerApiKey?.trim()
+  if (key) {
+    const res = await fetch(
+      `https://www.googleapis.com/drive/v3/files/${id}?alt=media&supportsAllDrives=true&key=${encodeURIComponent(key)}`,
+    )
+    if (res.ok) {
+      return {
+        bytes: await res.arrayBuffer(),
+        mimeType: res.headers.get('Content-Type')?.split(';')[0]?.trim() || '',
+      }
+    }
+    lastError = await parseDriveError(res)
+  }
+  throw new Error(
+    lastError ||
+      'Connect Google Drive in Publish & Sync (or add the Drive viewer key) so existing booking files can be downloaded.',
+  )
+}
+
+/**
+ * Stops an old (plaintext) booking file from being readable through its link:
+ * removes the "Anyone with the link" permission and moves the file to the
+ * admin's Drive trash (restorable for 30 days). If the permission can't be
+ * removed, the file is deleted permanently instead so its old link dies.
+ * `secured` is true only when the old link is known to no longer work.
+ */
+export async function revokeGoogleDriveFilePublicAccess(
+  fileId: string,
+  config?: GoogleDriveConfig,
+): Promise<{ secured: boolean; deleted: boolean; error?: string }> {
+  const cfg = config ?? loadGoogleDriveConfig()
+  const token = await requestGoogleDriveAccessToken(cfg.clientId)
+  const id = encodeURIComponent(fileId.trim())
+  const authHeader = { Authorization: `Bearer ${token}` }
+
+  const permRes = await fetch(
+    `https://www.googleapis.com/drive/v3/files/${id}/permissions/anyoneWithLink?supportsAllDrives=true`,
+    { method: 'DELETE', headers: authHeader },
+  )
+  if (permRes.ok) {
+    // Tidy up: move the old file to the trash (best effort)
+    await fetch(
+      `https://www.googleapis.com/drive/v3/files/${id}?supportsAllDrives=true`,
+      {
+        method: 'PATCH',
+        headers: { ...authHeader, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ trashed: true }),
+      },
+    ).catch(() => undefined)
+    return { secured: true, deleted: false }
+  }
+  const permError = await parseDriveError(permRes)
+
+  const delRes = await fetch(
+    `https://www.googleapis.com/drive/v3/files/${id}?supportsAllDrives=true`,
+    { method: 'DELETE', headers: authHeader },
+  )
+  if (delRes.ok) return { secured: true, deleted: true }
+  invalidateCachedTokenOn401(delRes)
+  return {
+    secured: false,
+    deleted: false,
+    error: `${permError}; ${await parseDriveError(delRes)}`,
   }
 }
