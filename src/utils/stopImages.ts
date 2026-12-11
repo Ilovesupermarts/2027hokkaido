@@ -4,6 +4,10 @@ import type {
   ItineraryStop,
   StopPhoto,
 } from '../types/itinerary'
+import {
+  buildGoogleDriveFallbackUrl,
+  extractGoogleDriveFileId,
+} from './googleDrive'
 
 /**
  * Maximum number of header photos allowed per itinerary stop or accommodation.
@@ -58,15 +62,18 @@ function getConfiguredRepoInfo(): {
 }
 
 /**
- * Caches a newly uploaded stop photo's local data URL against its repo-relative path
- * (e.g. "stop-photos/d2-s1-tokyo-station.jpg") so Admin Studio renders it instantly
- * right after GitHub Publish without waiting ~60s for GitHub Pages to finish rebuilding.
+ * Caches a newly uploaded photo's local data URL against its repo-relative path
+ * or Google Drive URL so Admin Studio renders it instantly without waiting for
+ * CDN/Pages propagation.
  */
 export function registerStopPhotoPreview(
-  relativePath: string,
+  relativePathOrUrl: string,
   dataUrl: string,
 ): void {
-  const key = normalizeRelativePhotoPath(relativePath)
+  const trimmed = relativePathOrUrl.trim()
+  const key = /^https?:\/\//i.test(trimmed)
+    ? trimmed
+    : normalizeRelativePhotoPath(trimmed)
   if (key && dataUrl.trim()) {
     localStopPhotoPreviewCache.set(key, dataUrl.trim())
   }
@@ -78,6 +85,10 @@ export function registerStopPhotoPreview(
 export function resolveStopImageUrl(raw?: string): string | null {
   const trimmed = raw?.trim()
   if (!trimmed) return null
+  const cachedDirect = localStopPhotoPreviewCache.get(trimmed)
+  if (cachedDirect) {
+    return cachedDirect
+  }
   if (
     /^(?:https?:\/\/|data:image\/(?:jpeg|jpg|png|webp|avif);base64,|blob:)/i.test(
       trimmed,
@@ -100,13 +111,18 @@ export function resolveStopImageUrl(raw?: string): string | null {
 }
 
 /**
- * Returns an immediate raw.githubusercontent.com fallback URL for repo-relative
- * stop-photos/* assets, which is live within 1 second of a GitHub Publish commit
- * (even while GitHub Pages is still rebuilding).
+ * Returns an automatic fallback URL for:
+ * - Google Drive unlisted images (falls back to lh3.googleusercontent.com/d/<ID>=w1600)
+ * - Repo-relative stop-photos/* assets (falls back to raw.githubusercontent.com)
  */
 export function getStopImageFallbackUrl(raw?: string): string | null {
   const trimmed = raw?.trim()
   if (!trimmed) return null
+  const driveFileId = extractGoogleDriveFileId(trimmed)
+  if (driveFileId) {
+    const fallback = buildGoogleDriveFallbackUrl(driveFileId)
+    return fallback !== trimmed ? fallback : null
+  }
   if (
     /^(?:https?:\/\/|data:|blob:|[a-z][a-z0-9+.-]*:)/i.test(trimmed)
   ) {

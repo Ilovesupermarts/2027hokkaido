@@ -28,6 +28,7 @@ import { CARD_CLS, INPUT_CLS, LABEL_CLS, TEXTAREA_CLS } from '../ui'
 interface CarRentalBookingsSubSectionProps {
   bundle: ItineraryBundle
   onChange: (updater: (prev: ItineraryBundle) => ItineraryBundle) => void
+  onOpenPublish?: () => void
 }
 
 const POPULAR_COMPANIES = [
@@ -118,6 +119,7 @@ function hasCommaToken(current: string | undefined, token: string): boolean {
 export function CarRentalBookingsSubSection({
   bundle,
   onChange,
+  onOpenPublish,
 }: CarRentalBookingsSubSectionProps) {
   const rentals = useMemo(() => bundle.carRentals ?? [], [bundle.carRentals])
   const [expandedIds, setExpandedIds] = useState<Set<string>>(() => {
@@ -780,6 +782,7 @@ export function CarRentalBookingsSubSection({
                             nextShots.length > 0 ? nextShots : undefined,
                         })
                       }
+                      onOpenPublishSettings={onOpenPublish}
                     />
                   </div>
                 )}
