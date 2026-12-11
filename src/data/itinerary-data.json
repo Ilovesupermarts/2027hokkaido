@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T23:32:51.733Z",
+  "updatedAt": "2026-12-11T23:39:57.852Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -2483,12 +2483,7 @@
       "familyPerk": "",
       "status": "booked",
       "stopId": "",
-      "bookingScreenshots": [
-        {
-          "url": "https://drive.google.com/thumbnail?id=1JS4h173w_A7yd3IkULZihIGnHynJJs6j&sz=w1600",
-          "alt": "Hotel Villa Fontaine Tokyo Hatchobori screenshot"
-        }
-      ]
+      "privateFileCount": 1
     },
     {
       "id": "acc-1796626607144",
@@ -2530,12 +2525,7 @@
       "familyPerk": "",
       "status": "booked",
       "stopId": "",
-      "bookingScreenshots": [
-        {
-          "url": "https://drive.google.com/thumbnail?id=1aUHThna9maygLshtRztAVJ_pq8nxu1DI&sz=w1600",
-          "alt": "HOTEL Hokke Club Hakodate screenshot"
-        }
-      ]
+      "privateFileCount": 1
     },
     {
       "id": "acc-1796604693596",
@@ -2772,5 +2762,24 @@
       "content": "<p>​<strong>Color Rule: IGNORE BLUE (Tokaido Shinkansen, Platforms 14–19)</strong>. <u>FOLLOW GREEN (Tohoku / Hokkaido Shinkansen, Platforms 20–23).</u></p><p>​Step-by-Step Station Path:</p><ol><li>Walk inside via Yaesu Central Entrance (pass the Blue Shinkansen gates without entering them).</li><li>​2. Enter the regular JR Yaesu Central Gate (stop by Ekibenya Matsuri on 1F if grabbing train bentos).</li><li>Follow Green overhead signs to the Shinkansen South Transfer Gate (新幹線南のりかえ口)—do not use the North Transfer Gate.</li><li>Take the South Transfer Gate Elevator up to your platform (Platforms 20–23)—it opens directly at Car 7.</li></ol><p>​<strong><em><u>Best Car &amp; Seats (Hayabusa E5 / H5):</u></em></strong></p><p>​1st Choice: <strong>Car 6 — Seats 2D, 2E &amp; 3D, 3E</strong> (guaranteed floor-level luggage rack immediately behind you at 1D/1E, accessible toilet across vestibule in Car 5, ~1.5 cars from Tokyo's Car 7 elevator, right beside Hokkaido's Car 5 exit elevator).</p><p>​2nd Choice: Car 8 — Seats 2D, 2E &amp; 3D, 3E (steps from Tokyo's Car 7 elevator, rack at 1D/1E, toilets in Car 7).</p><p>​Avoid: Cars 1–4 (longest walk from Tokyo elevators) and Cars 11–17 (red Komachi splits off at Morioka).</p><p>​Luggage &amp; Boarding Rules:</p><p>​No oversized baggage reservation needed &amp; no ¥1,000 fee on the Hayabusa (up to 2 bags/pax, max 250 cm L+W+H, 30 kg each).</p><p>​Queue at your car's floor boarding mark 10–15 min early—Tokyo is the origin station, so you board an empty train and get first pick of the floor-level rack</p>"
     }
   ],
-  "pdfViewerApiKey": "AIzaSyDu2xFgBLpXJC6O3EvYqYehjD_Kz4Y2No0"
+  "pdfViewerApiKey": "AIzaSyDu2xFgBLpXJC6O3EvYqYehjD_Kz4Y2No0",
+  "familyLock": {
+    "version": 1,
+    "keyId": "b991cb9203243f20",
+    "kdf": "PBKDF2-SHA256",
+    "salt": "Udt8CKHUqX+UV7KUuo7ouw==",
+    "iterations": 600000,
+    "wrapIv": "MrF3JQCILyxkxdSA",
+    "wrappedKey": "X9+Wlm4KjToixAw5tlziDiCm3UQ6mz8VlN6fGFNiSQbtx+fOXyEUZWl8743Ph7q/",
+    "keyCheckIv": "RjBkZdkUeEd2bj4x",
+    "keyCheck": "hFrdHT30zTycXp8JhIS3aTuvfpZGpULSOI9qVDoeyrbPL+PB7Lxfccjns7LcxCvx5x5Qjow=",
+    "organiserName": "yishun+postal code",
+    "updatedAt": "2026-12-11T23:36:42.160Z"
+  },
+  "bookingSecrets": {
+    "version": 1,
+    "keyId": "b991cb9203243f20",
+    "iv": "M2IvZc8W6sFe6DUk",
+    "ciphertext": "SEUSoESEuVzxO++wnPMEJjiRbUCeZpQirBfgSd/0MV48kX0tof8toe03gWZbnqBbXsOWjDADJ/4IRlT/BkJHp++Ug0XodGsLPNPedJAa0vqJzWciRieoqfrwoj1jT5X3YGAFPTGZ4qnIlnJKI1eohkshVACyG/syc0m+K5SQBnrGQTpk0W5Rl35BLPgaHOZBOuwuq572fWI4JjGrAYk7c2ZFZ/zz5ByX3aHDR8l62hE/S75EA7qSd+gKXl7f1/zHBOdD8nRZHgVeOJ4FeYYV8R8CduLS5/fcJcHjeSAvmF6W9eH6OTt5gL3Y4Sw5zY9I2qWoyZJndufHXTwp8o09AOjGsgLJXM5nBP6puI4m6L/8njSI0WLLSu7dWw0In6xDi8k9LYbGsurKMbCIsErMWLwu2Yp3Y1Waci4hiWdgF12gAhEFqqUtdaUXJEKic4VTiYItxkDPZv+/7vulitLfzXogDmh+RSR/ForVw+N+10ZPCp5tlQjgb5ExNYzQ2Ildn1ww9kAfxe6RaRSKjl8XLVRCV0mArTMJ7KrHyu3OjUAGxJ3vxEnNa8HKV+WOsznSIzzzE79/HMiu0gCNB+wdSmLD1yT40cdEF6tPL9UNcUbAPIo8wTxwax+2AHh7Jrjnic9U+I0jMJwXDIt5BuAzYw=="
+  }
 }
