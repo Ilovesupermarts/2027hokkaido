@@ -31,15 +31,24 @@ export function bookingAttachmentToLightboxPhoto(
     return { rawUrl: shot.url, alt }
   }
   const driveId = extractGoogleDriveFileId(shot.url)
+  // Locked files are ciphertext in Drive: never offer Drive's own viewer/link
+  const offerDrive = Boolean(driveId) && shot.encrypted !== true
   return {
     rawUrl: shot.url,
     alt,
     document: {
       fileId: driveId ?? undefined,
       pages: shot.pdfPages ?? [],
-      embedUrl: driveId ? buildGoogleDrivePreviewUrl(driveId) : undefined,
-      viewUrl: driveId ? buildGoogleDriveViewUrl(driveId) : undefined,
+      embedUrl: offerDrive ? buildGoogleDrivePreviewUrl(driveId!) : undefined,
+      viewUrl: offerDrive ? buildGoogleDriveViewUrl(driveId!) : undefined,
       fileName: shot.fileName,
     },
   }
+}
+
+/** "Open in Google Drive" link for an attachment, or null for locked (encrypted) files. */
+export function getBookingAttachmentDriveViewUrl(shot: StopPhoto): string | null {
+  if (shot.encrypted === true) return null
+  const driveId = extractGoogleDriveFileId(shot.url)
+  return driveId ? buildGoogleDriveViewUrl(driveId) : null
 }

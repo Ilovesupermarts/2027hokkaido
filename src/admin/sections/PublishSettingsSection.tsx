@@ -51,8 +51,10 @@ import {
 import { testPdfViewerApiKey } from '../../utils/pdfSource'
 import { countBundlePhotos, getBookingScreenshots } from '../../utils/stopImages'
 import { CARD_CLS, INPUT_CLS, LABEL_CLS } from '../ui'
+import { FamilyPasscodeCard } from '../components/FamilyPasscodeCard'
 
 interface PublishSettingsSectionProps {
+  onPublishNow?: () => void
   bundle: ItineraryBundle
   onChange: (updater: (prev: ItineraryBundle) => ItineraryBundle) => void
   githubConfig: GithubPublishConfig
@@ -67,6 +69,7 @@ interface PublishSettingsSectionProps {
 }
 
 export function PublishSettingsSection({
+  onPublishNow,
   bundle,
   onChange,
   githubConfig,
@@ -342,6 +345,13 @@ export function PublishSettingsSection({
 
   return (
     <div className="space-y-6">
+      {/* Family passcode: client-side encryption of booking details & files */}
+      <FamilyPasscodeCard
+        bundle={bundle}
+        onChange={onChange}
+        onPublishNow={onPublishNow}
+      />
+
       {/* GitHub Pages Live Publishing */}
       <section className={CARD_CLS}>
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#F1F5F9] pb-4">
@@ -926,24 +936,29 @@ export function PublishSettingsSection({
           </div>
         )}
 
-        {/* Native PDF viewer key (published) */}
-        <div className="mt-5 rounded-xl border border-[#DCE2EC] bg-white p-4">
+        {/* Drive viewer key (published) — needed for locked booking files & native PDFs */}
+        <div
+          id="publish-drive-viewer-key"
+          className="mt-5 scroll-mt-24 rounded-xl border border-[#DCE2EC] bg-white p-4"
+        >
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex min-w-0 items-start gap-2">
               <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[#b3261e]" />
               <div className="min-w-0">
                 <h3 className="text-xs font-bold text-[#111827]">
-                  In-App PDF Viewer (Selectable Text) — Optional
+                  Drive Viewer Key — needed for locked booking files
                 </h3>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-[#64748B]">
-                  Lets the main app open booking PDFs as real PDFs (select &amp;
-                  copy text, scroll all pages, zoom). Google Drive only allows
-                  this through its API, so this browser API key is{' '}
+                  Lets family phones download the <strong>locked</strong>{' '}
+                  booking files from your Google Drive and unlock them with
+                  the family passcode (it also opens PDFs as real PDFs with
+                  selectable text). Google Drive only allows this through its
+                  API, so this browser API key is{' '}
                   <strong>published with your itinerary</strong>. That&apos;s
                   normal for browser keys: restrict it to the Google Drive API
-                  and your site (steps below). It can only read files you
-                  shared as &ldquo;Anyone with the link&rdquo;. Without a key,
-                  PDFs show as page images.
+                  and your site (steps below). On its own it only fetches
+                  scrambled data — the family passcode is still needed to see
+                  anything.
                 </p>
               </div>
             </div>
@@ -954,7 +969,11 @@ export function PublishSettingsSection({
                   : 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'
               }`}
             >
-              {pdfViewerApiKey ? 'Native PDFs On' : 'Image Preview Only'}
+              {pdfViewerApiKey
+                ? 'Viewer key set'
+                : bundle.familyLock
+                  ? 'Missing — family can’t see files'
+                  : 'Not set'}
             </span>
           </div>
 
@@ -969,7 +988,7 @@ export function PublishSettingsSection({
                 placeholder="AIza... (Google Drive API only, website-restricted)"
                 autoComplete="off"
                 spellCheck={false}
-                aria-label="Google API key for in-app PDF viewing (published)"
+                aria-label="Drive viewer key — Google API key for loading booking files (published)"
                 className={`${INPUT_CLS} pl-8.5 font-mono-code`}
               />
             </div>

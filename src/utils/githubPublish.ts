@@ -4,6 +4,11 @@ import {
 } from '../data/store'
 import type { ItineraryBundle } from '../types/itinerary'
 import {
+  assertBundleSafeToPublish,
+  hasPlaintextBookingSecrets,
+  sealBookingSecrets,
+} from './bookingSecrets'
+import {
   buildStopPhotoFields,
   buildStopPhotoRelativePath,
   extractDataUrlBase64,
@@ -43,6 +48,8 @@ export interface GithubPublishResult {
   noChanges?: boolean
   uploadedPhotosCount?: number
   publishedBundle?: ItineraryBundle
+  /** True when booking details were published WITHOUT a family passcode (nudge). */
+  bookingsNotLocked?: boolean
 }
 
 export interface GithubPublishOptions {
@@ -367,7 +374,7 @@ async function uploadRepoBinaryFile(
 }
 
 export async function publishItineraryToGithub(
-  bundle: ItineraryBundle,
+  draftBundle: ItineraryBundle,
   config: GithubPublishConfig,
   options?: GithubPublishOptions,
 ): Promise<GithubPublishResult> {
@@ -377,6 +384,14 @@ export async function publishItineraryToGithub(
       'A GitHub Personal Access Token is required to publish directly to GitHub Pages.',
     )
   }
+
+  // Family passcode guard (runs BEFORE anything is uploaded): once a passcode is
+  // set, every booking file must already be encrypted, and confirmation numbers,
+  // notes and attachment lists are moved into the encrypted envelope. Throws
+  // (publishing nothing) if that isn't possible.
+  const bundle = await sealBookingSecrets(draftBundle)
+  const bookingsNotLocked =
+    !bundle.familyLock && hasPlaintextBookingSecrets(bundle)
 
   const owner = encodeURIComponent(config.owner.trim())
   const repo = encodeURIComponent(config.repo.trim())
@@ -566,6 +581,7 @@ export async function publishItineraryToGithub(
       actionsUrl,
       liveSiteUrl,
       noChanges: true,
+      ...(bookingsNotLocked ? { bookingsNotLocked } : {}),
     }
   }
 
@@ -585,6 +601,9 @@ export async function publishItineraryToGithub(
       throw new GithubConflictError(remoteBundle, options.baseRemoteUpdatedAt)
     }
   }
+
+  // Final privacy check on the exact JSON about to be committed
+  assertBundleSafeToPublish(bundleToPublish)
 
   // Step 2: Commit pretty-printed UTF-8 JSON to branch
   const serialized = `${JSON.stringify(bundleToPublish, null, 2)}\n`
@@ -626,5 +645,6 @@ export async function publishItineraryToGithub(
     liveSiteUrl,
     uploadedPhotosCount,
     publishedBundle: bundleToPublish,
+    ...(bookingsNotLocked ? { bookingsNotLocked } : {}),
   }
 }

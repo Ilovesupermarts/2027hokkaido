@@ -11,6 +11,8 @@ import {
   FileText,
   Hash,
   Image as ImageIcon,
+  Loader2,
+  Lock,
   MapPin,
   StickyNote,
   Ticket,
@@ -30,14 +32,15 @@ import {
 } from '../utils/accommodations'
 import { copyToClipboard } from '../utils/clipboard'
 import { formatIsoDate } from '../utils/dates'
-import {
-  buildGoogleDriveViewUrl,
-  extractGoogleDriveFileId,
-} from '../utils/googleDrive'
+import type { FamilyBookingLock } from '../hooks/useFamilyBookingLock'
 import {
   bookingAttachmentToLightboxPhoto,
   getBookingAttachmentCoverUrl,
+  getBookingAttachmentDriveViewUrl,
 } from '../utils/bookingAttachments'
+import { listBookingAttachments } from '../utils/bookingSecrets'
+import { getDriveViewerApiKey } from '../utils/driveViewerKey'
+import { FamilyPasscodeCard } from './FamilyPasscodeScreen'
 import { buildGoogleMapsPlaceUrl } from '../utils/routing'
 import { getBookingScreenshots, resolveStopImageUrl } from '../utils/stopImages'
 import { formatNoOrphans } from '../utils/typography'
@@ -48,6 +51,8 @@ type BookingFilter = 'all' | 'accommodation' | 'car-rental' | 'shinkansen'
 
 interface BookingsPanelProps {
   bundle: ItineraryBundle
+  /** Family passcode state; `bundle` should already be `bookingLock.viewBundle`. */
+  bookingLock?: FamilyBookingLock
   activePalette: SeasonalPalette
   scrollBridge: InkScrollBridge
   onOpenPhotoLightbox: (
@@ -142,10 +147,7 @@ function ScreenshotGallery({
         }`}
       >
         {validShots.map((shot, idx) => {
-          const driveId = extractGoogleDriveFileId(shot.url)
-          const driveViewUrl = driveId
-            ? buildGoogleDriveViewUrl(driveId)
-            : null
+          const driveViewUrl = getBookingAttachmentDriveViewUrl(shot)
           const isPdf = shot.kind === 'pdf'
           const pdfPageCount = shot.pdfPages?.length ?? 0
           return (
@@ -171,9 +173,11 @@ function ScreenshotGallery({
                   {isPdf && <FileText className="h-6 w-6 opacity-70" />}
                   {isPdf
                     ? 'Tap to view PDF'
-                    : driveViewUrl
-                      ? 'Tap Drive to view original screenshot'
-                      : 'Screenshot unavailable'}
+                    : shot.encrypted
+                      ? 'Opening private file…'
+                      : driveViewUrl
+                        ? 'Tap Drive to view original screenshot'
+                        : 'Screenshot unavailable'}
                 </span>
                 <StopPhotoImg
                   rawUrl={getBookingAttachmentCoverUrl(shot)}
@@ -229,6 +233,7 @@ function ScreenshotGallery({
 
 export function BookingsPanel({
   bundle,
+  bookingLock,
   activePalette,
   scrollBridge,
   onOpenPhotoLightbox,
@@ -271,6 +276,13 @@ export function BookingsPanel({
     () => bundle.shinkansenBookings ?? [],
     [bundle.shinkansenBookings],
   )
+
+  const lockStatus = bookingLock?.status ?? 'none'
+  const hasLockedFiles = useMemo(
+    () => listBookingAttachments(bundle).some(({ shot }) => shot.encrypted),
+    [bundle],
+  )
+  const viewerKeyMissing = hasLockedFiles && !getDriveViewerApiKey()
 
   const totalCount =
     sortedAccommodations.length +
@@ -325,7 +337,35 @@ export function BookingsPanel({
           scrollLocked ? 'overflow-y-hidden touch-pan-y' : 'overflow-y-auto'
         }`}
       >
+        {bookingLock && (lockStatus === 'locked' || lockStatus === 'checking') ? (
+          <div className="flex min-h-full flex-col items-center justify-center py-4 pb-10 sm:py-8">
+            {lockStatus === 'checking' ? (
+              <div
+                role="status"
+                className="flex items-center gap-2 text-[1.0625rem] font-semibold text-[var(--wada-ink-soft)]"
+              >
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                <span>Opening bookings…</span>
+              </div>
+            ) : (
+              <FamilyPasscodeCard
+                organiserName={bookingLock.organiserName}
+                onUnlock={bookingLock.unlock}
+              />
+            )}
+          </div>
+        ) : (
         <div className="space-y-4 pb-10 sm:space-y-5 sm:pb-12">
+          {viewerKeyMissing && (
+            <div
+              role="status"
+              className="rounded-2xl border-2 border-amber-300 bg-amber-50 px-4 py-3 text-[0.9375rem] leading-snug font-medium text-amber-950"
+            >
+              Booking files can&apos;t be shown yet because the Drive viewer
+              key hasn&apos;t been set up. Please tell{' '}
+              {bookingLock?.organiserName ?? 'the trip organiser'}.
+            </div>
+          )}
           {/* Header Card */}
           <section
             aria-labelledby="bookings-panel-heading"
@@ -1068,7 +1108,26 @@ export function BookingsPanel({
               </p>
             </div>
           )}
+
+          {bookingLock?.canLockDevice && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const ok = window.confirm(
+                    'Lock bookings on this device?\n\nConfirmation numbers and booking files will be hidden again until someone types the family passcode on this device.',
+                  )
+                  if (ok) void bookingLock.lockThisDevice()
+                }}
+                className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-[var(--wada-border-strong)] bg-white/80 px-4 py-2 text-[0.875rem] font-semibold text-[var(--wada-ink-soft)] transition-colors hover:bg-white active:scale-[0.98]"
+              >
+                <Lock className="h-4 w-4" aria-hidden="true" />
+                <span>Lock bookings on this device</span>
+              </button>
+            </div>
+          )}
         </div>
+        )}
       </div>
 
       {/* Floating Copy Confirmation Toast */}

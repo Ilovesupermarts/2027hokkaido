@@ -8,6 +8,7 @@ import {
   CloudSun,
   ExternalLink,
   Footprints,
+  Lock,
   MapPin,
   Navigation,
   Plane,
@@ -345,6 +346,71 @@ interface TimelinePanelProps {
     options?: { variant?: LightboxVariant },
   ) => void
   scrollLocked?: boolean
+  /**
+   * Called when a stay has private booking files but they're still locked:
+   * the app asks for the family passcode, then opens the files.
+   */
+  onRequestBookingUnlock?: (accommodationId: string) => void
+}
+
+function AccommodationBookingFilesButton({
+  acc,
+  color,
+  onOpenPhotoLightbox,
+  onRequestBookingUnlock,
+}: {
+  acc: AccommodationInfo
+  color: string
+  onOpenPhotoLightbox?: TimelinePanelProps['onOpenPhotoLightbox']
+  onRequestBookingUnlock?: (accommodationId: string) => void
+}) {
+  const shots = getBookingScreenshots(acc.bookingScreenshots, acc.name)
+  const lockedCount =
+    shots.length === 0 && onRequestBookingUnlock ? (acc.privateFileCount ?? 0) : 0
+  if (shots.length === 0 && lockedCount === 0) return null
+  const count = shots.length || lockedCount
+  const label =
+    shots.length === 0
+      ? `Booking File${count > 1 ? `s (${count})` : ''}`
+      : `${shots.some((s) => s.kind === 'pdf') ? 'Booking File' : 'Booking Screenshot'}${count > 1 ? `s (${count})` : ''}`
+  return (
+    <div className="mt-2">
+      <button
+        type="button"
+        onClick={() => {
+          if (shots.length === 0) {
+            onRequestBookingUnlock?.(acc.id)
+            return
+          }
+          onOpenPhotoLightbox?.(
+            shots.map((s, idx) =>
+              bookingAttachmentToLightboxPhoto(
+                s,
+                `${acc.name} booking ${s.kind === 'pdf' ? 'PDF' : 'screenshot'} ${idx + 1}`,
+              ),
+            ),
+            0,
+            `${acc.name} — Booking`,
+            { variant: 'maximized' },
+          )
+        }}
+        aria-label={
+          shots.length === 0
+            ? `${label} for ${acc.name} — locked, enter the family passcode`
+            : `${label} for ${acc.name}`
+        }
+        className="inline-flex min-h-[2.75rem] cursor-pointer items-center gap-1.5 rounded-full border border-[var(--wada-border-strong)] bg-white/90 px-3.5 py-1.5 text-[0.8125rem] font-bold transition-colors hover:bg-white active:scale-[0.98]"
+        style={{ color }}
+      >
+        {shots.length === 0 ? (
+          <Lock className="h-3.5 w-3.5 shrink-0" />
+        ) : (
+          <Ticket className="h-3.5 w-3.5 shrink-0" />
+        )}
+        <span>{label}</span>
+      </button>
+    </div>
+  )
 }
 
 function TransitIcon({ mode }: { mode: TransitMode }) {
@@ -378,6 +444,7 @@ export function TimelinePanel({
   dayColorMap,
   activePalette,
   scrollBridge,
+  onRequestBookingUnlock,
   onSelectStop,
   onLocateStopOnMap,
   onHoverStop,
@@ -722,45 +789,12 @@ export function TimelinePanel({
                                   </span>
                                 </a>
                               )}
-                              {(() => {
-                                const shots = getBookingScreenshots(
-                                  startAcc.bookingScreenshots,
-                                  startAcc.name,
-                                )
-                                if (shots.length === 0) return null
-                                return (
-                                  <div className="mt-1.5">
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        onOpenPhotoLightbox?.(
-                                          shots.map((s, idx) =>
-                                            bookingAttachmentToLightboxPhoto(
-                                              s,
-                                              `${startAcc.name} booking ${s.kind === 'pdf' ? 'PDF' : 'screenshot'} ${idx + 1}`,
-                                            ),
-                                          ),
-                                          0,
-                                          `${startAcc.name} — Booking`,
-                                          { variant: 'maximized' },
-                                        )
-                                      }
-                                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--wada-border-strong)] bg-white/90 px-2.5 py-0.5 text-[0.6875rem] font-bold transition-colors hover:bg-white active:scale-[0.98]"
-                                      style={{ color: tokens.botanicalDeep }}
-                                    >
-                                      <Ticket className="h-3 w-3 shrink-0" />
-                                      <span>
-                                        {shots.some((s) => s.kind === 'pdf')
-                                          ? 'Booking File'
-                                          : 'Booking Screenshot'}
-                                        {shots.length > 1
-                                          ? `s (${shots.length})`
-                                          : ''}
-                                      </span>
-                                    </button>
-                                  </div>
-                                )
-                              })()}
+                              <AccommodationBookingFilesButton
+                                acc={startAcc}
+                                color={tokens.botanicalDeep}
+                                onOpenPhotoLightbox={onOpenPhotoLightbox}
+                                onRequestBookingUnlock={onRequestBookingUnlock}
+                              />
                             </div>
                           </div>
 
@@ -1204,45 +1238,12 @@ export function TimelinePanel({
                                   </span>
                                 </a>
                               )}
-                              {(() => {
-                                const shots = getBookingScreenshots(
-                                  endAcc.bookingScreenshots,
-                                  endAcc.name,
-                                )
-                                if (shots.length === 0) return null
-                                return (
-                                  <div className="mt-1.5">
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        onOpenPhotoLightbox?.(
-                                          shots.map((s, idx) =>
-                                            bookingAttachmentToLightboxPhoto(
-                                              s,
-                                              `${endAcc.name} booking ${s.kind === 'pdf' ? 'PDF' : 'screenshot'} ${idx + 1}`,
-                                            ),
-                                          ),
-                                          0,
-                                          `${endAcc.name} — Booking`,
-                                          { variant: 'maximized' },
-                                        )
-                                      }
-                                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--wada-border-strong)] bg-white/90 px-2.5 py-0.5 text-[0.6875rem] font-bold transition-colors hover:bg-white active:scale-[0.98]"
-                                      style={{ color: tokens.botanicalDeep }}
-                                    >
-                                      <Ticket className="h-3 w-3 shrink-0" />
-                                      <span>
-                                        {shots.some((s) => s.kind === 'pdf')
-                                          ? 'Booking File'
-                                          : 'Booking Screenshot'}
-                                        {shots.length > 1
-                                          ? `s (${shots.length})`
-                                          : ''}
-                                      </span>
-                                    </button>
-                                  </div>
-                                )
-                              })()}
+                              <AccommodationBookingFilesButton
+                                acc={endAcc}
+                                color={tokens.botanicalDeep}
+                                onOpenPhotoLightbox={onOpenPhotoLightbox}
+                                onRequestBookingUnlock={onRequestBookingUnlock}
+                              />
                             </div>
                           </div>
 
