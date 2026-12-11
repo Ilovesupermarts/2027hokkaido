@@ -2,12 +2,14 @@ import {
   bundlesHaveSameContent,
   isValidItineraryBundle,
 } from '../data/store'
-import type { ItineraryBundle } from '../types/itinerary'
+import type { ItineraryBundle, StopPhoto } from '../types/itinerary'
 import {
+  buildBookingScreenshotRelativePath,
   buildStopPhotoFields,
   buildStopPhotoRelativePath,
   extractDataUrlBase64,
   getAccommodationPhotos,
+  getBookingScreenshots,
   getStopPhotos,
   isDataImageUri,
   registerStopPhotoPreview,
@@ -443,10 +445,60 @@ export async function publishItineraryToGithub(
     preparedDays.push({ ...day, stops: preparedStops })
   }
 
+  const uploadScreenshotList = async (
+    screenshots: StopPhoto[] | undefined,
+    entityId: string,
+    label: string,
+    kindLabel: string,
+  ): Promise<{ changed: boolean; nextScreenshots: StopPhoto[] | undefined }> => {
+    const list = getBookingScreenshots(screenshots, label)
+    if (!list.some((p) => isDataImageUri(p.url))) {
+      return { changed: false, nextScreenshots: screenshots }
+    }
+    const nextList: StopPhoto[] = []
+    for (let idx = 0; idx < list.length; idx += 1) {
+      const shot = list[idx]
+      if (isDataImageUri(shot.url)) {
+        const existingRelPath = uploadedByDataUrl.get(shot.url)
+        if (existingRelPath) {
+          nextList.push({ ...shot, url: existingRelPath })
+        } else {
+          const parsedData = extractDataUrlBase64(shot.url)
+          if (parsedData) {
+            const relPath = buildBookingScreenshotRelativePath(
+              entityId,
+              label,
+              idx,
+            )
+            await uploadRepoBinaryFile(
+              config,
+              `public/${relPath}`,
+              parsedData.base64,
+              `Add ${kindLabel} booking screenshot ${idx + 1} for ${label || entityId}`,
+            )
+            registerStopPhotoPreview(relPath, shot.url)
+            uploadedByDataUrl.set(shot.url, relPath)
+            uploadedPhotosCount += 1
+            nextList.push({ ...shot, url: relPath })
+          } else {
+            nextList.push(shot)
+          }
+        }
+      } else {
+        nextList.push(shot)
+      }
+    }
+    return {
+      changed: true,
+      nextScreenshots: nextList.length > 0 ? nextList : undefined,
+    }
+  }
+
   const preparedAccommodations = []
   for (const acc of bundle.accommodations) {
     const photos = getAccommodationPhotos(acc)
     const hasEmbedded = photos.some((p) => isDataImageUri(p.url))
+    let nextAcc = acc
     if (hasEmbedded) {
       const nextPhotos = []
       for (let idx = 0; idx < photos.length; idx += 1) {
@@ -481,12 +533,56 @@ export async function publishItineraryToGithub(
           nextPhotos.push(photo)
         }
       }
-      preparedAccommodations.push({
-        ...acc,
+      nextAcc = {
+        ...nextAcc,
         ...buildStopPhotoFields(nextPhotos, acc.name),
-      })
-    } else {
-      preparedAccommodations.push(acc)
+      }
+    }
+    const shotRes = await uploadScreenshotList(
+      nextAcc.bookingScreenshots,
+      `${acc.id}-booking`,
+      acc.name,
+      'accommodation',
+    )
+    if (shotRes.changed) {
+      nextAcc = { ...nextAcc, bookingScreenshots: shotRes.nextScreenshots }
+    }
+    preparedAccommodations.push(nextAcc)
+  }
+
+  let preparedCarRentals = bundle.carRentals
+  if (bundle.carRentals && bundle.carRentals.length > 0) {
+    preparedCarRentals = []
+    for (const car of bundle.carRentals) {
+      const shotRes = await uploadScreenshotList(
+        car.screenshots,
+        car.id,
+        car.company || 'car-rental',
+        'car rental',
+      )
+      preparedCarRentals.push(
+        shotRes.changed ? { ...car, screenshots: shotRes.nextScreenshots } : car,
+      )
+    }
+  }
+
+  let preparedShinkansen = bundle.shinkansenBookings
+  if (bundle.shinkansenBookings && bundle.shinkansenBookings.length > 0) {
+    preparedShinkansen = []
+    for (const train of bundle.shinkansenBookings) {
+      const shotRes = await uploadScreenshotList(
+        train.screenshots,
+        train.id,
+        train.trainName ||
+          `${train.fromStation}-${train.toStation}` ||
+          'shinkansen',
+        'shinkansen',
+      )
+      preparedShinkansen.push(
+        shotRes.changed
+          ? { ...train, screenshots: shotRes.nextScreenshots }
+          : train,
+      )
     }
   }
 
@@ -496,6 +592,10 @@ export async function publishItineraryToGithub(
           ...bundle,
           days: preparedDays,
           accommodations: preparedAccommodations,
+          ...(preparedCarRentals ? { carRentals: preparedCarRentals } : {}),
+          ...(preparedShinkansen
+            ? { shinkansenBookings: preparedShinkansen }
+            : {}),
         }
       : bundle
 

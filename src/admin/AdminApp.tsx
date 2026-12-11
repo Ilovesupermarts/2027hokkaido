@@ -1,7 +1,6 @@
 import {
   AlertCircle,
   AlertTriangle,
-  BedDouble,
   BookOpen,
   CheckCircle2,
   CloudDownload,
@@ -16,6 +15,7 @@ import {
   Palette,
   RefreshCw,
   RotateCcw,
+  Ticket,
   X,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -45,7 +45,7 @@ import {
 } from '../utils/githubPublish'
 import { countRichTextWords } from '../utils/sanitizeHtml'
 import { countBundlePhotos } from '../utils/stopImages'
-import { AccommodationsSection } from './sections/AccommodationsSection'
+import { BookingsSection } from './sections/BookingsSection'
 import { DaysStopsSection } from './sections/DaysStopsSection'
 import { OverviewSection } from './sections/OverviewSection'
 import { PublishSettingsSection } from './sections/PublishSettingsSection'
@@ -55,7 +55,7 @@ import { ThemeSection } from './sections/ThemeSection'
 type AdminSection =
   | 'overview'
   | 'quick-info'
-  | 'accommodations'
+  | 'bookings'
   | 'days'
   | 'theme'
   | 'publish'
@@ -251,7 +251,7 @@ export function AdminApp() {
           setLastPublishResult(result)
           const photoNote =
             result.uploadedPhotosCount && result.uploadedPhotosCount > 0
-              ? ` Uploaded ${result.uploadedPhotosCount} photo${result.uploadedPhotosCount === 1 ? '' : 's'} to public/stop-photos/.`
+              ? ` Uploaded ${result.uploadedPhotosCount} image${result.uploadedPhotosCount === 1 ? '' : 's'} to GitHub.`
               : ''
           setBanner({
             tone: 'success',
@@ -422,6 +422,11 @@ export function AdminApp() {
       ? `Auto · ${activePalette.seasonKanji}`
       : `${activePalette.seasonKanji} ${activePalette.seasonLabel}`
 
+  const totalBookingsCount =
+    draft.accommodations.length +
+    (draft.carRentals ?? []).length +
+    (draft.shinkansenBookings ?? []).length
+
   const navItems: {
     id: AdminSection
     label: string
@@ -441,10 +446,10 @@ export function AdminApp() {
       icon: Info,
     },
     {
-      id: 'accommodations',
-      label: 'Accommodations',
-      badge: `${draft.accommodations.length}`,
-      icon: BedDouble,
+      id: 'bookings',
+      label: 'Bookings',
+      badge: `${totalBookingsCount}`,
+      icon: Ticket,
     },
     {
       id: 'days',
@@ -496,7 +501,7 @@ export function AdminApp() {
                 )}
               </div>
               <p className="hidden text-xs text-[#64748B] sm:block">
-                Edit overview, quick info, accommodations, days, stops &amp; theme color — then click Update Main Site.
+                Edit overview, quick info, bookings, days, stops &amp; theme color — then click Update Main Site.
               </p>
             </div>
           </div>
@@ -899,8 +904,8 @@ export function AdminApp() {
             <QuickInfoSection bundle={draft} onChange={handleDraftChange} />
           )}
 
-          {activeSection === 'accommodations' && (
-            <AccommodationsSection
+          {activeSection === 'bookings' && (
+            <BookingsSection
               bundle={draft}
               onChange={handleDraftChange}
               onOpenPublish={() => setActiveSection('publish')}
@@ -911,7 +916,7 @@ export function AdminApp() {
             <DaysStopsSection
               bundle={draft}
               onChange={handleDraftChange}
-              onOpenAccommodations={() => setActiveSection('accommodations')}
+              onOpenAccommodations={() => setActiveSection('bookings')}
               onOpenPublish={() => setActiveSection('publish')}
             />
           )}

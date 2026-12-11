@@ -10,6 +10,11 @@ import type {
  */
 export const MAX_STOP_PHOTOS = 8
 
+/**
+ * Maximum number of booking confirmation screenshots allowed per booking.
+ */
+export const MAX_BOOKING_SCREENSHOTS = 6
+
 const DEFAULT_REPO_OWNER = 'Ilovesupermarts'
 const DEFAULT_REPO_NAME = '2027hokkaido'
 const DEFAULT_REPO_BRANCH = 'main'
@@ -212,7 +217,21 @@ export function getAccommodationPhotos(
 }
 
 /**
- * Counts all photos across itinerary stops and accommodations in a bundle.
+ * Returns the normalized list of up to 6 booking confirmation screenshots.
+ */
+export function getBookingScreenshots(
+  screenshots: StopPhoto[] | undefined | null,
+  fallbackAlt?: string,
+): StopPhoto[] {
+  return normalizeStopPhotos(screenshots, fallbackAlt).slice(
+    0,
+    MAX_BOOKING_SCREENSHOTS,
+  )
+}
+
+/**
+ * Counts all photos and booking screenshots across stops, accommodations,
+ * car rentals, and shinkansen bookings in a bundle.
  */
 export function countBundlePhotos(bundle: ItineraryBundle): number {
   const stopPhotos = bundle.days.reduce(
@@ -221,10 +240,23 @@ export function countBundlePhotos(bundle: ItineraryBundle): number {
     0,
   )
   const accPhotos = (bundle.accommodations ?? []).reduce(
-    (sum, acc) => sum + getAccommodationPhotos(acc).length,
+    (sum, acc) =>
+      sum +
+      getAccommodationPhotos(acc).length +
+      getBookingScreenshots(acc.bookingScreenshots, acc.name).length,
     0,
   )
-  return stopPhotos + accPhotos
+  const carScreenshots = (bundle.carRentals ?? []).reduce(
+    (sum, car) =>
+      sum + getBookingScreenshots(car.screenshots, car.company).length,
+    0,
+  )
+  const shinkansenScreenshots = (bundle.shinkansenBookings ?? []).reduce(
+    (sum, train) =>
+      sum + getBookingScreenshots(train.screenshots, train.trainName).length,
+    0,
+  )
+  return stopPhotos + accPhotos + carScreenshots + shinkansenScreenshots
 }
 
 /**
@@ -284,6 +316,14 @@ export function buildStopPhotoRelativePath(
   photoIndex?: number,
 ): string {
   return `stop-photos/${sanitizeStopPhotoFilename(stopId, title, photoIndex)}`
+}
+
+export function buildBookingScreenshotRelativePath(
+  bookingId: string,
+  label?: string,
+  photoIndex?: number,
+): string {
+  return `booking-screenshots/${sanitizeStopPhotoFilename(bookingId, label, photoIndex)}`
 }
 
 export function extractDataUrlBase64(dataUrl: string): {

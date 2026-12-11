@@ -1441,8 +1441,8 @@ export function DaysStopsSection({
                   className="shrink-0 text-[11px] font-bold text-[#1B365D] hover:underline"
                 >
                   {dayAccommodations?.headerAccommodation
-                    ? 'Edit in Accommodations →'
-                    : 'Add in Accommodations →'}
+                    ? 'Edit in Bookings →'
+                    : 'Add in Bookings →'}
                 </button>
               )}
             </div>

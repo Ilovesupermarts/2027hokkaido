@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Info,
+  Ticket,
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { SeasonalPalette } from '../theme/haishokuTheme'
@@ -15,11 +16,12 @@ export type MobileViewMode = 'split' | 'timeline' | 'map'
 
 interface DaySelectorBarProps {
   days: ItineraryDay[]
-  selectedDayId: string // 'overview', 'quick-info', 'all', or day.id
+  selectedDayId: string // 'overview', 'bookings', 'quick-info', 'all', or day.id
   onSelectDay: (dayId: string) => void
   activePalette: SeasonalPalette
   dayColorMap: Record<string, string>
   quickInfoCount?: number
+  bookingsCount?: number
 }
 
 export function DaySelectorBar({
@@ -29,6 +31,7 @@ export function DaySelectorBar({
   activePalette,
   dayColorMap,
   quickInfoCount = 0,
+  bookingsCount = 0,
 }: DaySelectorBarProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
@@ -37,18 +40,27 @@ export function DaySelectorBar({
   const [menuOpen, setMenuOpen] = useState(false)
 
   const totalStops = days.reduce((sum, d) => sum + d.stops.length, 0)
-  const orderedIds = ['overview', 'quick-info', 'all', ...days.map((d) => d.id)]
+  const orderedIds = [
+    'overview',
+    'bookings',
+    'quick-info',
+    'all',
+    ...days.map((d) => d.id),
+  ]
   const currentIdx = Math.max(0, orderedIds.indexOf(selectedDayId))
   const activeColor =
     selectedDayId === 'overview'
       ? activePalette.tokens.primaryDeep
-      : selectedDayId === 'quick-info'
-        ? activePalette.tokens.secondaryDeep
-        : selectedDayId === 'all'
-          ? activePalette.tokens.ink
-          : (dayColorMap[selectedDayId] ?? activePalette.tokens.ink)
+      : selectedDayId === 'bookings'
+        ? activePalette.tokens.botanicalDeep
+        : selectedDayId === 'quick-info'
+          ? activePalette.tokens.secondaryDeep
+          : selectedDayId === 'all'
+            ? activePalette.tokens.ink
+            : (dayColorMap[selectedDayId] ?? activePalette.tokens.ink)
   const selectedDay =
     selectedDayId === 'overview' ||
+    selectedDayId === 'bookings' ||
     selectedDayId === 'quick-info' ||
     selectedDayId === 'all'
       ? null
@@ -57,13 +69,17 @@ export function DaySelectorBar({
   const activeLabel =
     selectedDayId === 'overview'
       ? 'Overview'
-      : selectedDayId === 'quick-info'
-        ? quickInfoCount > 0
-          ? `Quick Info (${quickInfoCount})`
-          : 'Quick Info'
-        : selectedDay
-          ? `Day ${selectedDay.dayNumber} · ${selectedDay.shortDate} — ${selectedDay.region}`
-          : `All ${days.length} ${days.length === 1 ? 'Day' : 'Days'} (${totalStops} stops)`
+      : selectedDayId === 'bookings'
+        ? bookingsCount > 0
+          ? `Bookings (${bookingsCount})`
+          : 'Bookings'
+        : selectedDayId === 'quick-info'
+          ? quickInfoCount > 0
+            ? `Quick Info (${quickInfoCount})`
+            : 'Quick Info'
+          : selectedDay
+            ? `Day ${selectedDay.dayNumber} · ${selectedDay.shortDate} — ${selectedDay.region}`
+            : `All ${days.length} ${days.length === 1 ? 'Day' : 'Days'} (${totalStops} stops)`
 
   const handleStepDay = (delta: number) => {
     const nextIdx = (currentIdx + delta + orderedIds.length) % orderedIds.length
@@ -201,6 +217,53 @@ export function DaySelectorBar({
                     </div>
                     <div className="flex shrink-0 items-center gap-1.5">
                       {selectedDayId === 'overview' && (
+                        <Check className="h-3.5 w-3.5 text-white" />
+                      )}
+                    </div>
+                  </button>
+
+                  <button
+                    id="mobile-day-option-bookings"
+                    type="button"
+                    role="option"
+                    aria-selected={selectedDayId === 'bookings'}
+                    onClick={() => handleChooseDay('bookings')}
+                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors ${
+                      selectedDayId === 'bookings'
+                        ? 'text-white shadow-xs'
+                        : 'text-[var(--wada-ink)] hover:bg-black/5'
+                    }`}
+                    style={
+                      selectedDayId === 'bookings'
+                        ? { backgroundColor: activePalette.tokens.botanicalDeep }
+                        : undefined
+                    }
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Ticket
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          selectedDayId === 'bookings'
+                            ? 'text-white/90'
+                            : 'text-[var(--wada-botanical-deep)]'
+                        }`}
+                      />
+                      <span className="truncate text-xs font-bold">
+                        Bookings
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {bookingsCount > 0 && (
+                        <span
+                          className={`rounded-full px-1.5 py-0.5 font-mono-code text-[0.625rem] font-semibold ${
+                            selectedDayId === 'bookings'
+                              ? 'bg-white/20 text-white'
+                              : 'bg-black/6 text-[var(--wada-ink-muted)]'
+                          }`}
+                        >
+                          {bookingsCount}
+                        </span>
+                      )}
+                      {selectedDayId === 'bookings' && (
                         <Check className="h-3.5 w-3.5 text-white" />
                       )}
                     </div>
@@ -436,6 +499,45 @@ export function DaySelectorBar({
             >
               <BookOpen className="h-3.5 w-3.5 shrink-0 opacity-90" />
               <span className="text-xs font-bold tracking-tight">Overview</span>
+            </button>
+
+            <button
+              id="day-pill-bookings"
+              role="tab"
+              aria-selected={selectedDayId === 'bookings'}
+              type="button"
+              onClick={() => onSelectDay('bookings')}
+              className={`group flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-left transition-all ${
+                selectedDayId === 'bookings'
+                  ? 'border-transparent text-white shadow-sm'
+                  : 'border-[var(--wada-border)] bg-[var(--wada-surface)] text-[var(--wada-ink)] hover:border-[var(--wada-border-strong)] hover:bg-white/95'
+              }`}
+              style={
+                selectedDayId === 'bookings'
+                  ? {
+                      backgroundColor: activePalette.tokens.botanicalDeep,
+                      boxShadow: `0 6px 16px -6px ${activePalette.tokens.botanicalDeep}80`,
+                    }
+                  : undefined
+              }
+            >
+              <Ticket className="h-3.5 w-3.5 shrink-0 opacity-90" />
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-xs font-bold tracking-tight">
+                  Bookings
+                </span>
+                {bookingsCount > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.2 font-mono-code text-[0.625rem] font-semibold ${
+                      selectedDayId === 'bookings'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-black/6 text-[var(--wada-ink-soft)]'
+                    }`}
+                  >
+                    {bookingsCount}
+                  </span>
+                )}
+              </div>
             </button>
 
             <button

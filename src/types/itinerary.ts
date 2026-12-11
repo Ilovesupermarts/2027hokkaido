@@ -118,10 +118,46 @@ export interface AccommodationInfo {
   headerImageAlt?: string;
   headerImageAttribution?: string;
   headerPhotos?: StopPhoto[];
+  confirmationNumber?: string;
+  bookingNotes?: string;
+  bookingScreenshots?: StopPhoto[];
   defaultTransitMode?: TransitMode;
   familyPerk: string;
   status: BookingStatus;
   stopId: string;
+}
+
+export interface CarRentalBooking {
+  id: string;
+  company: string;
+  vehicleType: string;
+  confirmationNumber: string;
+  pickupDate: string; // YYYY-MM-DD
+  pickupTime: string; // HH:mm
+  pickupLocation: string;
+  dropoffDate: string; // YYYY-MM-DD
+  dropoffTime: string; // HH:mm
+  dropoffLocation: string;
+  extras?: string;
+  price?: string;
+  notes?: string;
+  screenshots?: StopPhoto[];
+}
+
+export interface ShinkansenBooking {
+  id: string;
+  trainName: string;
+  travelDate: string; // YYYY-MM-DD
+  departureTime: string; // HH:mm
+  arrivalTime: string; // HH:mm
+  fromStation: string;
+  toStation: string;
+  carNumber?: string;
+  seatNumbers?: string;
+  confirmationNumber: string;
+  ticketType?: string;
+  notes?: string;
+  screenshots?: StopPhoto[];
 }
 
 export interface TransitGuideItem {
@@ -191,6 +227,8 @@ export interface ItineraryBundle {
   days: ItineraryDay[];
   flights: FlightInfo[];
   accommodations: AccommodationInfo[];
+  carRentals?: CarRentalBooking[];
+  shinkansenBookings?: ShinkansenBooking[];
   transitGuide: TransitGuideItem[];
   packingList: PackingItem[];
   phrases: PhraseItem[];
