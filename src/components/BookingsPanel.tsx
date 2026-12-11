@@ -49,8 +49,22 @@ interface BookingsPanelProps {
   scrollLocked?: boolean
 }
 
-function buildGoogleMapsQueryUrl(query: string): string {
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`
+function buildGoogleMapsQueryUrl(
+  query: string,
+  options?: { lat?: number; lng?: number; googlePlaceId?: string },
+): string {
+  const q = query.trim()
+  if (options?.googlePlaceId?.trim()) {
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}&query_place_id=${encodeURIComponent(options.googlePlaceId.trim())}`
+  }
+  if (
+    typeof options?.lat === 'number' &&
+    typeof options?.lng === 'number' &&
+    !q
+  ) {
+    return `https://www.google.com/maps/search/?api=1&query=${options.lat},${options.lng}`
+  }
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`
 }
 
 interface ScreenshotGalleryProps {
@@ -649,6 +663,11 @@ export function BookingsPanel({
                                 <a
                                   href={buildGoogleMapsQueryUrl(
                                     car.pickupLocation.trim(),
+                                    {
+                                      lat: car.pickupLat,
+                                      lng: car.pickupLng,
+                                      googlePlaceId: car.pickupGooglePlaceId,
+                                    },
                                   )}
                                   target="_blank"
                                   rel="noopener noreferrer"
@@ -683,6 +702,11 @@ export function BookingsPanel({
                                 <a
                                   href={buildGoogleMapsQueryUrl(
                                     car.dropoffLocation.trim(),
+                                    {
+                                      lat: car.dropoffLat,
+                                      lng: car.dropoffLng,
+                                      googlePlaceId: car.dropoffGooglePlaceId,
+                                    },
                                   )}
                                   target="_blank"
                                   rel="noopener noreferrer"
@@ -845,9 +869,31 @@ export function BookingsPanel({
                               <div className="mt-0.5 font-mono-code text-base font-extrabold text-[var(--wada-ink)]">
                                 {train.departureTime || '--:--'}
                               </div>
-                              <div className="truncate text-xs font-semibold text-[var(--wada-ink-soft)]">
-                                {train.fromStation.trim() || 'Station TBC'}
-                              </div>
+                              {train.fromStation.trim() ? (
+                                <a
+                                  href={buildGoogleMapsQueryUrl(
+                                    train.fromStation.trim(),
+                                    {
+                                      lat: train.fromLat,
+                                      lng: train.fromLng,
+                                      googlePlaceId: train.fromGooglePlaceId,
+                                    },
+                                  )}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex max-w-full items-center gap-1 truncate text-xs font-semibold underline decoration-current/35 underline-offset-2 hover:decoration-current"
+                                  style={{ color: tokens.secondaryDeep }}
+                                >
+                                  <MapPin className="h-3 w-3 shrink-0" />
+                                  <span className="truncate">
+                                    {train.fromStation.trim()}
+                                  </span>
+                                </a>
+                              ) : (
+                                <div className="truncate text-xs font-semibold text-[var(--wada-ink-soft)]">
+                                  Station TBC
+                                </div>
+                              )}
                             </div>
 
                             <div className="flex shrink-0 flex-col items-center justify-center px-1">
@@ -864,9 +910,31 @@ export function BookingsPanel({
                               <div className="mt-0.5 font-mono-code text-base font-extrabold text-[var(--wada-ink)]">
                                 {train.arrivalTime || '--:--'}
                               </div>
-                              <div className="truncate text-xs font-semibold text-[var(--wada-ink-soft)]">
-                                {train.toStation.trim() || 'Station TBC'}
-                              </div>
+                              {train.toStation.trim() ? (
+                                <a
+                                  href={buildGoogleMapsQueryUrl(
+                                    train.toStation.trim(),
+                                    {
+                                      lat: train.toLat,
+                                      lng: train.toLng,
+                                      googlePlaceId: train.toGooglePlaceId,
+                                    },
+                                  )}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex max-w-full items-center justify-end gap-1 truncate text-xs font-semibold underline decoration-current/35 underline-offset-2 hover:decoration-current"
+                                  style={{ color: tokens.secondaryDeep }}
+                                >
+                                  <MapPin className="h-3 w-3 shrink-0" />
+                                  <span className="truncate">
+                                    {train.toStation.trim()}
+                                  </span>
+                                </a>
+                              ) : (
+                                <div className="truncate text-xs font-semibold text-[var(--wada-ink-soft)]">
+                                  Station TBC
+                                </div>
+                              )}
                             </div>
                           </div>
 

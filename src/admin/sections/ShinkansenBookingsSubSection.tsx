@@ -17,6 +17,10 @@ import { formatIsoDate, parseDisplayDateToIso } from '../../utils/dates'
 import { getBookingScreenshots } from '../../utils/stopImages'
 import { BookingScreenshotUploader } from '../components/BookingScreenshotUploader'
 import { FormattedDatePicker } from '../components/FormattedDatePicker'
+import {
+  LocationAutocomplete,
+  type LocationSuggestion,
+} from '../components/LocationAutocomplete'
 import { CARD_CLS, INPUT_CLS, LABEL_CLS, TEXTAREA_CLS } from '../ui'
 
 interface ShinkansenBookingsSubSectionProps {
@@ -264,13 +268,47 @@ export function ShinkansenBookingsSubSection({
               .filter(Boolean)
               .join(' · ')
 
+            const resolveBiasCity = (isoDate: string): string => {
+              if (isoDate) {
+                const matchedDay = bundle.days.find(
+                  (d) => parseDisplayDateToIso(d.date) === isoDate,
+                )
+                if (matchedDay?.region?.trim()) return matchedDay.region.trim()
+              }
+              return bundle.days[0]?.region?.trim() || 'Hokkaido'
+            }
+
+            const handleSelectFromStation = (place: LocationSuggestion) => {
+              handleUpdate(train.id, {
+                fromStation: place.name || place.fullLabel,
+                fromLat: place.lat,
+                fromLng: place.lng,
+                fromGooglePlaceId: place.googlePlaceId,
+              })
+            }
+
+            const handleSelectToStation = (place: LocationSuggestion) => {
+              handleUpdate(train.id, {
+                toStation: place.name || place.fullLabel,
+                toLat: place.lat,
+                toLng: place.lng,
+                toGooglePlaceId: place.googlePlaceId,
+              })
+            }
+
             return (
               <article
                 key={train.id}
-                className="overflow-hidden rounded-2xl border border-[#E5E9F0] bg-white shadow-2xs"
+                className="rounded-2xl border border-[#E5E9F0] bg-white shadow-2xs"
               >
                 {/* Card Header */}
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F1F5F9] bg-[#FAFBFD] px-4 py-3 sm:px-5">
+                <div
+                  className={`flex flex-wrap items-center justify-between gap-2 bg-[#FAFBFD] px-4 py-3 sm:px-5 ${
+                    isExpanded
+                      ? 'rounded-t-2xl border-b border-[#F1F5F9]'
+                      : 'rounded-2xl'
+                  }`}
+                >
                   <button
                     type="button"
                     onClick={() => toggleExpand(train.id)}
@@ -452,7 +490,13 @@ export function ShinkansenBookingsSubSection({
                             onClick={() =>
                               handleUpdate(train.id, {
                                 fromStation: train.toStation,
+                                fromLat: train.toLat,
+                                fromLng: train.toLng,
+                                fromGooglePlaceId: train.toGooglePlaceId,
                                 toStation: train.fromStation,
+                                toLat: train.fromLat,
+                                toLng: train.fromLng,
+                                toGooglePlaceId: train.fromGooglePlaceId,
                               })
                             }
                             className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-[#DCE2EC] bg-white px-2 py-1 text-[10.5px] font-semibold text-[#1B365D] hover:bg-slate-50"
@@ -471,17 +515,24 @@ export function ShinkansenBookingsSubSection({
                           >
                             Departure Station
                           </label>
-                          <input
+                          <LocationAutocomplete
                             id={`shinkansen-from-${train.id}`}
-                            type="text"
                             value={train.fromStation}
-                            onChange={(e) =>
+                            hasCoordinates={
+                              train.fromLat !== undefined &&
+                              train.fromLng !== undefined
+                            }
+                            biasCity={resolveBiasCity(train.travelDate)}
+                            onChangeText={(text) =>
                               handleUpdate(train.id, {
-                                fromStation: e.target.value,
+                                fromStation: text,
+                                fromLat: undefined,
+                                fromLng: undefined,
+                                fromGooglePlaceId: undefined,
                               })
                             }
-                            placeholder="e.g. Tokyo Station"
-                            className={INPUT_CLS}
+                            onSelectLocation={handleSelectFromStation}
+                            placeholder="Search departure station, paste Google Maps link, or lat, lng..."
                           />
                         </div>
 
@@ -496,17 +547,24 @@ export function ShinkansenBookingsSubSection({
                           >
                             Arrival Station
                           </label>
-                          <input
+                          <LocationAutocomplete
                             id={`shinkansen-to-${train.id}`}
-                            type="text"
                             value={train.toStation}
-                            onChange={(e) =>
+                            hasCoordinates={
+                              train.toLat !== undefined &&
+                              train.toLng !== undefined
+                            }
+                            biasCity={resolveBiasCity(train.travelDate)}
+                            onChangeText={(text) =>
                               handleUpdate(train.id, {
-                                toStation: e.target.value,
+                                toStation: text,
+                                toLat: undefined,
+                                toLng: undefined,
+                                toGooglePlaceId: undefined,
                               })
                             }
-                            placeholder="e.g. Shin-Hakodate-Hokuto"
-                            className={INPUT_CLS}
+                            onSelectLocation={handleSelectToStation}
+                            placeholder="Search arrival station, paste Google Maps link, or lat, lng..."
                           />
                         </div>
                       </div>
@@ -524,9 +582,17 @@ export function ShinkansenBookingsSubSection({
                               if (!train.fromStation.trim()) {
                                 handleUpdate(train.id, {
                                   fromStation: station,
+                                  fromLat: undefined,
+                                  fromLng: undefined,
+                                  fromGooglePlaceId: undefined,
                                 })
                               } else {
-                                handleUpdate(train.id, { toStation: station })
+                                handleUpdate(train.id, {
+                                  toStation: station,
+                                  toLat: undefined,
+                                  toLng: undefined,
+                                  toGooglePlaceId: undefined,
+                                })
                               }
                             }}
                             className="cursor-pointer rounded-full border border-[#DCE2EC] bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#475569] transition-colors hover:border-[#1B365D]/40 hover:text-[#1B365D]"
