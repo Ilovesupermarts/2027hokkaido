@@ -187,15 +187,31 @@ export function extractGoogleDriveFileId(rawUrl?: string): string | null {
 /**
  * Reliable inline image URL for an unlisted ("Anyone with the link") Google Drive file.
  */
-export function buildGoogleDriveInlineUrl(fileId: string): string {
-  return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId.trim())}&sz=w1600`
+export function buildGoogleDriveInlineUrl(
+  fileId: string,
+  width = 1600,
+): string {
+  return `https://drive.google.com/thumbnail?id=${encodeURIComponent(fileId.trim())}&sz=w${Math.round(width)}`
 }
 
 /**
  * Secondary CDN fallback URL for an unlisted Google Drive image file.
  */
-export function buildGoogleDriveFallbackUrl(fileId: string): string {
-  return `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId.trim())}=w1600`
+export function buildGoogleDriveFallbackUrl(
+  fileId: string,
+  width = 1600,
+): string {
+  return `https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId.trim())}=w${Math.round(width)}`
+}
+
+/**
+ * Reads the requested width (`sz=w1800` / `=w1800`) from a Google Drive inline URL.
+ */
+export function extractGoogleDriveImageWidth(rawUrl?: string): number | null {
+  const match = /(?:[?&]sz=w|=w)(\d{2,5})(?:$|[&?#])/i.exec(rawUrl?.trim() ?? '')
+  if (!match) return null
+  const width = Number(match[1])
+  return Number.isFinite(width) && width > 0 ? width : null
 }
 
 /**
@@ -203,6 +219,14 @@ export function buildGoogleDriveFallbackUrl(fileId: string): string {
  */
 export function buildGoogleDriveViewUrl(fileId: string): string {
   return `https://drive.google.com/file/d/${encodeURIComponent(fileId.trim())}/view`
+}
+
+/**
+ * Google Drive's embeddable document viewer (used for PDF links pasted without
+ * pre-rendered page images).
+ */
+export function buildGoogleDrivePreviewUrl(fileId: string): string {
+  return `https://drive.google.com/file/d/${encodeURIComponent(fileId.trim())}/preview`
 }
 
 export function buildGoogleDriveFolderUrl(folderId: string): string {
@@ -470,64 +494,102 @@ function dataUrlToBlob(dataUrl: string): Blob {
   return new Blob([bytes], { type: mime })
 }
 
-/**
- * Uploads a compressed JPEG data URL to the user's Google Drive folder and sets
- * its permission to Unlisted ("Anyone with the link" viewer) so it renders inline
- * in the main app without ever committing the screenshot to GitHub.
- */
-export async function uploadImageToGoogleDrive(options: {
-  dataUrl: string
-  filename: string
-  config?: GoogleDriveConfig
-}): Promise<GoogleDriveUploadResult> {
-  const config = options.config ?? loadGoogleDriveConfig()
-  const accessToken = await requestGoogleDriveAccessToken(config.clientId)
-  const { folderId, folderUrl } = await ensureBookingScreenshotsFolder(
-    accessToken,
-    config,
-  )
+/** Google Drive's simple multipart upload only accepts files up to 5 MB. */
+const MULTIPART_UPLOAD_LIMIT_BYTES = 5 * 1024 * 1024
 
-  const blob = dataUrlToBlob(options.dataUrl)
+function invalidateCachedTokenOn401(res: Response): void {
+  if (res.status === 401) {
+    cachedAccessToken = null
+    cachedTokenExpiresAt = 0
+  }
+}
+
+async function uploadBlobToDriveFolder(
+  accessToken: string,
+  blob: Blob,
+  filename: string,
+  folderId: string,
+): Promise<string> {
   const metadata = {
-    name: options.filename,
-    mimeType: blob.type || 'image/jpeg',
+    name: filename,
+    mimeType: blob.type || 'application/octet-stream',
     parents: [folderId],
   }
 
-  const form = new FormData()
-  form.append(
-    'metadata',
-    new Blob([JSON.stringify(metadata)], { type: 'application/json' }),
-  )
-  form.append('file', blob, options.filename)
+  if (blob.size <= MULTIPART_UPLOAD_LIMIT_BYTES) {
+    const form = new FormData()
+    form.append(
+      'metadata',
+      new Blob([JSON.stringify(metadata)], { type: 'application/json' }),
+    )
+    form.append('file', blob, filename)
 
-  const uploadRes = await fetch(
-    'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name',
+    const uploadRes = await fetch(
+      'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name',
+      {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        body: form,
+      },
+    )
+    if (!uploadRes.ok) {
+      invalidateCachedTokenOn401(uploadRes)
+      throw new Error(await parseDriveError(uploadRes))
+    }
+    const uploaded = (await uploadRes.json()) as { id?: string }
+    if (!uploaded.id) {
+      throw new Error('Google Drive upload did not return a file ID.')
+    }
+    return uploaded.id
+  }
+
+  // Larger files (e.g. multi-page booking PDFs) use a resumable upload session.
+  const sessionRes = await fetch(
+    'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name',
     {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json; charset=UTF-8',
+        'X-Upload-Content-Type': metadata.mimeType,
+        'X-Upload-Content-Length': String(blob.size),
       },
-      body: form,
+      body: JSON.stringify(metadata),
     },
   )
-
-  if (!uploadRes.ok) {
-    if (uploadRes.status === 401) {
-      cachedAccessToken = null
-      cachedTokenExpiresAt = 0
-    }
-    throw new Error(await parseDriveError(uploadRes))
+  if (!sessionRes.ok) {
+    invalidateCachedTokenOn401(sessionRes)
+    throw new Error(await parseDriveError(sessionRes))
   }
-
-  const uploaded = (await uploadRes.json()) as { id?: string }
+  const sessionUrl = sessionRes.headers.get('Location')
+  if (!sessionUrl) {
+    throw new Error(
+      'Google Drive did not return an upload session for this large file. Try a smaller PDF (under 5 MB).',
+    )
+  }
+  const putRes = await fetch(sessionUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': metadata.mimeType },
+    body: blob,
+  })
+  if (!putRes.ok) {
+    invalidateCachedTokenOn401(putRes)
+    throw new Error(await parseDriveError(putRes))
+  }
+  const uploaded = (await putRes.json()) as { id?: string }
   if (!uploaded.id) {
     throw new Error('Google Drive upload did not return a file ID.')
   }
+  return uploaded.id
+}
 
-  // Set permission to Unlisted ("Anyone with the link" can view — not publicly searchable)
+async function makeDriveFileUnlisted(
+  accessToken: string,
+  fileId: string,
+): Promise<void> {
+  // Unlisted ("Anyone with the link" can view — not publicly searchable)
   const permRes = await fetch(
-    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(uploaded.id)}/permissions`,
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}/permissions`,
     {
       method: 'POST',
       headers: {
@@ -540,20 +602,63 @@ export async function uploadImageToGoogleDrive(options: {
       }),
     },
   )
-
   if (!permRes.ok) {
     throw new Error(
       `Uploaded file to Google Drive, but could not set "Anyone with the link" permission: ${await parseDriveError(permRes)}`,
     )
   }
+}
+
+/**
+ * Uploads any file (image or PDF) to the user's Google Drive booking folder and
+ * sets its permission to Unlisted ("Anyone with the link" viewer) so it can be
+ * shown in the main app without ever committing it to GitHub.
+ */
+export async function uploadFileToGoogleDrive(options: {
+  blob: Blob
+  filename: string
+  config?: GoogleDriveConfig
+  inlineWidth?: number
+}): Promise<GoogleDriveUploadResult> {
+  const config = options.config ?? loadGoogleDriveConfig()
+  const accessToken = await requestGoogleDriveAccessToken(config.clientId)
+  const { folderId, folderUrl } = await ensureBookingScreenshotsFolder(
+    accessToken,
+    config,
+  )
+
+  const fileId = await uploadBlobToDriveFolder(
+    accessToken,
+    options.blob,
+    options.filename,
+    folderId,
+  )
+  await makeDriveFileUnlisted(accessToken, fileId)
 
   return {
-    fileId: uploaded.id,
-    inlineUrl: buildGoogleDriveInlineUrl(uploaded.id),
-    fallbackUrl: buildGoogleDriveFallbackUrl(uploaded.id),
-    viewUrl: buildGoogleDriveViewUrl(uploaded.id),
+    fileId,
+    inlineUrl: buildGoogleDriveInlineUrl(fileId, options.inlineWidth),
+    fallbackUrl: buildGoogleDriveFallbackUrl(fileId, options.inlineWidth),
+    viewUrl: buildGoogleDriveViewUrl(fileId),
     folderUrl,
   }
+}
+
+/**
+ * Uploads a compressed JPEG data URL to the user's Google Drive folder as Unlisted.
+ */
+export async function uploadImageToGoogleDrive(options: {
+  dataUrl: string
+  filename: string
+  config?: GoogleDriveConfig
+  inlineWidth?: number
+}): Promise<GoogleDriveUploadResult> {
+  return uploadFileToGoogleDrive({
+    blob: dataUrlToBlob(options.dataUrl),
+    filename: options.filename,
+    config: options.config,
+    inlineWidth: options.inlineWidth,
+  })
 }
 
 export async function testGoogleDriveConnection(

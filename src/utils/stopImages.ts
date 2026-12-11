@@ -7,6 +7,7 @@ import type {
 import {
   buildGoogleDriveFallbackUrl,
   extractGoogleDriveFileId,
+  extractGoogleDriveImageWidth,
 } from './googleDrive'
 
 /**
@@ -18,6 +19,11 @@ export const MAX_STOP_PHOTOS = 8
  * Maximum number of booking confirmation screenshots allowed per booking.
  */
 export const MAX_BOOKING_SCREENSHOTS = 6
+
+/**
+ * Maximum number of rendered pages kept per booking PDF attachment.
+ */
+export const MAX_PDF_PAGES = 15
 
 const DEFAULT_REPO_OWNER = 'Ilovesupermarts'
 const DEFAULT_REPO_NAME = '2027hokkaido'
@@ -120,7 +126,10 @@ export function getStopImageFallbackUrl(raw?: string): string | null {
   if (!trimmed) return null
   const driveFileId = extractGoogleDriveFileId(trimmed)
   if (driveFileId) {
-    const fallback = buildGoogleDriveFallbackUrl(driveFileId)
+    const fallback = buildGoogleDriveFallbackUrl(
+      driveFileId,
+      extractGoogleDriveImageWidth(trimmed) ?? undefined,
+    )
     return fallback !== trimmed ? fallback : null
   }
   if (
@@ -239,9 +248,51 @@ export function getBookingScreenshots(
   screenshots: StopPhoto[] | undefined | null,
   fallbackAlt?: string,
 ): StopPhoto[] {
-  return normalizeStopPhotos(screenshots, fallbackAlt).slice(
-    0,
-    MAX_BOOKING_SCREENSHOTS,
+  if (!Array.isArray(screenshots) || screenshots.length === 0) return []
+  const seen = new Set<string>()
+  const cleaned: StopPhoto[] = []
+
+  for (const item of screenshots) {
+    const url = item?.url?.trim()
+    if (!url || seen.has(url)) continue
+    if (!resolveStopImageUrl(url)) continue
+    seen.add(url)
+    const alt = item.alt?.trim() || fallbackAlt?.trim() || undefined
+    const attribution = item.attribution?.trim() || undefined
+    const isPdf = item.kind === 'pdf'
+    const pdfPages = isPdf
+      ? (Array.isArray(item.pdfPages) ? item.pdfPages : [])
+          .map((p) => (typeof p === 'string' ? p.trim() : ''))
+          .filter((p) => Boolean(p && resolveStopImageUrl(p)))
+          .slice(0, MAX_PDF_PAGES)
+      : []
+    const fileName = isPdf ? item.fileName?.trim() || undefined : undefined
+    cleaned.push({
+      url,
+      ...(alt ? { alt } : {}),
+      ...(attribution ? { attribution } : {}),
+      ...(isPdf ? { kind: 'pdf' as const } : {}),
+      ...(pdfPages.length > 0 ? { pdfPages } : {}),
+      ...(fileName ? { fileName } : {}),
+    })
+    if (cleaned.length >= MAX_BOOKING_SCREENSHOTS) break
+  }
+
+  return cleaned
+}
+
+export function isPdfBookingAttachment(shot: StopPhoto): boolean {
+  return shot.kind === 'pdf'
+}
+
+/**
+ * True when a booking attachment (screenshot, or any rendered PDF page) is still a
+ * local-only `data:image/...` URI that has not been uploaded to Google Drive yet.
+ */
+export function isLocalOnlyBookingAttachment(shot: StopPhoto): boolean {
+  return (
+    isDataImageUri(shot.url) ||
+    (shot.pdfPages ?? []).some((page) => isDataImageUri(page))
   )
 }
 

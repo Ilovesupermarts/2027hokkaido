@@ -11,6 +11,7 @@ import {
   getBookingScreenshots,
   getStopPhotos,
   isDataImageUri,
+  isLocalOnlyBookingAttachment,
   registerStopPhotoPreview,
 } from './stopImages'
 
@@ -448,17 +449,17 @@ export async function publishItineraryToGithub(
   const hasUnuploadedBookingScreenshot =
     bundle.accommodations.some((acc) =>
       getBookingScreenshots(acc.bookingScreenshots, acc.name).some((s) =>
-        isDataImageUri(s.url),
+        isLocalOnlyBookingAttachment(s),
       ),
     ) ||
     (bundle.carRentals ?? []).some((car) =>
       getBookingScreenshots(car.screenshots, car.company).some((s) =>
-        isDataImageUri(s.url),
+        isLocalOnlyBookingAttachment(s),
       ),
     ) ||
     (bundle.shinkansenBookings ?? []).some((train) =>
       getBookingScreenshots(train.screenshots, train.trainName).some((s) =>
-        isDataImageUri(s.url),
+        isLocalOnlyBookingAttachment(s),
       ),
     )
 

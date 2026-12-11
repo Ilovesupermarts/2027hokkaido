@@ -9,12 +9,17 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { resolveStopImageUrl } from '../utils/stopImages'
+import { PdfDocumentViewer, type LightboxDocument } from './PdfDocumentViewer'
 import { StopPhotoImg } from './StopPhotoImg'
+
+export type { LightboxDocument } from './PdfDocumentViewer'
 
 export interface LightboxPhoto {
   rawUrl: string
   alt: string
   attribution?: string
+  /** When set, the item is a multi-page PDF shown in the zoomable document viewer. */
+  document?: LightboxDocument
 }
 
 export type LightboxVariant = 'default' | 'maximized'
@@ -58,6 +63,41 @@ const INITIAL_ZOOM: ZoomState = { scale: 1, panX: 0, panY: 0 }
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v))
+}
+
+/**
+ * True when an event starts inside the PDF viewer's own scrollable page area,
+ * which handles its own scrolling, panning, pinch-zoom and text selection.
+ */
+function isPanAreaTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof Element &&
+    target.closest('[data-lightbox-pan="true"]') !== null
+  )
+}
+
+function getPanArea(target: EventTarget | null): HTMLElement | null {
+  return target instanceof Element
+    ? target.closest<HTMLElement>('[data-lightbox-pan="true"]')
+    : null
+}
+
+/**
+ * A sideways swipe inside the PDF viewer may switch attachments only when its
+ * pages can't scroll sideways (i.e. not zoomed in) and no text is selected there.
+ */
+function panAreaAllowsSwipe(panArea: HTMLElement): boolean {
+  if (panArea.scrollWidth > panArea.clientWidth + 1) return false
+  const selection = window.getSelection()
+  if (
+    selection &&
+    !selection.isCollapsed &&
+    selection.anchorNode &&
+    panArea.contains(selection.anchorNode)
+  ) {
+    return false
+  }
+  return true
 }
 
 function getTouchDistance(t1: Touch, t2: Touch): number {
@@ -119,6 +159,7 @@ export function PhotoLightbox({
   const isMulti = photos.length > 1
   const isMaximized = variant === 'maximized'
   const currentPhoto = photos[activeIndex] ?? photos[0]
+  const isDocument = Boolean(currentPhoto?.document)
   const canPrev = activeIndex > 0
   const canNext = activeIndex < photos.length - 1
   const isZoomed = zoom.scale > 1.01
@@ -205,7 +246,14 @@ export function PhotoLightbox({
     if (!isMaximized || naturalDims.w <= 0 || naturalDims.h <= 0) return null
     const isDesktop = viewportSize.w >= 640
     const horizontalMargin = isDesktop ? 44 : 20
-    const footerReserve = isMulti || currentPhoto?.attribution ? 76 : 52
+    // Touch screens get 44px controls below the frame, so reserve more room
+    const isCoarsePointer =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(pointer: coarse)').matches
+    const footerReserve =
+      (isMulti || currentPhoto?.attribution ? 76 : 52) +
+      (isCoarsePointer ? 20 : 0)
     const verticalMargin = (isDesktop ? 36 : 24) + footerReserve
     const availW = Math.max(180, viewportSize.w - horizontalMargin)
     const availH = Math.max(180, viewportSize.h - verticalMargin)
@@ -326,6 +374,7 @@ export function PhotoLightbox({
     if (phase !== 'fading-in') return
     if (
       !currentPhoto ||
+      currentPhoto.document ||
       failedUrls.includes(currentPhoto.rawUrl) ||
       (imgEl && imgEl.complete && imgEl.naturalWidth > 0)
     ) {
@@ -388,7 +437,7 @@ export function PhotoLightbox({
     const candidates = [photos[activeIndex - 1], photos[activeIndex + 1]]
     for (const item of candidates) {
       if (!item) continue
-      const src = resolveStopImageUrl(item.rawUrl)
+      const src = resolveStopImageUrl(item.document?.pages[0] ?? item.rawUrl)
       if (!src) continue
       const preload = new Image()
       preload.referrerPolicy = 'no-referrer'
@@ -400,10 +449,14 @@ export function PhotoLightbox({
   // Keyboard shortcuts (Escape to close, +/-/0 for zoom, ArrowLeft/ArrowRight to navigate)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      const zoomKey = ['+', '=', '-', '0'].includes(e.key)
       if (e.key === 'Escape') {
         e.preventDefault()
         e.stopPropagation()
         handleClose()
+      } else if (zoomKey && isDocument) {
+        // The PDF viewer handles its own +/-/0 zoom shortcuts
+        return
       } else if (e.key === '+' || e.key === '=') {
         e.preventDefault()
         e.stopPropagation()
@@ -438,7 +491,7 @@ export function PhotoLightbox({
     }
     window.addEventListener('keydown', onKeyDown, true)
     return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [applyZoom, handleClose, navigateTo, photos.length, resetZoom])
+  }, [applyZoom, handleClose, isDocument, navigateTo, photos.length, resetZoom])
 
   // Native touch & wheel handling:
   // - Two-finger pinch-in / pinch-out to zoom strictly within the image frame
@@ -462,6 +515,8 @@ export function PhotoLightbox({
           startedOnBackdrop: boolean
           startedInImage: boolean
           didMove: boolean
+          /** PDF viewer scroll area the swipe started in, if any. */
+          panArea: HTMLElement | null
         }
       | {
           mode: 'pan'
@@ -512,6 +567,36 @@ export function PhotoLightbox({
         return
       }
 
+      // Inside the PDF viewer: it scrolls / pans / pinch-zooms / selects text
+      // itself. A one-finger sideways swipe there only switches attachments
+      // when the pages aren't zoomed in.
+      const panArea = getPanArea(e.target)
+      if (panArea) {
+        if (
+          e.touches.length !== 1 ||
+          photos.length <= 1 ||
+          !panAreaAllowsSwipe(panArea)
+        ) {
+          touchGesture = null
+          setDragFade(0)
+          return
+        }
+        const touch = e.touches[0]
+        touchGesture = {
+          mode: 'swipe-or-tap',
+          startX: touch.clientX,
+          startY: touch.clientY,
+          startTime: performance.now(),
+          axis: null,
+          lastDx: 0,
+          startedOnBackdrop: false,
+          startedInImage: false,
+          didMove: false,
+          panArea,
+        }
+        return
+      }
+
       // Two-finger pinch-to-zoom anywhere on the lightbox
       if (e.touches.length === 2) {
         beginPinch(e.touches[0], e.touches[1])
@@ -556,11 +641,44 @@ export function PhotoLightbox({
         startedOnBackdrop: isBackdropTarget(e.target),
         startedInImage: inImage,
         didMove: false,
+        panArea: null,
       }
     }
 
     const onTouchMove = (e: globalThis.TouchEvent) => {
       e.stopPropagation()
+      if (isPanAreaTarget(e.target)) {
+        const g = touchGesture
+        if (
+          !g ||
+          g.mode !== 'swipe-or-tap' ||
+          !g.panArea ||
+          e.touches.length !== 1
+        ) {
+          // Native scroll / the PDF viewer's own pinch handle this touch
+          touchGesture = null
+          setDragFade(0)
+          return
+        }
+        if (g.axis === null) {
+          const t = e.touches[0]
+          const dx = t.clientX - g.startX
+          const dy = t.clientY - g.startY
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < AXIS_LOCK_PX) return
+          // Vertical drags scroll the PDF; a long press (text selection) or a
+          // selection in progress never switches attachments.
+          const heldTooLong = performance.now() - g.startTime > 450
+          if (
+            heldTooLong ||
+            Math.abs(dx) <= Math.abs(dy) * 1.2 ||
+            !panAreaAllowsSwipe(g.panArea)
+          ) {
+            touchGesture = null
+            return
+          }
+          g.axis = 'horizontal'
+        }
+      }
       if (e.cancelable) {
         e.preventDefault()
       }
@@ -794,6 +912,8 @@ export function PhotoLightbox({
 
     const onWheel = (e: WheelEvent) => {
       e.stopPropagation()
+      // The PDF viewer scrolls natively and handles Ctrl/⌘ + wheel zoom itself
+      if (isPanAreaTarget(e.target)) return
       if (e.cancelable) {
         e.preventDefault()
       }
@@ -850,6 +970,8 @@ export function PhotoLightbox({
     suppressNextClickRef.current = false
     mouseDownOnBackdropRef.current = isBackdropTarget(e.target)
     if (isClosingRef.current || e.button !== 0) return
+    // Leave the mouse free for selecting text / scrolling inside the PDF
+    if (isPanAreaTarget(e.target)) return
     if (
       e.target instanceof HTMLElement &&
       e.target.closest('button, [data-lightbox-controls="true"]')
@@ -994,8 +1116,8 @@ export function PhotoLightbox({
             e.stopPropagation()
             handleClose()
           }}
-          aria-label="Close photo"
-          className="fixed top-3 right-3 z-30 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-[#12354e]/95 text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition-transform duration-150 hover:scale-105 hover:bg-[#12354e] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:top-4 sm:right-4"
+          aria-label={isDocument ? 'Close document' : 'Close photo'}
+          className="fixed top-3 right-3 z-30 flex h-10 w-10 cursor-pointer before:absolute before:-inset-1.5 before:rounded-full before:content-[''] items-center justify-center rounded-full border-2 border-white bg-[#12354e]/95 text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition-transform duration-150 hover:scale-105 hover:bg-[#12354e] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:top-4 sm:right-4"
         >
           <X className="h-5 w-5" strokeWidth={2.5} />
         </button>
@@ -1053,14 +1175,21 @@ export function PhotoLightbox({
               e.stopPropagation()
               handleClose()
             }}
-            aria-label="Close photo"
-            className="absolute -top-3.5 -right-3.5 z-30 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-[#12354e]/95 text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition-transform duration-150 hover:scale-105 hover:bg-[#12354e] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:-top-4 sm:-right-4 sm:h-10 sm:w-10"
+            aria-label={isDocument ? 'Close document' : 'Close photo'}
+            className="absolute -top-3.5 -right-3.5 z-30 flex h-9 w-9 cursor-pointer before:absolute before:-inset-1.5 before:rounded-full before:content-[''] items-center justify-center rounded-full border-2 border-white bg-[#12354e]/95 text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition-transform duration-150 hover:scale-105 hover:bg-[#12354e] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:-top-4 sm:-right-4 sm:h-10 sm:w-10"
           >
             <X className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={2.5} />
           </button>
         )}
 
-        {isCurrentFailed ? (
+        {currentPhoto.document ? (
+          <PdfDocumentViewer
+            key={`${currentPhoto.rawUrl}-${activeIndex}`}
+            document={currentPhoto.document}
+            title={currentPhoto.alt}
+            maximized={isMaximized}
+          />
+        ) : isCurrentFailed ? (
           <div className="flex h-40 w-60 items-center justify-center rounded-[4px] bg-[#f4f1ea] px-4 text-center text-xs font-medium text-[#5c6f7f]">
             Photo unavailable
           </div>
@@ -1137,7 +1266,7 @@ export function PhotoLightbox({
       {/* Bottom Controls Bar: Zoom Controls + Multi-Photo Dots + Attribution */}
       <div className="mt-2.5 flex max-w-[calc(100vw-24px)] flex-wrap items-center justify-center gap-2 sm:mt-3">
         {/* Zoom Controls Pill (Pinch / Wheel / Tap) */}
-        {!isCurrentFailed && (
+        {!isCurrentFailed && !isDocument && (
           <div
             data-lightbox-controls="true"
             className="flex items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-white backdrop-blur-xs"
@@ -1150,7 +1279,7 @@ export function PhotoLightbox({
                 applyZoom(zoom.scale / 1.4, zoom.panX, zoom.panY)
               }}
               aria-label="Zoom out"
-              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-35"
+              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-35 pointer-fine:h-6 pointer-fine:w-6"
             >
               <ZoomOut className="h-3.5 w-3.5" />
             </button>
@@ -1163,7 +1292,7 @@ export function PhotoLightbox({
                 else applyZoom(2, 0, 0)
               }}
               title={isZoomed ? 'Tap to reset zoom' : 'Tap to zoom 2x'}
-              className="inline-flex min-w-[3.25rem] cursor-pointer items-center justify-center gap-1 rounded-full px-1.5 py-0.5 font-mono-code text-[0.6875rem] font-bold hover:bg-white/15"
+              className="inline-flex h-11 min-w-[3.25rem] cursor-pointer items-center justify-center gap-1 rounded-full px-1.5 py-0.5 font-mono-code pointer-fine:h-auto text-[0.6875rem] font-bold hover:bg-white/15"
             >
               <span>{zoomPercent}%</span>
               {isZoomed && <RotateCcw className="h-2.5 w-2.5 opacity-80" />}
@@ -1177,7 +1306,7 @@ export function PhotoLightbox({
                 applyZoom(zoom.scale * 1.4, zoom.panX, zoom.panY)
               }}
               aria-label="Zoom in"
-              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-35"
+              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-35 pointer-fine:h-6 pointer-fine:w-6"
             >
               <ZoomIn className="h-3.5 w-3.5" />
             </button>
@@ -1207,7 +1336,7 @@ export function PhotoLightbox({
                       e.stopPropagation()
                       navigateTo(idx)
                     }}
-                    className="flex cursor-pointer items-center justify-center rounded-full p-0.5 focus:outline-none"
+                    className="flex h-9 min-w-7 cursor-pointer items-center justify-center rounded-full px-1 focus:outline-none pointer-fine:h-auto pointer-fine:min-w-0 pointer-fine:p-0.5"
                   >
                     <span
                       className={`block h-1.5 rounded-full transition-all duration-200 ${

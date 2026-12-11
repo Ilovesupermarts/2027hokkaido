@@ -8,6 +8,7 @@ import {
   Copy,
   Expand,
   ExternalLink,
+  FileText,
   Hash,
   Image as ImageIcon,
   MapPin,
@@ -33,6 +34,10 @@ import {
   buildGoogleDriveViewUrl,
   extractGoogleDriveFileId,
 } from '../utils/googleDrive'
+import {
+  bookingAttachmentToLightboxPhoto,
+  getBookingAttachmentCoverUrl,
+} from '../utils/bookingAttachments'
 import { buildGoogleMapsPlaceUrl } from '../utils/routing'
 import { getBookingScreenshots, resolveStopImageUrl } from '../utils/stopImages'
 import { formatNoOrphans } from '../utils/typography'
@@ -100,10 +105,19 @@ function ScreenshotGallery({
 
   if (validShots.length === 0) return null
 
-  const lightboxPhotos: LightboxPhoto[] = validShots.map((shot, idx) => ({
-    rawUrl: shot.url,
-    alt: shot.alt?.trim() || `${title} booking screenshot ${idx + 1}`,
-  }))
+  const lightboxPhotos: LightboxPhoto[] = validShots.map((shot, idx) =>
+    bookingAttachmentToLightboxPhoto(
+      shot,
+      `${title} booking ${shot.kind === 'pdf' ? 'PDF' : 'screenshot'} ${idx + 1}`,
+    ),
+  )
+  const hasPdf = validShots.some((s) => s.kind === 'pdf')
+  const allPdf = validShots.every((s) => s.kind === 'pdf')
+  const headingLabel = allPdf
+    ? `Booking PDF${validShots.length === 1 ? '' : 's'}`
+    : hasPdf
+      ? 'Booking Files'
+      : `Booking Screenshot${validShots.length === 1 ? '' : 's'}`
 
   return (
     <div className="mt-3.5 border-t border-[var(--wada-border)] pt-3">
@@ -114,8 +128,7 @@ function ScreenshotGallery({
             style={{ color: accentColor }}
           />
           <span>
-            Booking Screenshot{validShots.length === 1 ? '' : 's'} (
-            {validShots.length})
+            {headingLabel} ({validShots.length})
           </span>
         </div>
         <span className="text-[0.6875rem] font-medium text-[var(--wada-ink-muted)]">
@@ -133,6 +146,8 @@ function ScreenshotGallery({
           const driveViewUrl = driveId
             ? buildGoogleDriveViewUrl(driveId)
             : null
+          const isPdf = shot.kind === 'pdf'
+          const pdfPageCount = shot.pdfPages?.length ?? 0
           return (
             <div
               key={`${shot.url.slice(0, 48)}-${idx}`}
@@ -150,15 +165,18 @@ function ScreenshotGallery({
                     ? 'min-h-[150px] max-h-60'
                     : 'aspect-[4/3]'
                 }`}
-                aria-label={`View booking screenshot ${idx + 1} for ${title}`}
+                aria-label={`View booking ${isPdf ? 'PDF' : 'screenshot'} ${idx + 1} for ${title}`}
               >
-                <span className="pointer-events-none px-4 text-center text-xs font-medium text-[var(--wada-ink-muted)]">
-                  {driveViewUrl
-                    ? 'Tap Drive to view original screenshot'
-                    : 'Screenshot unavailable'}
+                <span className="pointer-events-none flex flex-col items-center gap-1 px-4 text-center text-xs font-medium text-[var(--wada-ink-muted)]">
+                  {isPdf && <FileText className="h-6 w-6 opacity-70" />}
+                  {isPdf
+                    ? 'Tap to view PDF'
+                    : driveViewUrl
+                      ? 'Tap Drive to view original screenshot'
+                      : 'Screenshot unavailable'}
                 </span>
                 <StopPhotoImg
-                  rawUrl={shot.url}
+                  rawUrl={getBookingAttachmentCoverUrl(shot)}
                   alt={shot.alt?.trim() || `${title} screenshot ${idx + 1}`}
                   loading="lazy"
                   className={`absolute inset-0 h-full w-full object-cover object-top transition-transform duration-200 group-hover:scale-[1.02]`}
@@ -167,9 +185,24 @@ function ScreenshotGallery({
                   <Expand className="h-3 w-3" />
                   <span>View Full Screen</span>
                 </span>
-                {validShots.length > 1 && (
-                  <span className="pointer-events-none absolute top-2 left-2 z-10 rounded-md bg-black/65 px-1.5 py-0.5 font-mono-code text-[0.625rem] font-bold text-white">
-                    #{idx + 1}
+                {(validShots.length > 1 || isPdf) && (
+                  <span className="pointer-events-none absolute top-2 left-2 z-10 flex items-center gap-1">
+                    {validShots.length > 1 && (
+                      <span className="rounded-md bg-black/65 px-1.5 py-0.5 font-mono-code text-[0.625rem] font-bold text-white">
+                        #{idx + 1}
+                      </span>
+                    )}
+                    {isPdf && (
+                      <span className="inline-flex items-center gap-1 rounded-md bg-[#b3261e]/90 px-1.5 py-0.5 text-[0.625rem] font-bold text-white">
+                        <FileText className="h-3 w-3" />
+                        <span>
+                          PDF
+                          {pdfPageCount > 0
+                            ? ` · ${pdfPageCount} page${pdfPageCount === 1 ? '' : 's'}`
+                            : ''}
+                        </span>
+                      </span>
+                    )}
                   </span>
                 )}
               </button>
@@ -179,7 +212,7 @@ function ScreenshotGallery({
                   href={driveViewUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  title="Open original file in Google Drive"
+                  title={`Open original ${isPdf ? 'PDF' : 'file'} in Google Drive`}
                   className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-full bg-white/92 px-2 py-1 text-[0.6875rem] font-bold text-[var(--wada-ink)] shadow-xs ring-1 ring-black/10 backdrop-blur-xs hover:bg-white"
                 >
                   <span>Drive</span>
@@ -343,7 +376,7 @@ export function BookingsPanel({
 
               <p className="mt-1 text-xs leading-relaxed text-[var(--wada-ink-muted)]">
                 Accommodation, car rental, and Shinkansen confirmations in one
-                place. Tap any booking code to copy, or tap a screenshot to view
+                place. Tap any booking code to copy, or tap a screenshot or PDF to view
                 full screen.
               </p>
 

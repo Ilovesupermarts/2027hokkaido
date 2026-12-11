@@ -21,6 +21,17 @@ export interface StopPhoto {
   url: string;
   alt?: string;
   attribution?: string;
+  /**
+   * Booking attachments only: `'pdf'` marks a PDF document stored in Google Drive.
+   * For PDFs, `url` is the Drive inline URL of the original PDF file (its thumbnail
+   * and "Drive" link), while `pdfPages` holds the rendered page images.
+   * Omitted (or `'image'`) for ordinary photos/screenshots.
+   */
+  kind?: 'image' | 'pdf';
+  /** Booking PDF attachments only: Drive inline URLs of each rendered page image. */
+  pdfPages?: string[];
+  /** Booking PDF attachments only: original PDF filename (display only). */
+  fileName?: string;
 }
 
 export interface ItineraryStop {
@@ -232,6 +243,12 @@ export interface ItineraryBundle {
   version: number;
   updatedAt: string;
   themeSeasonMode?: ThemeSeasonMode;
+  /**
+   * Optional browser Google API key (Drive API only, restricted to this site's
+   * referrer) published with the itinerary so the main app can fetch booking PDFs
+   * from Google Drive and render them natively with selectable text.
+   */
+  pdfViewerApiKey?: string;
   overviewTitle?: string;
   overviewContent?: string;
   quickInfo?: QuickInfoCard[];

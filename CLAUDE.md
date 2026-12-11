@@ -21,7 +21,9 @@
 2. **Booking Screenshot Privacy Guard:**
    - Stop & accommodation *header photos* (`headerPhotos[]` / `headerImage`) are public scenery/hotel photos and upload to `public/stop-photos/` in GitHub on Publish.
    - *Booking confirmation screenshots* (`AccommodationInfo.bookingScreenshots`, `CarRentalBooking.screenshots`, `ShinkansenBooking.screenshots`) may contain personal reservation info and **MUST NEVER** be committed to the public GitHub repository.
-   - They upload directly to the user's Google Drive via `src/utils/googleDrive.ts` as Unlisted (`role: 'reader', type: 'anyone'`). `publishItineraryToGithub()` in `src/utils/githubPublish.ts` enforces this by throwing if any booking screenshot still contains a `data:image/...` URI.
+   - They upload directly to the user's Google Drive via `src/utils/googleDrive.ts` as Unlisted (`role: 'reader', type: 'anyone'`). `publishItineraryToGithub()` in `src/utils/githubPublish.ts` enforces this by throwing if any booking screenshot (or rendered PDF page, via `isLocalOnlyBookingAttachment`) still contains a `data:image/...` URI.
+   - **Booking PDFs:** the same uploaders accept PDFs (`StopPhoto.kind === 'pdf'`). Admin uploads the original PDF to Drive plus one fallback JPEG per page (rendered with `pdfjs-dist` in `src/utils/pdfRender.ts`; max `MAX_PDF_PAGES` = 15, 1800px wide), storing `url` (PDF thumbnail/Drive link), `pdfPages[]`, `fileName`.
+   - **Native PDF viewing:** `PdfDocumentViewer` (inside `PhotoLightbox`) renders the *original* PDF with pdf.js canvas + selectable text layer (`PdfNativeDocument.tsx`, `React.lazy`; styles in `pdfTextLayer.css`). Bytes come from `src/utils/pdfSource.ts`: an in-memory copy right after upload (admin), else the Drive API (`files/<id>?alt=media&key=…`) using the **published** browser key `ItineraryBundle.pdfViewerApiKey` (set in Publish & Sync; must be restricted to Google Drive API + site referrer). Drive download URLs lack CORS, so there is no keyless path. Fallback order: native → page images (amber "Image preview" badge) → Drive `/preview` iframe (pasted links). pdf.js lives only in lazy chunks (`src/utils/pdfjs.ts`).
 
 3. **Do NOT Re-Add Intentionally Removed Features:**
    - Stop `tags`, `familyTip` display, search/category filter bar, mobile quick day strip, and the old Trip Info Hub tabs (Flights / Rail / Packing / Phrases / Budget) were deliberately removed in PRs #1, #3, and #5 for a clean, senior-friendly UX.
@@ -41,6 +43,11 @@
    - `tsconfig.app.json` enforces `verbatimModuleSyntax: true` (use `import type`), `erasableSyntaxOnly: true` (no TS `enum` or constructor parameter properties), `noUnusedLocals: true`, `noUnusedParameters: true`, `noFallthroughCasesInSwitch: true`.
    - `.oxlintrc.json` enforces `react/rules-of-hooks: "error"` and `react/only-export-components: "warn"`.
    - Always verify changes with `npm run lint` and `npm run build` (`tsc -b && vite build`).
+
+8. **Device Viewing Priority (see `AGENTS.md`):**
+   - Optimise every UI change for **(1) mobile phone portrait → (2) tablet landscape → (3) desktop**, in that order. The higher-priority device wins any conflict.
+   - Write mobile-first Tailwind (unprefixed classes = phone portrait). Landscape tablets usually reach the `lg:` / `DESKTOP_MEDIA_QUERY` (`>=1024px`) layout but are touch devices, so desktop layouts must also work by touch: no hover-only UI, and tap targets of at least ~44px.
+   - Verify on phone portrait, tablet landscape and desktop, in that order, before finishing.
 
 ---
 
@@ -98,7 +105,7 @@
 - `src/components/QuickInfoPanel.tsx` & `QuickInfoRichText.tsx`: Rich text cards with one-tap `CopyChip` (from `<code>` or inline `` `backtick` ``) and `CopyableBlockquote` (from `<blockquote>`).
 - `src/components/TimelinePanel.tsx`: Day headers, optional `DayFlight` cards, automatic start/end-of-day accommodation cards, stop cards (up to 8 swipeable photos with arrows, dots & lightbox), purpose badge, rich text description, opt-in start time, "Locate on Map", and between-stop transit legs with Google Maps directions links.
 - `src/components/ItineraryMap.tsx`: Leaflet map with Esri basemaps (`Esri Street`, `Esri Topo`, `Satellite`), numbered stop pins, square hotel pins, real transit-mode polylines (Google Routes / precomputed Shinkansen + Seikan Tunnel pill / BRouter rail / OSM foot / OSRM car / curved flight arcs), custom HTML popups with lightbox support, Prev/Next stepper, and `Fit Route`.
-- `src/components/PhotoLightbox.tsx`: Portal-rendered full-screen viewer with double-rAF swipe crossfade, keyboard arrows/Esc, and tap-outside-photo dismissal.
+- `src/components/PhotoLightbox.tsx`: Portal-rendered full-screen viewer with double-rAF swipe crossfade, keyboard arrows/Esc, and tap-outside-photo dismissal. Items with `document` render `PdfDocumentViewer.tsx` (zoomable multi-page PDF viewer); its `[data-lightbox-pan="true"]` scroll area is exempt from the lightbox's swipe/scroll-lock handlers.
 - `src/components/StopPhotoImg.tsx`: `<img>` with `referrerPolicy="no-referrer"` + automatic fallback (`raw.githubusercontent.com` for repo-relative `stop-photos/*`; `lh3.googleusercontent.com/d/<ID>=w1600` for Google Drive thumbnails).
 - `src/components/MobileBottomNav.tsx`: Mobile `Timeline` / `Split` / `Map` switcher.
 
