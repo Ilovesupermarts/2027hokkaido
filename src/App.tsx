@@ -41,6 +41,7 @@ import {
 } from './theme/haishokuTheme'
 import { createInkScrollBridge } from './theme/inkScrollBridge'
 import type { ItineraryStop } from './types/itinerary'
+import { setPdfViewerApiKey } from './utils/pdfSource'
 
 type ViewportOrientation = 'portrait' | 'landscape'
 
@@ -73,6 +74,11 @@ function getDefaultMobileView(
 
 export function App() {
   const { bundle } = useItineraryBundle()
+
+  // Published Drive API key used to render booking PDFs natively in the lightbox
+  useEffect(() => {
+    setPdfViewerApiKey(bundle.pdfViewerApiKey)
+  }, [bundle.pdfViewerApiKey])
   const itineraryDays = bundle.days
   const shortDateRange = useMemo(() => deriveShortDateRange(bundle), [bundle])
   const itinerarySectionRef = useRef<HTMLElement>(null)

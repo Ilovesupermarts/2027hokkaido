@@ -1,15 +1,12 @@
 /**
  * Admin-only PDF rasterizer (lazy-loaded so pdf.js never ships in the main app bundle).
  *
- * Booking PDFs are rendered page-by-page into JPEG data URLs which are then uploaded
- * to the user's Google Drive alongside the original PDF. The main app displays those
- * page images in the zoomable lightbox document viewer, which avoids Google Drive's
- * CORS restrictions on fetching raw PDF bytes from a static GitHub Pages site.
+ * Booking PDFs are rendered page-by-page into JPEG data URLs which are uploaded to
+ * the user's Google Drive alongside the original PDF. The main app shows the original
+ * PDF natively (selectable text) when it can fetch it, and falls back to these page
+ * images (e.g. no published Drive viewer API key, or the fetch fails).
  */
-import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist'
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-
-GlobalWorkerOptions.workerSrc = pdfWorkerUrl
+import { getDocument } from './pdfjs'
 
 export interface RenderedPdfPages {
   totalPages: number

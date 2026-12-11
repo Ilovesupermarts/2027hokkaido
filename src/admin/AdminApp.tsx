@@ -44,6 +44,7 @@ import {
   type GithubPublishResult,
 } from '../utils/githubPublish'
 import { countRichTextWords } from '../utils/sanitizeHtml'
+import { setPdfViewerApiKey } from '../utils/pdfSource'
 import { countBundlePhotos } from '../utils/stopImages'
 import { BookingsSection } from './sections/BookingsSection'
 import { DaysStopsSection } from './sections/DaysStopsSection'
@@ -108,6 +109,11 @@ export function AdminApp() {
   const [savedSnapshot, setSavedSnapshot] = useState<string>(() =>
     JSON.stringify(initialLoaded.bundle),
   )
+
+  // Lets Admin Studio's lightbox preview booking PDFs natively too
+  useEffect(() => {
+    setPdfViewerApiKey(draft.pdfViewerApiKey)
+  }, [draft.pdfViewerApiKey])
   const [baseRemoteUpdatedAt, setBaseRemoteUpdatedAt] = useState<string>(() =>
     loadBaseRemoteUpdatedAt(),
   )
@@ -928,6 +934,7 @@ export function AdminApp() {
           {activeSection === 'publish' && (
             <PublishSettingsSection
               bundle={draft}
+              onChange={handleDraftChange}
               githubConfig={githubConfig}
               onGithubConfigChange={setGithubConfig}
               onImportBundle={handleImportBundle}

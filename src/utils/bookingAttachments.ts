@@ -35,6 +35,7 @@ export function bookingAttachmentToLightboxPhoto(
     rawUrl: shot.url,
     alt,
     document: {
+      fileId: driveId ?? undefined,
       pages: shot.pdfPages ?? [],
       embedUrl: driveId ? buildGoogleDrivePreviewUrl(driveId) : undefined,
       viewUrl: driveId ? buildGoogleDriveViewUrl(driveId) : undefined,

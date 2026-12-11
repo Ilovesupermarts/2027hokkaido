@@ -32,6 +32,7 @@ import {
   uploadFileToGoogleDrive,
   uploadImageToGoogleDrive,
 } from '../../utils/googleDrive'
+import { registerLocalPdfFile } from '../../utils/pdfSource'
 import {
   compressFileToJpegDataUrl,
   getBookingScreenshots,
@@ -141,8 +142,10 @@ export function BookingScreenshotUploader({
           : new Blob([file], { type: 'application/pdf' }),
       filename: `${baseName}.pdf`,
     })
-    // Show the first rendered page instantly while Drive generates its thumbnail
+    // Show the first rendered page instantly while Drive generates its thumbnail,
+    // and keep the original in memory so it opens natively right away
     registerStopPhotoPreview(pdfUpload.inlineUrl, rendered.pages[0].dataUrl)
+    registerLocalPdfFile(pdfUpload.fileId, file)
 
     const pageUrls: string[] = []
     for (let p = 0; p < rendered.pages.length; p += 1) {

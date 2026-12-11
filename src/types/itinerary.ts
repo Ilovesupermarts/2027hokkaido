@@ -243,6 +243,12 @@ export interface ItineraryBundle {
   version: number;
   updatedAt: string;
   themeSeasonMode?: ThemeSeasonMode;
+  /**
+   * Optional browser Google API key (Drive API only, restricted to this site's
+   * referrer) published with the itinerary so the main app can fetch booking PDFs
+   * from Google Drive and render them natively with selectable text.
+   */
+  pdfViewerApiKey?: string;
   overviewTitle?: string;
   overviewContent?: string;
   quickInfo?: QuickInfoCard[];

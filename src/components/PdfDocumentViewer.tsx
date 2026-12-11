@@ -1,21 +1,30 @@
 import {
   ExternalLink,
   FileText,
+  ImageIcon,
+  Loader2,
   Maximize2,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
 } from 'react'
+import { canLoadNativePdf, loadPdfBytes } from '../utils/pdfSource'
 import { StopPhotoImg } from './StopPhotoImg'
 
+const PdfNativeDocument = lazy(() => import('./PdfNativeDocument'))
+
 export interface LightboxDocument {
-  /** Rendered page image URLs (Google Drive inline URLs). */
+  /** Google Drive file ID of the original PDF (enables native, selectable-text rendering). */
+  fileId?: string
+  /** Rendered page image URLs (Google Drive inline URLs), used as a fallback. */
   pages: string[]
   /** Google Drive embeddable viewer URL, used when no rendered pages exist. */
   embedUrl?: string
@@ -39,6 +48,14 @@ function clampZoom(value: number): number {
   return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value))
 }
 
+type ViewerMode = 'native-loading' | 'native' | 'images' | 'embed' | 'none'
+
+function getFallbackMode(doc: LightboxDocument): ViewerMode {
+  if (doc.pages.length > 0) return 'images'
+  if (doc.embedUrl) return 'embed'
+  return 'none'
+}
+
 interface ZoomAnchor {
   ratioX: number
   ratioY: number
@@ -48,19 +65,72 @@ interface ZoomAnchor {
 
 /**
  * Zoomable, scrollable multi-page document viewer shown inside `PhotoLightbox`
- * for booking PDF attachments. Supports toolbar +/- buttons, pinch-to-zoom,
- * Ctrl/⌘ + wheel zoom, double-tap / double-click zoom, mouse drag panning and
- * keyboard shortcuts (+, -, 0).
+ * for booking PDF attachments. Renders the original PDF natively (selectable
+ * text) when its bytes can be loaded, otherwise falls back to pre-rendered page
+ * images, then Google Drive's embedded viewer. Supports toolbar +/- buttons,
+ * pinch-to-zoom, Ctrl/⌘ + wheel zoom, double-tap zoom and keyboard shortcuts
+ * (+, -, 0); image mode also supports double-click zoom and mouse drag panning
+ * (native mode leaves the mouse free for selecting text).
  */
 export function PdfDocumentViewer({ document: doc, title }: PdfDocumentViewerProps) {
   const [zoom, setZoom] = useState(1)
   const [currentPage, setCurrentPage] = useState(1)
   const [isPanning, setIsPanning] = useState(false)
-  const scrollRef = useRef<HTMLDivElement>(null)
+  const [mode, setMode] = useState<ViewerMode>(() =>
+    canLoadNativePdf(doc.fileId) ? 'native-loading' : getFallbackMode(doc),
+  )
+  const [nativeData, setNativeData] = useState<ArrayBuffer | null>(null)
+  const [nativePageCount, setNativePageCount] = useState(0)
+  const [fallbackReason, setFallbackReason] = useState<string | null>(null)
+  const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null)
+  const scrollRef = useRef<HTMLDivElement | null>(null)
   const zoomRef = useRef(1)
   const pendingAnchorRef = useRef<ZoomAnchor | null>(null)
-  const pageCount = doc.pages.length
-  const hasPages = pageCount > 0
+  const isNative = mode === 'native' || mode === 'native-loading'
+  const pageCount = isNative ? nativePageCount : doc.pages.length
+  const hasPages = mode === 'native' || mode === 'images'
+
+  const setScrollNode = useCallback((node: HTMLDivElement | null) => {
+    scrollRef.current = node
+    setScrollEl(node)
+  }, [])
+
+  const fallBack = useCallback(
+    (reason: string) => {
+      setFallbackReason(reason)
+      setNativeData(null)
+      setMode(getFallbackMode(doc))
+    },
+    [doc],
+  )
+
+  // Load the original PDF bytes for native rendering
+  useEffect(() => {
+    if (mode !== 'native-loading' || !doc.fileId) return
+    let cancelled = false
+    loadPdfBytes(doc.fileId)
+      .then((buffer) => {
+        if (cancelled) return
+        setNativeData(buffer)
+        setMode('native')
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return
+        fallBack(err instanceof Error ? err.message : 'Could not load the PDF.')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [doc.fileId, fallBack, mode])
+
+  const handleNativeLoaded = useCallback((count: number) => {
+    setNativePageCount(count)
+  }, [])
+
+  const handleNativeError = useCallback(
+    (err: Error) => fallBack(err.message),
+    [fallBack],
+  )
 
   const applyZoom = useCallback(
     (nextZoom: number, viewportX?: number, viewportY?: number) => {
@@ -234,7 +304,7 @@ export function PdfDocumentViewer({ document: doc, title }: PdfDocumentViewerPro
 
   const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     const el = scrollRef.current
-    if (!el || e.button !== 0) return
+    if (!el || e.button !== 0 || mode !== 'images') return
     e.preventDefault()
     panRef.current = {
       x: e.clientX,
@@ -284,6 +354,15 @@ export function PdfDocumentViewer({ document: doc, title }: PdfDocumentViewerPro
           {pageCount > 1 && (
             <span className="shrink-0 rounded-md bg-white px-1.5 py-0.5 font-mono-code text-[0.625rem] font-semibold text-[#5c6f7f] ring-1 ring-black/10">
               {currentPage}/{pageCount}
+            </span>
+          )}
+          {mode === 'images' && doc.fileId && (
+            <span
+              title={`Showing page images${fallbackReason ? ` (${fallbackReason.replace(/\.+$/, '')})` : ''}. Open the original PDF to select text.`}
+              className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-amber-100 px-1.5 py-0.5 text-[0.625rem] font-semibold text-amber-900"
+            >
+              <ImageIcon className="h-3 w-3" />
+              <span className="hidden sm:inline">Image preview</span>
             </span>
           )}
         </div>
@@ -349,15 +428,16 @@ export function PdfDocumentViewer({ document: doc, title }: PdfDocumentViewerPro
       </div>
 
       {/* Scrollable, zoomable page area */}
-      {hasPages ? (
+      {isNative || mode === 'images' ? (
         <div
-          ref={scrollRef}
+          ref={setScrollNode}
           data-lightbox-pan="true"
           onScroll={updateCurrentPage}
           onMouseDown={handleMouseDown}
           onDoubleClick={(e) => {
+            // In native mode double-click selects a word instead
             const el = scrollRef.current
-            if (!el) return
+            if (!el || mode !== 'images') return
             const rect = el.getBoundingClientRect()
             applyZoom(
               zoomRef.current > 1.05 ? 1 : 2,
@@ -366,34 +446,65 @@ export function PdfDocumentViewer({ document: doc, title }: PdfDocumentViewerPro
             )
           }}
           className={`h-[calc(100dvh-210px)] overflow-auto overscroll-contain rounded-[4px] bg-[#e6e2d9] sm:h-[calc(100dvh-220px)] ${
-            isPanning ? 'cursor-grabbing' : 'cursor-grab'
+            mode === 'images'
+              ? isPanning
+                ? 'cursor-grabbing'
+                : 'cursor-grab'
+              : ''
           }`}
           style={{ touchAction: 'pan-x pan-y' }}
-          aria-label={`${title} — ${pageCount} page${pageCount === 1 ? '' : 's'}`}
+          aria-label={`${title}${pageCount > 0 ? ` — ${pageCount} page${pageCount === 1 ? '' : 's'}` : ''}`}
         >
-          <div
-            className="flex flex-col gap-2 p-2 sm:gap-3 sm:p-3"
-            style={{ width: `${zoom * 100}%` }}
-          >
-            {doc.pages.map((pageUrl, idx) => (
-              <div
-                key={`${pageUrl}-${idx}`}
-                data-pdf-page={idx + 1}
-                className="relative min-h-[120px] w-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.18)]"
-              >
-                <StopPhotoImg
-                  rawUrl={pageUrl}
-                  alt={`${title} — page ${idx + 1} of ${pageCount}`}
-                  draggable={false}
-                  loading={idx < 2 ? 'eager' : 'lazy'}
-                  decoding="async"
-                  className="block h-auto w-full select-none"
-                />
-              </div>
-            ))}
-          </div>
+          {mode === 'native-loading' && (
+            <div className="flex h-40 items-center justify-center gap-2 text-xs font-medium text-[#5c6f7f]">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span>Loading PDF…</span>
+            </div>
+          )}
+          {mode === 'native' && nativeData && (
+            <Suspense
+              fallback={
+                <div className="flex h-40 items-center justify-center gap-2 text-xs font-medium text-[#5c6f7f]">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>Opening PDF…</span>
+                </div>
+              }
+            >
+              <PdfNativeDocument
+                data={nativeData}
+                zoom={zoom}
+                scrollRoot={scrollEl}
+                title={title}
+                onLoaded={handleNativeLoaded}
+                onError={handleNativeError}
+              />
+            </Suspense>
+          )}
+          {mode === 'images' && (
+            <div
+              className="flex flex-col gap-2 p-2 sm:gap-3 sm:p-3"
+              style={{ width: `${zoom * 100}%` }}
+            >
+              {doc.pages.map((pageUrl, idx) => (
+                <div
+                  key={`${pageUrl}-${idx}`}
+                  data-pdf-page={idx + 1}
+                  className="relative min-h-[120px] w-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.18)]"
+                >
+                  <StopPhotoImg
+                    rawUrl={pageUrl}
+                    alt={`${title} — page ${idx + 1} of ${pageCount}`}
+                    draggable={false}
+                    loading={idx < 2 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    className="block h-auto w-full select-none"
+                  />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
-      ) : doc.embedUrl ? (
+      ) : mode === 'embed' && doc.embedUrl ? (
         <div className="h-[calc(100dvh-210px)] overflow-hidden rounded-[4px] bg-[#e6e2d9] sm:h-[calc(100dvh-220px)]">
           <iframe
             src={doc.embedUrl}
