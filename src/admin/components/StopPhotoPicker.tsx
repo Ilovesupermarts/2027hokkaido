@@ -25,7 +25,6 @@ import {
   type GooglePlacePhoto,
 } from '../../utils/googleMaps'
 import {
-  compressFileToJpegDataUrl,
   compressImageUrlToJpegDataUrl,
   isDataImageUri,
   MAX_STOP_PHOTOS,
@@ -36,6 +35,7 @@ import {
   type WikimediaPhoto,
 } from '../../utils/wikimediaPhotos'
 import { INPUT_CLS } from '../ui'
+import { ImageCropModal } from './ImageCropModal'
 
 interface StopPhotoPickerProps {
   title: string
@@ -86,6 +86,7 @@ export function StopPhotoPicker({
   const [showUrlInput, setShowUrlInput] = useState(false)
   const [urlDraft, setUrlDraft] = useState('')
   const [uploading, setUploading] = useState(false)
+  const [pendingCropFiles, setPendingCropFiles] = useState<File[] | null>(null)
   const [activeIndex, setActiveIndex] = useState(0)
   const [failedPreviewUrl, setFailedPreviewUrl] = useState<string | null>(null)
 
@@ -347,6 +348,22 @@ export function StopPhotoPicker({
     }
   }
 
+  const commitCroppedDataUrls = (dataUrls: string[]) => {
+    if (dataUrls.length === 0) return
+    setUploading(true)
+    try {
+      const added: StopPhoto[] = dataUrls.map((dataUrl) => ({
+        url: dataUrl,
+        alt: title.trim() || undefined,
+      }))
+      const next = [...selectedPhotos, ...added].slice(0, MAX_STOP_PHOTOS)
+      onChangePhotos({ photos: next })
+      setActiveIndex(next.length - 1)
+    } finally {
+      setUploading(false)
+    }
+  }
+
   const addImageFiles = async (files: File[]) => {
     if (files.length === 0) return
     if (remainingSlots <= 0) {
@@ -357,37 +374,12 @@ export function StopPhotoPicker({
     }
 
     const toProcess = files.slice(0, remainingSlots)
-    setUploading(true)
     setCrawlError(
       files.length > remainingSlots
-        ? `Only added the first ${remainingSlots} photo${remainingSlots === 1 ? '' : 's'} (max ${MAX_STOP_PHOTOS} per ${entityLabel}).`
+        ? `Only cropping the first ${remainingSlots} photo${remainingSlots === 1 ? '' : 's'} (max ${MAX_STOP_PHOTOS} per ${entityLabel}).`
         : null,
     )
-
-    try {
-      const added: StopPhoto[] = []
-      for (const file of toProcess) {
-        const dataUrl = await compressFileToJpegDataUrl(file, {
-          maxWidth: 1080,
-          quality: 0.8,
-        })
-        added.push({
-          url: dataUrl,
-          alt: title.trim() || undefined,
-        })
-      }
-      if (added.length > 0) {
-        const next = [...selectedPhotos, ...added].slice(0, MAX_STOP_PHOTOS)
-        onChangePhotos({ photos: next })
-        setActiveIndex(next.length - 1)
-      }
-    } catch (err) {
-      setCrawlError(
-        err instanceof Error ? err.message : 'Could not read selected image(s).',
-      )
-    } finally {
-      setUploading(false)
-    }
+    setPendingCropFiles(toProcess)
   }
 
   const handleUploadFiles = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1107,6 +1099,22 @@ export function StopPhotoPicker({
             })}
           </div>
         </div>
+      )}
+
+      {pendingCropFiles && pendingCropFiles.length > 0 && (
+        <ImageCropModal
+          files={pendingCropFiles}
+          title={`Crop ${entityLabel.charAt(0).toUpperCase()}${entityLabel.slice(1)} Photo`}
+          confirmLabel="Crop & Add Photo"
+          defaultAspect="free"
+          maxWidth={1080}
+          quality={0.82}
+          onComplete={(croppedDataUrls) => {
+            setPendingCropFiles(null)
+            commitCroppedDataUrls(croppedDataUrls)
+          }}
+          onCancel={() => setPendingCropFiles(null)}
+        />
       )}
     </div>
   )
