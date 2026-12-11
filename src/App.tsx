@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { BookingsPanel } from './components/BookingsPanel'
 import { DaySelectorBar, type MobileViewMode } from './components/DaySelectorBar'
 import { Header } from './components/Header'
 import { InkWashBackground } from './components/InkWashBackground'
@@ -315,6 +316,7 @@ export function App() {
 
   const effectiveSelectedDayId = useMemo(() => {
     if (selectedDayId === 'overview') return 'overview'
+    if (selectedDayId === 'bookings') return 'bookings'
     if (selectedDayId === 'quick-info') return 'quick-info'
     if (selectedDayId === 'all') return 'all'
     if (itineraryDays.some((d) => d.id === selectedDayId)) return selectedDayId
@@ -323,6 +325,7 @@ export function App() {
 
   const isFullTripScope =
     effectiveSelectedDayId === 'overview' ||
+    effectiveSelectedDayId === 'bookings' ||
     effectiveSelectedDayId === 'quick-info' ||
     effectiveSelectedDayId === 'all'
 
@@ -383,7 +386,13 @@ export function App() {
   } | null>(null)
 
   const orderedDayIds = useMemo(
-    () => ['overview', 'quick-info', 'all', ...itineraryDays.map((d) => d.id)],
+    () => [
+      'overview',
+      'bookings',
+      'quick-info',
+      'all',
+      ...itineraryDays.map((d) => d.id),
+    ],
     [itineraryDays],
   )
 
@@ -407,6 +416,12 @@ export function App() {
           color: activePalette.tokens.primaryDeep,
         }
       }
+      if (dayId === 'bookings') {
+        return {
+          label: 'Bookings',
+          color: activePalette.tokens.botanicalDeep,
+        }
+      }
       if (dayId === 'quick-info') {
         return {
           label: 'Quick Info',
@@ -428,6 +443,7 @@ export function App() {
       }
     },
     [
+      activePalette.tokens.botanicalDeep,
       activePalette.tokens.ink,
       activePalette.tokens.primaryDeep,
       activePalette.tokens.secondaryDeep,
@@ -440,7 +456,11 @@ export function App() {
     (dayId: string) => {
       setSelectedDayId(dayId)
       setSelectedStopId(null)
-      if (dayId === 'overview' || dayId === 'quick-info') {
+      if (
+        dayId === 'overview' ||
+        dayId === 'bookings' ||
+        dayId === 'quick-info'
+      ) {
         setMobileView((prev) =>
           prev === 'map' ? getDefaultMobileView(orientationRef.current) : prev,
         )
@@ -577,6 +597,11 @@ export function App() {
           activePalette={activePalette}
           dayColorMap={dayColorMap}
           quickInfoCount={(bundle.quickInfo ?? []).length}
+          bookingsCount={
+            (bundle.accommodations ?? []).length +
+            (bundle.carRentals ?? []).length +
+            (bundle.shinkansenBookings ?? []).length
+          }
         />
 
         <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden max-lg:landscape:flex-row lg:flex-row">
@@ -693,6 +718,14 @@ export function App() {
                   activePalette={activePalette}
                   scrollBridge={scrollBridge}
                   onSelectDay={handleSelectDay}
+                  scrollLocked={!isItineraryDocked || isPhotoLightboxOpen}
+                />
+              ) : effectiveSelectedDayId === 'bookings' ? (
+                <BookingsPanel
+                  bundle={bundle}
+                  activePalette={activePalette}
+                  scrollBridge={scrollBridge}
+                  onOpenPhotoLightbox={handleOpenPhotoLightbox}
                   scrollLocked={!isItineraryDocked || isPhotoLightboxOpen}
                 />
               ) : effectiveSelectedDayId === 'quick-info' ? (

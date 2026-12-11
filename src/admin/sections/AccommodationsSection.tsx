@@ -6,11 +6,13 @@ import {
   Car,
   ExternalLink,
   Footprints,
+  Hash,
   Loader2,
   MapPin,
   Pencil,
   Plus,
   Sparkles,
+  StickyNote,
   TrainFront,
   Trash2,
   X,
@@ -54,16 +56,18 @@ import {
   buildStopPhotoFields,
   compressImageUrlToJpegDataUrl,
   getAccommodationPhotos,
+  getBookingScreenshots,
   resolveStopImageUrl,
 } from '../../utils/stopImages'
 import { formatNoOrphans } from '../../utils/typography'
+import { BookingScreenshotUploader } from '../components/BookingScreenshotUploader'
 import { FormattedDatePicker } from '../components/FormattedDatePicker'
 import {
   LocationAutocomplete,
   type LocationSuggestion,
 } from '../components/LocationAutocomplete'
 import { StopPhotoPicker } from '../components/StopPhotoPicker'
-import { CARD_CLS, INPUT_CLS, LABEL_CLS } from '../ui'
+import { CARD_CLS, INPUT_CLS, LABEL_CLS, TEXTAREA_CLS } from '../ui'
 
 interface AccommodationsSectionProps {
   bundle: ItineraryBundle
@@ -84,6 +88,9 @@ interface AccommodationDialogState {
   lng: number | null
   googlePlaceId?: string
   headerPhotos: StopPhoto[]
+  confirmationNumber: string
+  bookingNotes: string
+  bookingScreenshots: StopPhoto[]
   checkInDate: string
   checkOutDate: string
   defaultTransitMode: SimpleTransitMode
@@ -483,6 +490,9 @@ export function AccommodationsSection({
       lng: null,
       googlePlaceId: undefined,
       headerPhotos: [],
+      confirmationNumber: '',
+      bookingNotes: '',
+      bookingScreenshots: [],
       checkInDate: defaults.checkInDate,
       checkOutDate: defaults.checkOutDate,
       defaultTransitMode: 'train',
@@ -506,6 +516,12 @@ export function AccommodationsSection({
       lng: coords?.lng ?? null,
       googlePlaceId: coords?.googlePlaceId ?? acc.googlePlaceId,
       headerPhotos: getAccommodationPhotos(acc),
+      confirmationNumber: acc.confirmationNumber ?? '',
+      bookingNotes: acc.bookingNotes ?? '',
+      bookingScreenshots: getBookingScreenshots(
+        acc.bookingScreenshots,
+        acc.name,
+      ),
       checkInDate: bounds.checkInIso,
       checkOutDate: bounds.checkOutIso || bounds.checkInIso,
       defaultTransitMode: normalizeSimpleTransitMode(acc.defaultTransitMode),
@@ -577,6 +593,12 @@ export function AccommodationsSection({
       normalizeSimpleTransitMode(existing.defaultTransitMode) !==
         dialog.defaultTransitMode
     const photoFields = buildStopPhotoFields(dialog.headerPhotos, cleanName)
+    const normalizedScreenshots = getBookingScreenshots(
+      dialog.bookingScreenshots,
+      cleanName,
+    )
+    const cleanConfirmation = dialog.confirmationNumber.trim()
+    const cleanBookingNotes = dialog.bookingNotes.trim()
 
     const nextAcc: AccommodationInfo = {
       id: savedId,
@@ -595,6 +617,10 @@ export function AccommodationsSection({
       lng: dialog.lng ?? resolvedPaste?.lng ?? undefined,
       googlePlaceId: dialog.googlePlaceId,
       ...photoFields,
+      confirmationNumber: cleanConfirmation || undefined,
+      bookingNotes: cleanBookingNotes || undefined,
+      bookingScreenshots:
+        normalizedScreenshots.length > 0 ? normalizedScreenshots : undefined,
       defaultTransitMode: dialog.defaultTransitMode,
       familyPerk: existing?.familyPerk || '',
       status: existing?.status || 'booked',
@@ -628,6 +654,24 @@ export function AccommodationsSection({
 
     setDialog(null)
     void recalculateAffectedDays(nextList, savedId, modeChanged)
+  }
+
+  const handleQuickScreenshotsChange = (
+    acc: AccommodationInfo,
+    nextScreenshots: StopPhoto[],
+  ) => {
+    const cleaned = getBookingScreenshots(nextScreenshots, acc.name)
+    onChange((prev) => ({
+      ...prev,
+      accommodations: prev.accommodations.map((a) =>
+        a.id === acc.id
+          ? {
+              ...a,
+              bookingScreenshots: cleaned.length > 0 ? cleaned : undefined,
+            }
+          : a,
+      ),
+    }))
   }
 
   const handleQuickTransitModeChange = (
@@ -716,12 +760,12 @@ export function AccommodationsSection({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-sm font-bold text-[#111827] sm:text-base">
-              Accommodations ({sortedAccommodations.length})
+              Accommodation ({sortedAccommodations.length})
             </h2>
             <p className="mt-0.5 text-xs text-[#64748B]">
-              Add hotels or ryokans with lodging dates, photos, and preferred
-              transit mode. Each stay appears under the daily title and at the
-              start &amp; end of each day&apos;s itinerary with transit times.
+              Add hotels or ryokans with lodging dates, photos, booking
+              screenshots, and preferred transit mode. Each stay appears under
+              the daily title, in the itinerary, and under Bookings.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -972,6 +1016,26 @@ export function AccommodationsSection({
                   </div>
                 )}
 
+                {/* Booking Reference & Notes (if filled) */}
+                {(acc.confirmationNumber?.trim() || acc.bookingNotes?.trim()) && (
+                  <div className="mt-2 space-y-1">
+                    {acc.confirmationNumber?.trim() && (
+                      <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE8EB] bg-[#F4FAFB] px-2.5 py-1 text-[11px] font-semibold text-[#0F766E]">
+                        <Hash className="h-3 w-3 shrink-0" />
+                        <span>Ref: {acc.confirmationNumber.trim()}</span>
+                      </div>
+                    )}
+                    {acc.bookingNotes?.trim() && (
+                      <div className="flex items-start gap-1.5 text-xs text-[#475569]">
+                        <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#64748B]" />
+                        <span className="min-w-0 break-words">
+                          {acc.bookingNotes.trim()}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Accommodation Cover Photo Preview */}
                 {coverPhoto && resolveStopImageUrl(coverPhoto.url) && (
                   <div className="mt-2.5">
@@ -1009,6 +1073,18 @@ export function AccommodationsSection({
                     )}
                   </div>
                 )}
+
+                {/* Quick Booking Confirmation Screenshot Uploader */}
+                <div className="mt-3">
+                  <BookingScreenshotUploader
+                    compact
+                    screenshots={acc.bookingScreenshots ?? []}
+                    bookingLabel={acc.name}
+                    onChange={(nextShots) =>
+                      handleQuickScreenshotsChange(acc, nextShots)
+                    }
+                  />
+                </div>
 
                 {/* Footer: Transit Mode & Card Actions */}
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2.5">
@@ -1289,6 +1365,76 @@ export function AccommodationsSection({
                     : undefined
                 }
               />
+
+              {/* Booking Confirmation & Screenshots (Optional) */}
+              <div className="space-y-3 rounded-xl border border-[#DCE2EC] bg-white p-3.5">
+                <div>
+                  <div className="text-xs font-bold text-[#111827]">
+                    Booking Confirmation Details (Optional)
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-[#64748B]">
+                    Add your booking reference, room notes, and confirmation
+                    screenshots so travelers can view them in the main app.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="acc-dialog-confirmation"
+                      className={LABEL_CLS}
+                    >
+                      Booking / Confirmation #
+                    </label>
+                    <input
+                      id="acc-dialog-confirmation"
+                      type="text"
+                      value={dialog.confirmationNumber}
+                      onChange={(e) =>
+                        setDialog((prev) =>
+                          prev
+                            ? { ...prev, confirmationNumber: e.target.value }
+                            : null,
+                        )
+                      }
+                      placeholder="e.g. Agoda #84920144 or 4129.883.102"
+                      className={INPUT_CLS}
+                    />
+                  </div>
+
+                  <div>
+                    <label htmlFor="acc-dialog-notes" className={LABEL_CLS}>
+                      Room / Check-in Notes
+                    </label>
+                    <textarea
+                      id="acc-dialog-notes"
+                      rows={2}
+                      value={dialog.bookingNotes}
+                      onChange={(e) =>
+                        setDialog((prev) =>
+                          prev
+                            ? { ...prev, bookingNotes: e.target.value }
+                            : null,
+                        )
+                      }
+                      placeholder="e.g. 2 Twin Rooms, breakfast included, free parking"
+                      className={TEXTAREA_CLS}
+                    />
+                  </div>
+                </div>
+
+                <BookingScreenshotUploader
+                  screenshots={dialog.bookingScreenshots}
+                  bookingLabel={dialog.name || 'Accommodation'}
+                  onChange={(nextShots) =>
+                    setDialog((prev) =>
+                      prev
+                        ? { ...prev, bookingScreenshots: nextShots }
+                        : null,
+                    )
+                  }
+                />
+              </div>
 
               {/* Default Mode of Transit */}
               <div>

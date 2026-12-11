@@ -12,6 +12,7 @@ import {
   Navigation,
   Plane,
   SearchX,
+  Ticket,
   TrainFront,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
@@ -42,7 +43,11 @@ import {
   getStopLocationLabel,
 } from '../utils/routing'
 import { isRichTextEmpty } from '../utils/sanitizeHtml'
-import { getStopPhotos, resolveStopImageUrl } from '../utils/stopImages'
+import {
+  getBookingScreenshots,
+  getStopPhotos,
+  resolveStopImageUrl,
+} from '../utils/stopImages'
 import { formatNoOrphans, formatRichTextForDisplay } from '../utils/typography'
 import type { LightboxPhoto } from './PhotoLightbox'
 import { StopPhotoImg } from './StopPhotoImg'
@@ -715,6 +720,42 @@ export function TimelinePanel({
                                   </span>
                                 </a>
                               )}
+                              {(() => {
+                                const shots = getBookingScreenshots(
+                                  startAcc.bookingScreenshots,
+                                  startAcc.name,
+                                )
+                                if (shots.length === 0) return null
+                                return (
+                                  <div className="mt-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        onOpenPhotoLightbox?.(
+                                          shots.map((s, idx) => ({
+                                            rawUrl: s.url,
+                                            alt:
+                                              s.alt ||
+                                              `${startAcc.name} booking screenshot ${idx + 1}`,
+                                          })),
+                                          0,
+                                          `${startAcc.name} — Booking`,
+                                        )
+                                      }
+                                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--wada-border-strong)] bg-white/90 px-2.5 py-0.5 text-[0.6875rem] font-bold transition-colors hover:bg-white active:scale-[0.98]"
+                                      style={{ color: tokens.botanicalDeep }}
+                                    >
+                                      <Ticket className="h-3 w-3 shrink-0" />
+                                      <span>
+                                        Booking Screenshot
+                                        {shots.length > 1
+                                          ? `s (${shots.length})`
+                                          : ''}
+                                      </span>
+                                    </button>
+                                  </div>
+                                )
+                              })()}
                             </div>
                           </div>
 
@@ -1158,6 +1199,42 @@ export function TimelinePanel({
                                   </span>
                                 </a>
                               )}
+                              {(() => {
+                                const shots = getBookingScreenshots(
+                                  endAcc.bookingScreenshots,
+                                  endAcc.name,
+                                )
+                                if (shots.length === 0) return null
+                                return (
+                                  <div className="mt-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        onOpenPhotoLightbox?.(
+                                          shots.map((s, idx) => ({
+                                            rawUrl: s.url,
+                                            alt:
+                                              s.alt ||
+                                              `${endAcc.name} booking screenshot ${idx + 1}`,
+                                          })),
+                                          0,
+                                          `${endAcc.name} — Booking`,
+                                        )
+                                      }
+                                      className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[var(--wada-border-strong)] bg-white/90 px-2.5 py-0.5 text-[0.6875rem] font-bold transition-colors hover:bg-white active:scale-[0.98]"
+                                      style={{ color: tokens.botanicalDeep }}
+                                    >
+                                      <Ticket className="h-3 w-3 shrink-0" />
+                                      <span>
+                                        Booking Screenshot
+                                        {shots.length > 1
+                                          ? `s (${shots.length})`
+                                          : ''}
+                                      </span>
+                                    </button>
+                                  </div>
+                                )
+                              })()}
                             </div>
                           </div>
 
