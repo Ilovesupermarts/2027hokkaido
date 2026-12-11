@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T23:41:49.289Z",
+  "updatedAt": "2026-12-11T23:46:41.606Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -2567,7 +2567,8 @@
       "defaultTransitMode": "drive",
       "familyPerk": "",
       "status": "booked",
-      "stopId": ""
+      "stopId": "",
+      "privateFileCount": 1
     },
     {
       "id": "acc-1796626563917",
@@ -2778,7 +2779,7 @@
   "bookingSecrets": {
     "version": 1,
     "keyId": "b991cb9203243f20",
-    "iv": "CsWMBoZk00pmIUsn",
-    "ciphertext": "GtEbGvtSAISvMvkuEluDpPle4+MWRDfj1NPMj3vPp0btvNkfBTc76+tpgFjnROzzJcd8JneqShwuGmHywGlmtn/CfxiPQusOY8806hNCEGZllijxGY/45POxYJyFunXcB04F1pqFpPujNXMGMM50Qjk3kwBgHxDMQDYqfmjPdHyMqgXCtw1OwdG02P7nOX7Rj8MqAVA7GzFjmo9rdHsy72P293gjSK7W7FchMe7V0Yl/UpLU7oghgOmrxD3R6TBKFEWlH+Wzs3O8Q6jwNJdMtKVqDvCuJtPAUYZQneiA9G9VP5h+bb242RHYhN6kqNBz1PhEyAThXRRIy6A18o3I8DjQGCICZAnMUF7zVItStbN5WofgzgQT"
+    "iv": "+atIcJ/Dot4wZYfa",
+    "ciphertext": "1AR4GPhHGd45PMYGMgJktnMtUu/3H96Z4Zy2ychjkooz0rKihbZfXiU1huGlzRv809cMwYHhocWclfOb/fYTpFkUfD7kWEqIhrppRnwrbSmBCBKQq1aRZm54XjEmFBTk32uSB3Rl9o2VAS+SstT60CsHbN47gxYZVb9jbMlypNeOOHQ3wZ/+/Q9Zqqh22FbQ863XOYg6Jhhx2M6Hyx9DlHjx5/mAcXu+ajPLauZz6BBPzgS8cBNfgjLVUUVSdCw/Ji1sHNGlgK5XYSeWx/a2MMFZKfC70ApRSGCtwsF/HUQuORn6g4mWu5FR/RzdLRpmqR4N2qziFuMpqrm3lIk+k5dR40BDLuEpdnb76Wjk5yK7waaIpBWMHb2lSV2YhaAcdWLVjEDHseRI+1s5A7a7bQyDHXyyvn64OKy2fbiSLKosqX/pCe6dwR0o/ocKQoSywTrR+AR6UFS5D27eRksZFWiN10kiQNSn5gSaEC7nfknR9a0FsbMwm2UlbpIEghVOSyFZdm1XQbxRBhgJK0w0wYh8owW6bvyjrtWIwBuYP0Ka0PCZZLG7gFjWoxO2umh7ii8Uq5gyU9NwP39TcRURVYcHXKh6MwSiNIYLXhU2T51EaSRwiLc5hKM96tO2LEY8QxhAQXibzkNYae5J+cklpr4/30NPUFipnBLU7hTfwcwE/bgPkAK1qqNQLr27V5WN8vTCrAR9MSvsgQVZXbrgymKiHllGW/nd74/9BoHcagYFi97guYmczOwTf/y/6ePoS/RCXF6g8BHtkAEiPQKP/DltS9XwL+oWyj6DqAd/vHWNfVPRQrw+87Uoxp/gop11+d+bv1feJmFFDke++tNV2pj7"
   }
 }
