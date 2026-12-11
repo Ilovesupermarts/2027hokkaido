@@ -27,7 +27,6 @@ import {
   uploadImageToGoogleDrive,
 } from '../../utils/googleDrive'
 import {
-  compressFileToJpegDataUrl,
   getBookingScreenshots,
   isDataImageUri,
   MAX_BOOKING_SCREENSHOTS,
@@ -35,6 +34,7 @@ import {
   sanitizeStopPhotoFilename,
 } from '../../utils/stopImages'
 import { INPUT_CLS } from '../ui'
+import { ImageCropModal } from './ImageCropModal'
 
 interface BookingScreenshotUploaderProps {
   screenshots: StopPhoto[]
@@ -76,6 +76,7 @@ export function BookingScreenshotUploader({
   const [driveLinkDraft, setDriveLinkDraft] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  const [pendingCropFiles, setPendingCropFiles] = useState<File[] | null>(null)
 
   useEffect(() => {
     return subscribeGoogleDriveConfigChange(() => {
@@ -83,41 +84,19 @@ export function BookingScreenshotUploader({
     })
   }, [])
 
-  const processFiles = async (fileList: FileList | File[]) => {
-    const files = Array.from(fileList).filter((f) =>
-      f.type.startsWith('image/'),
-    )
-    if (files.length === 0) {
-      setError('Please choose an image file (PNG, JPG, or WebP).')
-      return
-    }
-    if (remaining <= 0) {
-      setError(`Maximum ${MAX_BOOKING_SCREENSHOTS} screenshots per booking.`)
-      return
-    }
-    if (!hasGoogleDriveConfig()) {
-      setError(
-        'Connect your Google Drive in Publish & Sync first so booking screenshots upload privately to your Drive instead of GitHub — or tap "Drive Link" to paste an existing Google Drive share link.',
-      )
-      return
-    }
-
+  const uploadCroppedDataUrls = async (dataUrls: string[]) => {
+    if (dataUrls.length === 0) return
     setUploading(true)
     setError(null)
     try {
-      const toProcess = files.slice(0, remaining)
       const added: StopPhoto[] = []
-      for (let i = 0; i < toProcess.length; i += 1) {
-        const file = toProcess[i]
+      for (let i = 0; i < dataUrls.length; i += 1) {
+        const dataUrl = dataUrls[i]
         setUploadProgress(
-          toProcess.length > 1
-            ? `Uploading ${i + 1} of ${toProcess.length} to Google Drive...`
+          dataUrls.length > 1
+            ? `Uploading ${i + 1} of ${dataUrls.length} to Google Drive...`
             : 'Uploading to Google Drive...',
         )
-        const dataUrl = await compressFileToJpegDataUrl(file, {
-          maxWidth: 1600,
-          quality: 0.88,
-        })
         const filename = buildTimestampedScreenshotFilename(
           bookingLabel,
           normalized.length + i,
@@ -144,10 +123,32 @@ export function BookingScreenshotUploader({
     } finally {
       setUploading(false)
       setUploadProgress(null)
-      if (fileInputRef.current) {
-        fileInputRef.current.value = ''
-      }
     }
+  }
+
+  const processFiles = (fileList: FileList | File[]) => {
+    const files = Array.from(fileList).filter((f) =>
+      f.type.startsWith('image/'),
+    )
+    if (fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+    if (files.length === 0) {
+      setError('Please choose an image file (PNG, JPG, or WebP).')
+      return
+    }
+    if (remaining <= 0) {
+      setError(`Maximum ${MAX_BOOKING_SCREENSHOTS} screenshots per booking.`)
+      return
+    }
+    if (!hasGoogleDriveConfig()) {
+      setError(
+        'Connect your Google Drive in Publish & Sync first so booking screenshots upload privately to your Drive instead of GitHub — or tap "Drive Link" to paste an existing Google Drive share link.',
+      )
+      return
+    }
+    setError(null)
+    setPendingCropFiles(files.slice(0, remaining))
   }
 
   const handlePasteFromClipboard = async () => {
@@ -532,11 +533,28 @@ export function BookingScreenshotUploader({
         )
       )}
 
+      {pendingCropFiles && pendingCropFiles.length > 0 && (
+        <ImageCropModal
+          files={pendingCropFiles}
+          title="Crop Booking Screenshot"
+          confirmLabel="Crop & Upload"
+          defaultAspect="free"
+          maxWidth={1600}
+          quality={0.88}
+          onComplete={(croppedDataUrls) => {
+            setPendingCropFiles(null)
+            void uploadCroppedDataUrls(croppedDataUrls)
+          }}
+          onCancel={() => setPendingCropFiles(null)}
+        />
+      )}
+
       {lightboxIndex !== null && lightboxPhotos.length > 0 && (
         <PhotoLightbox
           photos={lightboxPhotos}
           initialIndex={lightboxIndex}
           title={bookingLabel || 'Booking Screenshot'}
+          variant="maximized"
           onClose={() => setLightboxIndex(null)}
         />
       )}

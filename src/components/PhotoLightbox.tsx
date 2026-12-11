@@ -1,5 +1,12 @@
-import { ChevronLeft, ChevronRight, X } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  RotateCcw,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { resolveStopImageUrl } from '../utils/stopImages'
 import { StopPhotoImg } from './StopPhotoImg'
@@ -10,20 +17,30 @@ export interface LightboxPhoto {
   attribution?: string
 }
 
+export type LightboxVariant = 'default' | 'maximized'
+
 export interface PhotoLightboxState {
   photos: LightboxPhoto[]
   initialIndex: number
   title?: string
+  variant?: LightboxVariant
 }
 
 interface PhotoLightboxProps {
   photos: LightboxPhoto[]
   initialIndex: number
   title?: string
+  variant?: LightboxVariant
   onClose: () => void
 }
 
 type TransitionPhase = 'idle' | 'fading-out' | 'fading-in'
+
+interface ZoomState {
+  scale: number
+  panX: number
+  panY: number
+}
 
 const FADE_OUT_MS = 160
 const CLOSE_FADE_MS = 180
@@ -32,11 +49,33 @@ const SWIPE_FLICK_MIN_PX = 22
 const SWIPE_FLICK_VELOCITY = 0.28
 const AXIS_LOCK_PX = 8
 const DRAG_FADE_DISTANCE_PX = 140
+const MIN_ZOOM = 1
+const MAX_ZOOM = 5
+const DOUBLE_TAP_ZOOM = 2.5
+const DOUBLE_TAP_WINDOW_MS = 300
+const DOUBLE_TAP_DIST_PX = 28
+const INITIAL_ZOOM: ZoomState = { scale: 1, panX: 0, panY: 0 }
+
+function clamp(v: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, v))
+}
+
+function getTouchDistance(t1: Touch, t2: Touch): number {
+  return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY)
+}
+
+function getTouchMidpoint(t1: Touch, t2: Touch): { x: number; y: number } {
+  return {
+    x: (t1.clientX + t2.clientX) / 2,
+    y: (t1.clientY + t2.clientY) / 2,
+  }
+}
 
 export function PhotoLightbox({
   photos,
   initialIndex,
   title,
+  variant = 'default',
   onClose,
 }: PhotoLightboxProps) {
   const safeInitial = Math.max(0, Math.min(photos.length - 1, initialIndex))
@@ -45,9 +84,22 @@ export function PhotoLightbox({
   const [dragFade, setDragFade] = useState(0)
   const [isOpenVisible, setIsOpenVisible] = useState(false)
   const [failedUrls, setFailedUrls] = useState<string[]>([])
+  const [zoom, setZoom] = useState<ZoomState>(INITIAL_ZOOM)
+  const [isZoomInteracting, setIsZoomInteracting] = useState(false)
+  const [naturalDims, setNaturalDims] = useState<{ w: number; h: number }>({
+    w: 0,
+    h: 0,
+  })
+  const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>(
+    () => ({
+      w: typeof window !== 'undefined' ? window.innerWidth : 1280,
+      h: typeof window !== 'undefined' ? window.innerHeight : 720,
+    }),
+  )
 
   const overlayRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
+  const imageViewportRef = useRef<HTMLDivElement>(null)
   const closeBtnRef = useRef<HTMLButtonElement>(null)
   const imgRef = useRef<HTMLImageElement>(null)
   const activeIndexRef = useRef(safeInitial)
@@ -56,6 +108,8 @@ export function PhotoLightbox({
   const isClosingRef = useRef(false)
   const suppressNextClickRef = useRef(false)
   const mouseDownOnBackdropRef = useRef(false)
+  const zoomRef = useRef<ZoomState>(INITIAL_ZOOM)
+  const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null)
   const fadeTimerRef = useRef<number | null>(null)
   const loadFallbackTimerRef = useRef<number | null>(null)
   const closeTimerRef = useRef<number | null>(null)
@@ -63,9 +117,112 @@ export function PhotoLightbox({
   const raf2Ref = useRef<number | null>(null)
 
   const isMulti = photos.length > 1
+  const isMaximized = variant === 'maximized'
   const currentPhoto = photos[activeIndex] ?? photos[0]
   const canPrev = activeIndex > 0
   const canNext = activeIndex < photos.length - 1
+  const isZoomed = zoom.scale > 1.01
+
+  const clampZoomState = useCallback(
+    (nextScale: number, nextPanX: number, nextPanY: number): ZoomState => {
+      const s = clamp(nextScale, MIN_ZOOM, MAX_ZOOM)
+      if (s <= 1.01) {
+        return INITIAL_ZOOM
+      }
+      const box = imageViewportRef.current?.getBoundingClientRect()
+      const baseW = box?.width ?? 0
+      const baseH = box?.height ?? 0
+      const maxPanX = Math.max(0, (baseW * s - baseW) / 2)
+      const maxPanY = Math.max(0, (baseH * s - baseH) / 2)
+      return {
+        scale: s,
+        panX: clamp(nextPanX, -maxPanX, maxPanX),
+        panY: clamp(nextPanY, -maxPanY, maxPanY),
+      }
+    },
+    [],
+  )
+
+  const applyZoom = useCallback(
+    (nextScale: number, nextPanX: number, nextPanY: number) => {
+      const clamped = clampZoomState(nextScale, nextPanX, nextPanY)
+      zoomRef.current = clamped
+      setZoom(clamped)
+    },
+    [clampZoomState],
+  )
+
+  const resetZoom = useCallback(() => {
+    zoomRef.current = INITIAL_ZOOM
+    setZoom(INITIAL_ZOOM)
+  }, [])
+
+  /**
+   * Zooms smoothly around a given viewport client coordinate (clientX, clientY),
+   * keeping the pixel under that point stationary inside the image frame.
+   */
+  const zoomAtPoint = useCallback(
+    (targetScale: number, clientX: number, clientY: number) => {
+      const cur = zoomRef.current
+      const clampedTarget = clamp(targetScale, MIN_ZOOM, MAX_ZOOM)
+      if (clampedTarget <= 1.01) {
+        resetZoom()
+        return
+      }
+      const box = imageViewportRef.current?.getBoundingClientRect()
+      if (!box || box.width <= 0 || box.height <= 0) {
+        applyZoom(clampedTarget, cur.panX, cur.panY)
+        return
+      }
+      const cx = box.left + box.width / 2
+      const cy = box.top + box.height / 2
+      const offsetX = clientX - cx
+      const offsetY = clientY - cy
+      const ratio = clampedTarget / cur.scale
+      const nextPanX = offsetX - (offsetX - cur.panX) * ratio
+      const nextPanY = offsetY - (offsetY - cur.panY) * ratio
+      applyZoom(clampedTarget, nextPanX, nextPanY)
+    },
+    [applyZoom, resetZoom],
+  )
+
+  // Track viewport size for maximized aspect-ratio calculation & pan clamping
+  useEffect(() => {
+    const onResize = () => {
+      setViewportSize({ w: window.innerWidth, h: window.innerHeight })
+      const cur = zoomRef.current
+      if (cur.scale > 1.01) {
+        applyZoom(cur.scale, cur.panX, cur.panY)
+      }
+    }
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [applyZoom])
+
+  // Compute exact maximized frame dimensions preserving image aspect ratio
+  // (just slightly smaller than the screen width or height)
+  const maximizedSize = useMemo(() => {
+    if (!isMaximized || naturalDims.w <= 0 || naturalDims.h <= 0) return null
+    const isDesktop = viewportSize.w >= 640
+    const horizontalMargin = isDesktop ? 44 : 20
+    const footerReserve = isMulti || currentPhoto?.attribution ? 76 : 52
+    const verticalMargin = (isDesktop ? 36 : 24) + footerReserve
+    const availW = Math.max(180, viewportSize.w - horizontalMargin)
+    const availH = Math.max(180, viewportSize.h - verticalMargin)
+    const fitScale = Math.min(availW / naturalDims.w, availH / naturalDims.h)
+    return {
+      width: Math.max(1, Math.round(naturalDims.w * fitScale)),
+      height: Math.max(1, Math.round(naturalDims.h * fitScale)),
+    }
+  }, [
+    currentPhoto?.attribution,
+    isMaximized,
+    isMulti,
+    naturalDims.h,
+    naturalDims.w,
+    viewportSize.h,
+    viewportSize.w,
+  ])
 
   const isBackdropTarget = useCallback((target: EventTarget | null): boolean => {
     if (!(target instanceof Node)) return false
@@ -134,6 +291,7 @@ export function PhotoLightbox({
       }
 
       clearTransitionTimers()
+      resetZoom()
       targetIndexRef.current = bounded
       setDragFade(0)
       phaseRef.current = 'fading-out'
@@ -142,6 +300,7 @@ export function PhotoLightbox({
       fadeTimerRef.current = window.setTimeout(() => {
         fadeTimerRef.current = null
         activeIndexRef.current = bounded
+        setNaturalDims({ w: 0, h: 0 })
         setActiveIndex(bounded)
         phaseRef.current = 'fading-in'
         setPhase('fading-in')
@@ -155,13 +314,16 @@ export function PhotoLightbox({
         }, 260)
       }, FADE_OUT_MS)
     },
-    [clearTransitionTimers, finishFadeIn, photos.length],
+    [clearTransitionTimers, finishFadeIn, photos.length, resetZoom],
   )
 
-  // If the newly swapped image is already cached/complete (or failed), fade it in right away
+  // If the newly swapped image is already cached/complete (or failed), sync dims & fade in
   useEffect(() => {
-    if (phase !== 'fading-in') return
     const imgEl = imgRef.current
+    if (imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
+      setNaturalDims({ w: imgEl.naturalWidth, h: imgEl.naturalHeight })
+    }
+    if (phase !== 'fading-in') return
     if (
       !currentPhoto ||
       failedUrls.includes(currentPhoto.rawUrl) ||
@@ -235,18 +397,40 @@ export function PhotoLightbox({
     }
   }, [activeIndex, photos])
 
-  // Keyboard shortcuts (Escape to close, ArrowLeft/ArrowRight to navigate)
+  // Keyboard shortcuts (Escape to close, +/-/0 for zoom, ArrowLeft/ArrowRight to navigate)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault()
         e.stopPropagation()
         handleClose()
-      } else if (e.key === 'ArrowLeft' && photos.length > 1) {
+      } else if (e.key === '+' || e.key === '=') {
+        e.preventDefault()
+        e.stopPropagation()
+        const cur = zoomRef.current
+        applyZoom(cur.scale * 1.35, cur.panX, cur.panY)
+      } else if (e.key === '-') {
+        e.preventDefault()
+        e.stopPropagation()
+        const cur = zoomRef.current
+        applyZoom(cur.scale / 1.35, cur.panX, cur.panY)
+      } else if (e.key === '0') {
+        e.preventDefault()
+        e.stopPropagation()
+        resetZoom()
+      } else if (
+        e.key === 'ArrowLeft' &&
+        photos.length > 1 &&
+        zoomRef.current.scale <= 1.01
+      ) {
         e.preventDefault()
         e.stopPropagation()
         navigateTo(targetIndexRef.current - 1)
-      } else if (e.key === 'ArrowRight' && photos.length > 1) {
+      } else if (
+        e.key === 'ArrowRight' &&
+        photos.length > 1 &&
+        zoomRef.current.scale <= 1.01
+      ) {
         e.preventDefault()
         e.stopPropagation()
         navigateTo(targetIndexRef.current + 1)
@@ -254,33 +438,72 @@ export function PhotoLightbox({
     }
     window.addEventListener('keydown', onKeyDown, true)
     return () => window.removeEventListener('keydown', onKeyDown, true)
-  }, [handleClose, navigateTo, photos.length])
+  }, [applyZoom, handleClose, navigateTo, photos.length, resetZoom])
 
-  // Native touch & wheel handling: locks background scroll/touch completely,
-  // powers swipe navigation, and closes on clean tap outside the photo
+  // Native touch & wheel handling:
+  // - Two-finger pinch-in / pinch-out to zoom strictly within the image frame
+  // - One-finger pan within the image frame while zoomed in
+  // - Double-tap on image to toggle 1x <-> 2.5x zoom
+  // - One-finger horizontal swipe between multi-photos when at 1x zoom
+  // - Clean tap on backdrop closes lightbox
+  // - Desktop trackpad pinch / mouse wheel zooms in/out within frame
   useEffect(() => {
     const el = overlayRef.current
     if (!el) return
 
-    let touchGesture: {
-      startX: number
-      startY: number
-      startTime: number
-      axis: 'horizontal' | 'vertical' | null
-      lastDx: number
-      startedOnBackdrop: boolean
-      didMove: boolean
-    } | null = null
+    let touchGesture:
+      | {
+          mode: 'swipe-or-tap'
+          startX: number
+          startY: number
+          startTime: number
+          axis: 'horizontal' | 'vertical' | null
+          lastDx: number
+          startedOnBackdrop: boolean
+          startedInImage: boolean
+          didMove: boolean
+        }
+      | {
+          mode: 'pan'
+          startX: number
+          startY: number
+          startPanX: number
+          startPanY: number
+          didMove: boolean
+        }
+      | {
+          mode: 'pinch'
+          startDist: number
+          startScale: number
+          startMidX: number
+          startMidY: number
+          startPanX: number
+          startPanY: number
+        }
+      | null = null
+
+    const beginPinch = (t1: Touch, t2: Touch) => {
+      const dist = Math.max(10, getTouchDistance(t1, t2))
+      const mid = getTouchMidpoint(t1, t2)
+      const cur = zoomRef.current
+      touchGesture = {
+        mode: 'pinch',
+        startDist: dist,
+        startScale: cur.scale,
+        startMidX: mid.x,
+        startMidY: mid.y,
+        startPanX: cur.panX,
+        startPanY: cur.panY,
+      }
+      setDragFade(0)
+      setIsZoomInteracting(true)
+      suppressNextClickRef.current = true
+    }
 
     const onTouchStart = (e: globalThis.TouchEvent) => {
       e.stopPropagation()
       suppressNextClickRef.current = false
       if (isClosingRef.current) return
-      if (e.touches.length !== 1) {
-        touchGesture = null
-        setDragFade(0)
-        return
-      }
       if (
         e.target instanceof HTMLElement &&
         e.target.closest('button, [data-lightbox-controls="true"]') !== null
@@ -288,27 +511,113 @@ export function PhotoLightbox({
         touchGesture = null
         return
       }
+
+      // Two-finger pinch-to-zoom anywhere on the lightbox
+      if (e.touches.length === 2) {
+        beginPinch(e.touches[0], e.touches[1])
+        return
+      }
+
+      if (e.touches.length !== 1) {
+        touchGesture = null
+        setDragFade(0)
+        setIsZoomInteracting(false)
+        return
+      }
+
       const touch = e.touches[0]
+      const inImage = Boolean(
+        imageViewportRef.current &&
+          e.target instanceof Node &&
+          imageViewportRef.current.contains(e.target),
+      )
+
+      // When already zoomed in, 1-finger drag pans within the image frame
+      if (zoomRef.current.scale > 1.01 && inImage) {
+        touchGesture = {
+          mode: 'pan',
+          startX: touch.clientX,
+          startY: touch.clientY,
+          startPanX: zoomRef.current.panX,
+          startPanY: zoomRef.current.panY,
+          didMove: false,
+        }
+        setIsZoomInteracting(true)
+        return
+      }
+
       touchGesture = {
+        mode: 'swipe-or-tap',
         startX: touch.clientX,
         startY: touch.clientY,
         startTime: performance.now(),
         axis: null,
         lastDx: 0,
         startedOnBackdrop: isBackdropTarget(e.target),
+        startedInImage: inImage,
         didMove: false,
       }
     }
 
     const onTouchMove = (e: globalThis.TouchEvent) => {
       e.stopPropagation()
-      // Always prevent native scroll/bounce while the lightbox is open
       if (e.cancelable) {
         e.preventDefault()
       }
-      if (!touchGesture || e.touches.length !== 1) return
+      if (isClosingRef.current) return
 
+      // Upgrade seamlessly to pinch if a second finger touches down mid-gesture
+      if (e.touches.length === 2) {
+        if (!touchGesture || touchGesture.mode !== 'pinch') {
+          beginPinch(e.touches[0], e.touches[1])
+        }
+        if (touchGesture && touchGesture.mode === 'pinch') {
+          const dist = Math.max(10, getTouchDistance(e.touches[0], e.touches[1]))
+          const mid = getTouchMidpoint(e.touches[0], e.touches[1])
+          const nextScale = clamp(
+            touchGesture.startScale * (dist / touchGesture.startDist),
+            MIN_ZOOM,
+            MAX_ZOOM,
+          )
+          const box = imageViewportRef.current?.getBoundingClientRect()
+          if (box && box.width > 0 && box.height > 0) {
+            const cx = box.left + box.width / 2
+            const cy = box.top + box.height / 2
+            const startOffsetX = touchGesture.startMidX - cx
+            const startOffsetY = touchGesture.startMidY - cy
+            const ratio = nextScale / touchGesture.startScale
+            const panX =
+              mid.x - cx - (startOffsetX - touchGesture.startPanX) * ratio
+            const panY =
+              mid.y - cy - (startOffsetY - touchGesture.startPanY) * ratio
+            applyZoom(nextScale, panX, panY)
+          } else {
+            applyZoom(nextScale, touchGesture.startPanX, touchGesture.startPanY)
+          }
+        }
+        return
+      }
+
+      if (!touchGesture || e.touches.length !== 1) return
       const touch = e.touches[0]
+
+      if (touchGesture.mode === 'pan') {
+        const dx = touch.clientX - touchGesture.startX
+        const dy = touch.clientY - touchGesture.startY
+        if (Math.hypot(dx, dy) >= 4) {
+          touchGesture.didMove = true
+          suppressNextClickRef.current = true
+        }
+        applyZoom(
+          zoomRef.current.scale,
+          touchGesture.startPanX + dx,
+          touchGesture.startPanY + dy,
+        )
+        return
+      }
+
+      if (touchGesture.mode !== 'swipe-or-tap') return
+
       const dx = touch.clientX - touchGesture.startX
       const dy = touch.clientY - touchGesture.startY
 
@@ -344,11 +653,69 @@ export function PhotoLightbox({
 
     const onTouchEnd = (e: globalThis.TouchEvent) => {
       e.stopPropagation()
-      if (!touchGesture) return
+
+      // Smooth handoff from 2-finger pinch to 1-finger pan when 1 finger remains
+      if (
+        touchGesture?.mode === 'pinch' &&
+        e.touches.length === 1 &&
+        zoomRef.current.scale > 1.02
+      ) {
+        const remaining = e.touches[0]
+        touchGesture = {
+          mode: 'pan',
+          startX: remaining.clientX,
+          startY: remaining.clientY,
+          startPanX: zoomRef.current.panX,
+          startPanY: zoomRef.current.panY,
+          didMove: true,
+        }
+        return
+      }
+
+      if (!touchGesture) {
+        setIsZoomInteracting(false)
+        return
+      }
       const gesture = touchGesture
       touchGesture = null
+      setIsZoomInteracting(false)
+
+      if (gesture.mode === 'pinch') {
+        if (zoomRef.current.scale <= 1.04) {
+          resetZoom()
+        }
+        return
+      }
 
       const endTouch = e.changedTouches[0]
+
+      if (gesture.mode === 'pan') {
+        // Double-tap while zoomed resets to 1x
+        if (!gesture.didMove && endTouch) {
+          const now = performance.now()
+          const prevTap = lastTapRef.current
+          if (
+            prevTap &&
+            now - prevTap.time <= DOUBLE_TAP_WINDOW_MS &&
+            Math.hypot(
+              endTouch.clientX - prevTap.x,
+              endTouch.clientY - prevTap.y,
+            ) <= DOUBLE_TAP_DIST_PX
+          ) {
+            lastTapRef.current = null
+            suppressNextClickRef.current = true
+            resetZoom()
+            return
+          }
+          lastTapRef.current = {
+            time: now,
+            x: endTouch.clientX,
+            y: endTouch.clientY,
+          }
+        }
+        return
+      }
+
       const dx = endTouch ? endTouch.clientX - gesture.startX : gesture.lastDx
       const dy = endTouch ? endTouch.clientY - gesture.startY : 0
 
@@ -362,6 +729,39 @@ export function PhotoLightbox({
         setDragFade(0)
         handleClose()
         return
+      }
+
+      // Double-tap inside the image zooms cleanly to 2.5x around tapped point
+      if (
+        gesture.startedInImage &&
+        !gesture.didMove &&
+        endTouch &&
+        Math.hypot(dx, dy) <= 10
+      ) {
+        const now = performance.now()
+        const prevTap = lastTapRef.current
+        if (
+          prevTap &&
+          now - prevTap.time <= DOUBLE_TAP_WINDOW_MS &&
+          Math.hypot(
+            endTouch.clientX - prevTap.x,
+            endTouch.clientY - prevTap.y,
+          ) <= DOUBLE_TAP_DIST_PX
+        ) {
+          lastTapRef.current = null
+          suppressNextClickRef.current = true
+          if (zoomRef.current.scale > 1.05) {
+            resetZoom()
+          } else {
+            zoomAtPoint(DOUBLE_TAP_ZOOM, endTouch.clientX, endTouch.clientY)
+          }
+          return
+        }
+        lastTapRef.current = {
+          time: now,
+          x: endTouch.clientX,
+          y: endTouch.clientY,
+        }
       }
 
       if (gesture.axis !== 'horizontal' || photos.length <= 1) {
@@ -389,6 +789,7 @@ export function PhotoLightbox({
       e.stopPropagation()
       touchGesture = null
       setDragFade(0)
+      setIsZoomInteracting(false)
     }
 
     const onWheel = (e: WheelEvent) => {
@@ -396,6 +797,17 @@ export function PhotoLightbox({
       if (e.cancelable) {
         e.preventDefault()
       }
+      if (isClosingRef.current) return
+      // Support both trackpad pinch (ctrlKey) and mouse wheel zoom over the image frame
+      const inFrame = Boolean(
+        frameRef.current &&
+          e.target instanceof Node &&
+          frameRef.current.contains(e.target),
+      )
+      if (!inFrame && !e.ctrlKey) return
+      const sensitivity = e.ctrlKey ? 0.01 : 0.0022
+      const factor = Math.exp(-e.deltaY * sensitivity)
+      zoomAtPoint(zoomRef.current.scale * factor, e.clientX, e.clientY)
     }
 
     el.addEventListener('touchstart', onTouchStart, { passive: true })
@@ -411,12 +823,23 @@ export function PhotoLightbox({
       el.removeEventListener('touchcancel', onTouchCancel)
       el.removeEventListener('wheel', onWheel)
     }
-  }, [handleClose, isBackdropTarget, navigateTo, photos.length])
+  }, [
+    applyZoom,
+    handleClose,
+    isBackdropTarget,
+    navigateTo,
+    photos.length,
+    resetZoom,
+    zoomAtPoint,
+  ])
 
-  // Optional desktop mouse drag swipe support
+  // Desktop mouse drag: pans when zoomed in, swipes multi-photos when at 1x
   const mouseDragRef = useRef<{
+    mode: 'pan' | 'swipe'
     startX: number
     startY: number
+    startPanX: number
+    startPanY: number
     startTime: number
     active: boolean
     didDrag: boolean
@@ -433,9 +856,21 @@ export function PhotoLightbox({
     ) {
       return
     }
+    const inImage = Boolean(
+      imageViewportRef.current &&
+        e.target instanceof Node &&
+        imageViewportRef.current.contains(e.target),
+    )
+    const mode = zoomRef.current.scale > 1.01 && inImage ? 'pan' : 'swipe'
+    if (mode === 'pan') {
+      setIsZoomInteracting(true)
+    }
     mouseDragRef.current = {
+      mode,
       startX: e.clientX,
       startY: e.clientY,
+      startPanX: zoomRef.current.panX,
+      startPanY: zoomRef.current.panY,
       startTime: performance.now(),
       active: true,
       didDrag: false,
@@ -447,6 +882,16 @@ export function PhotoLightbox({
     if (!drag || !drag.active) return
     const dx = e.clientX - drag.startX
     const dy = e.clientY - drag.startY
+
+    if (drag.mode === 'pan') {
+      if (Math.hypot(dx, dy) >= 4) {
+        drag.didDrag = true
+        suppressNextClickRef.current = true
+      }
+      applyZoom(zoomRef.current.scale, drag.startPanX + dx, drag.startPanY + dy)
+      return
+    }
+
     if (Math.max(Math.abs(dx), Math.abs(dy)) >= AXIS_LOCK_PX) {
       drag.didDrag = true
       suppressNextClickRef.current = true
@@ -466,10 +911,11 @@ export function PhotoLightbox({
     const drag = mouseDragRef.current
     if (!drag) return
     mouseDragRef.current = null
+    setIsZoomInteracting(false)
     if (drag.didDrag) {
       suppressNextClickRef.current = true
     }
-    if (!isMulti) return
+    if (drag.mode === 'pan' || !isMulti) return
     const dx = e.clientX - drag.startX
     const elapsedMs = Math.max(1, performance.now() - drag.startTime)
     const velocity = Math.abs(dx) / elapsedMs
@@ -483,6 +929,15 @@ export function PhotoLightbox({
       navigateTo(curIdx - 1)
     } else {
       setDragFade(0)
+    }
+  }
+
+  const handleImageDoubleClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.stopPropagation()
+    if (zoomRef.current.scale > 1.05) {
+      resetZoom()
+    } else {
+      zoomAtPoint(DOUBLE_TAP_ZOOM, e.clientX, e.clientY)
     }
   }
 
@@ -501,6 +956,8 @@ export function PhotoLightbox({
       : phase === 'fading-out'
         ? `${FADE_OUT_MS}ms`
         : '220ms'
+
+  const zoomPercent = Math.round(zoom.scale * 100)
 
   return createPortal(
     <div
@@ -522,50 +979,14 @@ export function PhotoLightbox({
       onMouseMove={handleMouseMove}
       onMouseUp={finishMouseDrag}
       onMouseLeave={finishMouseDrag}
-      className={`fixed inset-0 z-[9999] flex touch-none flex-col items-center justify-center overscroll-none bg-black/70 px-5 py-6 backdrop-blur-[4px] select-none transition-opacity duration-200 ease-out sm:px-10 sm:py-8 ${
-        isOpenVisible ? 'opacity-100' : 'opacity-0'
-      }`}
+      className={`fixed inset-0 z-[9999] flex touch-none flex-col items-center justify-center overscroll-none bg-black/78 backdrop-blur-[4px] select-none transition-opacity duration-200 ease-out ${
+        isMaximized
+          ? 'px-2 py-2.5 sm:px-4 sm:py-3.5'
+          : 'px-5 py-6 sm:px-10 sm:py-8'
+      } ${isOpenVisible ? 'opacity-100' : 'opacity-0'}`}
     >
-      {/* Subtle Desktop Left / Right Navigation Arrows */}
-      {isMulti && canPrev && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            navigateTo(activeIndex - 1)
-          }}
-          aria-label="Previous photo"
-          className="fixed top-1/2 left-3 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-black/45 text-white shadow-lg backdrop-blur-xs transition-all hover:scale-105 hover:bg-black/65 active:scale-95 sm:flex"
-        >
-          <ChevronLeft className="h-5 w-5" />
-        </button>
-      )}
-
-      {isMulti && canNext && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            navigateTo(activeIndex + 1)
-          }}
-          aria-label="Next photo"
-          className="fixed top-1/2 right-3 z-20 hidden h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-black/45 text-white shadow-lg backdrop-blur-xs transition-all hover:scale-105 hover:bg-black/65 active:scale-95 sm:flex"
-        >
-          <ChevronRight className="h-5 w-5" />
-        </button>
-      )}
-
-      {/* White-Bordered Photo Frame with Drop Shadow & Top-Right Close Button */}
-      <div
-        ref={frameRef}
-        className="relative inline-block rounded-[10px] bg-white p-2 shadow-[0_24px_64px_rgba(0,0,0,0.58),0_8px_22px_rgba(0,0,0,0.34)] transition-all ease-out sm:rounded-xl sm:p-2.5"
-        style={{
-          opacity: cardOpacity,
-          transform: isOpenVisible ? 'scale(1)' : 'scale(0.96)',
-          transitionProperty: 'opacity, transform',
-          transitionDuration: cardTransitionDuration,
-        }}
-      >
+      {/* Top-Right Close Button (viewport-pinned in maximized mode so it never overflows) */}
+      {isMaximized && (
         <button
           ref={closeBtnRef}
           type="button"
@@ -574,99 +995,243 @@ export function PhotoLightbox({
             handleClose()
           }}
           aria-label="Close photo"
-          className="absolute -top-3.5 -right-3.5 z-30 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-[#12354e]/95 text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition-transform duration-150 hover:scale-105 hover:bg-[#12354e] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:-top-4 sm:-right-4 sm:h-10 sm:w-10"
+          className="fixed top-3 right-3 z-30 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-[#12354e]/95 text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition-transform duration-150 hover:scale-105 hover:bg-[#12354e] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:top-4 sm:right-4"
         >
-          <X className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={2.5} />
+          <X className="h-5 w-5" strokeWidth={2.5} />
         </button>
+      )}
+
+      {/* Subtle Desktop Left / Right Navigation Arrows */}
+      {isMulti && canPrev && !isZoomed && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            navigateTo(activeIndex - 1)
+          }}
+          aria-label="Previous photo"
+          className="fixed top-1/2 left-3 z-20 hidden h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-black/45 text-white shadow-lg backdrop-blur-xs transition-all hover:scale-105 hover:bg-black/65 active:scale-95 sm:flex"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
+      )}
+
+      {isMulti && canNext && !isZoomed && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            navigateTo(activeIndex + 1)
+          }}
+          aria-label="Next photo"
+          className="fixed top-1/2 right-3 z-20 hidden h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-black/45 text-white shadow-lg backdrop-blur-xs transition-all hover:scale-105 hover:bg-black/65 active:scale-95 sm:flex"
+        >
+          <ChevronRight className="h-5 w-5" />
+        </button>
+      )}
+
+      {/* White-Bordered Photo Frame with Clipped Zoomable Image Viewport */}
+      <div
+        ref={frameRef}
+        className={`relative inline-block bg-white shadow-[0_24px_64px_rgba(0,0,0,0.58),0_8px_22px_rgba(0,0,0,0.34)] transition-all ease-out ${
+          isMaximized
+            ? 'rounded-lg p-1.5 sm:rounded-xl sm:p-2'
+            : 'rounded-[10px] p-2 sm:rounded-xl sm:p-2.5'
+        }`}
+        style={{
+          opacity: cardOpacity,
+          transform: isOpenVisible ? 'scale(1)' : 'scale(0.96)',
+          transitionProperty: 'opacity, transform',
+          transitionDuration: cardTransitionDuration,
+        }}
+      >
+        {!isMaximized && (
+          <button
+            ref={closeBtnRef}
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation()
+              handleClose()
+            }}
+            aria-label="Close photo"
+            className="absolute -top-3.5 -right-3.5 z-30 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-white bg-[#12354e]/95 text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition-transform duration-150 hover:scale-105 hover:bg-[#12354e] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:-top-4 sm:-right-4 sm:h-10 sm:w-10"
+          >
+            <X className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={2.5} />
+          </button>
+        )}
 
         {isCurrentFailed ? (
           <div className="flex h-40 w-60 items-center justify-center rounded-[4px] bg-[#f4f1ea] px-4 text-center text-xs font-medium text-[#5c6f7f]">
             Photo unavailable
           </div>
         ) : (
-          <StopPhotoImg
-            key={`${currentPhoto.rawUrl}-${activeIndex}`}
-            ref={imgRef}
-            rawUrl={currentPhoto.rawUrl}
-            alt={
-              isMulti
-                ? `${currentPhoto.alt} (${activeIndex + 1} of ${photos.length})`
-                : currentPhoto.alt
+          <div
+            ref={imageViewportRef}
+            data-testid="lightbox-image-viewport"
+            onDoubleClick={handleImageDoubleClick}
+            style={
+              maximizedSize
+                ? {
+                    width: `${maximizedSize.width}px`,
+                    height: `${maximizedSize.height}px`,
+                  }
+                : undefined
             }
-            draggable={false}
-            decoding="async"
-            onLoad={() => {
-              if (phaseRef.current === 'fading-in') {
-                finishFadeIn()
+            className={`relative overflow-hidden rounded-[4px] sm:rounded-[5px] ${
+              isZoomed ? 'cursor-grab active:cursor-grabbing' : 'cursor-zoom-in'
+            }`}
+          >
+            <StopPhotoImg
+              key={`${currentPhoto.rawUrl}-${activeIndex}`}
+              ref={imgRef}
+              rawUrl={currentPhoto.rawUrl}
+              alt={
+                isMulti
+                  ? `${currentPhoto.alt} (${activeIndex + 1} of ${photos.length})`
+                  : currentPhoto.alt
               }
-            }}
-            onFinalError={() => {
-              setFailedUrls((prev) =>
-                prev.includes(currentPhoto.rawUrl)
-                  ? prev
-                  : [...prev, currentPhoto.rawUrl],
-              )
-              if (phaseRef.current === 'fading-in') {
-                finishFadeIn()
+              draggable={false}
+              decoding="async"
+              onLoad={(e) => {
+                const img = e.currentTarget
+                if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                  setNaturalDims({
+                    w: img.naturalWidth,
+                    h: img.naturalHeight,
+                  })
+                }
+                if (phaseRef.current === 'fading-in') {
+                  finishFadeIn()
+                }
+              }}
+              onFinalError={() => {
+                setFailedUrls((prev) =>
+                  prev.includes(currentPhoto.rawUrl)
+                    ? prev
+                    : [...prev, currentPhoto.rawUrl],
+                )
+                if (phaseRef.current === 'fading-in') {
+                  finishFadeIn()
+                }
+              }}
+              style={{
+                transform: `translate3d(${zoom.panX}px, ${zoom.panY}px, 0) scale(${zoom.scale})`,
+                transformOrigin: 'center center',
+                transition: isZoomInteracting
+                  ? 'none'
+                  : 'transform 160ms ease-out',
+                willChange: isZoomed ? 'transform' : undefined,
+              }}
+              className={
+                maximizedSize
+                  ? 'block h-full w-full object-contain select-none'
+                  : isMaximized
+                    ? 'block h-auto w-auto max-h-[calc(100dvh-76px)] max-w-[calc(100vw-24px)] select-none sm:max-h-[calc(100dvh-96px)] sm:max-w-[calc(100vw-48px)]'
+                    : 'block h-auto w-auto max-h-[calc(100dvh-136px)] max-w-[calc(100vw-56px)] select-none sm:max-h-[calc(100dvh-156px)] sm:max-w-[calc(100vw-112px)]'
               }
-            }}
-            className="block h-auto w-auto max-h-[calc(100dvh-136px)] max-w-[calc(100vw-56px)] rounded-[4px] select-none sm:max-h-[calc(100dvh-156px)] sm:max-w-[calc(100vw-112px)] sm:rounded-[5px]"
-          />
+            />
+          </div>
         )}
       </div>
 
-      {/* Multi-Photo Indicators & Attribution Below Frame */}
-      {(isMulti || currentPhoto.attribution) && (
-        <div className="mt-3.5 flex max-w-[calc(100vw-40px)] flex-col items-center gap-1.5 sm:mt-4">
-          {isMulti && (
-            <div
-              data-lightbox-controls="true"
-              className="flex items-center gap-2.5 rounded-full bg-black/45 px-3 py-1.5 backdrop-blur-xs"
+      {/* Bottom Controls Bar: Zoom Controls + Multi-Photo Dots + Attribution */}
+      <div className="mt-2.5 flex max-w-[calc(100vw-24px)] flex-wrap items-center justify-center gap-2 sm:mt-3">
+        {/* Zoom Controls Pill (Pinch / Wheel / Tap) */}
+        {!isCurrentFailed && (
+          <div
+            data-lightbox-controls="true"
+            className="flex items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-white backdrop-blur-xs"
+          >
+            <button
+              type="button"
+              disabled={zoom.scale <= 1.01}
+              onClick={(e) => {
+                e.stopPropagation()
+                applyZoom(zoom.scale / 1.4, zoom.panX, zoom.panY)
+              }}
+              aria-label="Zoom out"
+              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-35"
             >
-              <div
-                className="flex items-center gap-1.5"
-                role="tablist"
-                aria-label="Photo selector"
-              >
-                {photos.map((photo, idx) => {
-                  const isCurrent = idx === activeIndex
-                  return (
-                    <button
-                      key={`lb-dot-${photo.rawUrl}-${idx}`}
-                      type="button"
-                      role="tab"
-                      aria-selected={isCurrent}
-                      aria-label={`Photo ${idx + 1} of ${photos.length}`}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        navigateTo(idx)
-                      }}
-                      className="flex cursor-pointer items-center justify-center rounded-full p-0.5 focus:outline-none"
-                    >
-                      <span
-                        className={`block h-1.5 rounded-full transition-all duration-200 ${
-                          isCurrent
-                            ? 'w-4 bg-white'
-                            : 'w-1.5 bg-white/40 hover:bg-white/70'
-                        }`}
-                      />
-                    </button>
-                  )
-                })}
-              </div>
-              <span className="font-mono-code text-[0.6875rem] font-semibold text-white/90">
-                {activeIndex + 1} / {photos.length}
-              </span>
-            </div>
-          )}
+              <ZoomOut className="h-3.5 w-3.5" />
+            </button>
 
-          {currentPhoto.attribution && (
-            <p className="max-w-full truncate rounded-md bg-black/40 px-2.5 py-0.5 text-[0.6875rem] font-medium text-white/85 backdrop-blur-xs">
-              {currentPhoto.attribution}
-            </p>
-          )}
-        </div>
-      )}
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                if (isZoomed) resetZoom()
+                else applyZoom(2, 0, 0)
+              }}
+              title={isZoomed ? 'Tap to reset zoom' : 'Tap to zoom 2x'}
+              className="inline-flex min-w-[3.25rem] cursor-pointer items-center justify-center gap-1 rounded-full px-1.5 py-0.5 font-mono-code text-[0.6875rem] font-bold hover:bg-white/15"
+            >
+              <span>{zoomPercent}%</span>
+              {isZoomed && <RotateCcw className="h-2.5 w-2.5 opacity-80" />}
+            </button>
+
+            <button
+              type="button"
+              disabled={zoom.scale >= MAX_ZOOM - 0.05}
+              onClick={(e) => {
+                e.stopPropagation()
+                applyZoom(zoom.scale * 1.4, zoom.panX, zoom.panY)
+              }}
+              aria-label="Zoom in"
+              className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ZoomIn className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+        {isMulti && (
+          <div
+            data-lightbox-controls="true"
+            className="flex items-center gap-2.5 rounded-full bg-black/55 px-3 py-1.5 backdrop-blur-xs"
+          >
+            <div
+              className="flex items-center gap-1.5"
+              role="tablist"
+              aria-label="Photo selector"
+            >
+              {photos.map((photo, idx) => {
+                const isCurrent = idx === activeIndex
+                return (
+                  <button
+                    key={`lb-dot-${photo.rawUrl}-${idx}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={isCurrent}
+                    aria-label={`Photo ${idx + 1} of ${photos.length}`}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      navigateTo(idx)
+                    }}
+                    className="flex cursor-pointer items-center justify-center rounded-full p-0.5 focus:outline-none"
+                  >
+                    <span
+                      className={`block h-1.5 rounded-full transition-all duration-200 ${
+                        isCurrent
+                          ? 'w-4 bg-white'
+                          : 'w-1.5 bg-white/40 hover:bg-white/70'
+                      }`}
+                    />
+                  </button>
+                )
+              })}
+            </div>
+            <span className="font-mono-code text-[0.6875rem] font-semibold text-white/90">
+              {activeIndex + 1} / {photos.length}
+            </span>
+          </div>
+        )}
+
+        {currentPhoto.attribution && (
+          <p className="max-w-full truncate rounded-md bg-black/45 px-2.5 py-0.5 text-[0.6875rem] font-medium text-white/85 backdrop-blur-xs">
+            {currentPhoto.attribution}
+          </p>
+        )}
+      </div>
     </div>,
     document.body,
   )
