@@ -51,8 +51,13 @@ import {
 } from '../utils/stopImages'
 import { bookingAttachmentToLightboxPhoto } from '../utils/bookingAttachments'
 import { formatNoOrphans, formatRichTextForDisplay } from '../utils/typography'
+import { resolveStopVisitDayStatus } from '../utils/openingHours'
 import type { LightboxPhoto, LightboxVariant } from './PhotoLightbox'
 import { StopPhotoImg } from './StopPhotoImg'
+import {
+  VisitDayStatusBadge,
+  VisitDayStatusDetails,
+} from './VisitDayStatusBadge'
 
 function StopHeaderPhoto({
   stop,
@@ -458,6 +463,9 @@ export function TimelinePanel({
   const [fallbackTransits, setFallbackTransits] = useState<
     Record<string, TransitLeg>
   >({})
+  const [expandedHoursStopId, setExpandedHoursStopId] = useState<string | null>(
+    null,
+  )
   const requestedKeysRef = useRef<Set<string>>(new Set())
   const { tokens } = activePalette
 
@@ -895,6 +903,8 @@ export function TimelinePanel({
                     const locLabel = getStopLocationLabel(stop)
                     const purposeMeta = getStopPurpose(stop.purpose)
                     const PurposeIcon = purposeMeta?.icon
+                    const visitDayStatus = resolveStopVisitDayStatus(stop, day)
+                    const isHoursExpanded = expandedHoursStopId === stop.id
 
                     return (
                       <div key={stop.id}>
@@ -995,9 +1005,9 @@ export function TimelinePanel({
                               />
                             )}
 
-                            {/* Footer: Purpose on left, Pin & Maps actions on right */}
+                            {/* Footer: Purpose & Open/Closed status on left, Pin & Maps actions on right */}
                             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--wada-border)] pt-2.5">
-                              <div className="min-w-0">
+                              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                                 {purposeMeta && PurposeIcon && (
                                   <span
                                     className="inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[0.6875rem] font-semibold"
@@ -1012,6 +1022,18 @@ export function TimelinePanel({
                                       {purposeMeta.label}
                                     </span>
                                   </span>
+                                )}
+
+                                {visitDayStatus && (
+                                  <VisitDayStatusBadge
+                                    resolved={visitDayStatus}
+                                    expanded={isHoursExpanded}
+                                    onToggle={() =>
+                                      setExpandedHoursStopId((curr) =>
+                                        curr === stop.id ? null : stop.id,
+                                      )
+                                    }
+                                  />
                                 )}
                               </div>
 
@@ -1048,6 +1070,10 @@ export function TimelinePanel({
                                 </a>
                               </div>
                             </div>
+
+                            {visitDayStatus && isHoursExpanded && (
+                              <VisitDayStatusDetails resolved={visitDayStatus} />
+                            )}
                           </div>
                         </div>
 

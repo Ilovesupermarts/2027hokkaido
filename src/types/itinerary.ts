@@ -43,34 +43,62 @@ export interface StopPhoto {
   mimeType?: string;
 }
 
+export type VisitDayOpenStatus = 'open' | 'closed'
+
+export interface StopOperatingHours {
+  /** Evaluated or manually selected status for the stop's visit date. */
+  status?: VisitDayOpenStatus
+  /** When true, `status` overrides automatic rule evaluation. */
+  manualOverride?: boolean
+  /** Human-readable opening hours summary (e.g. "09:30–18:00 daily"). */
+  hoursSummary?: string
+  /**
+   * Closure / opening schedule rule evaluated dynamically against the day's date.
+   * Supports weekdays ("Closed Wed"), nth-weekday-of-month ("3rd Tue", "1st & 3rd Mon",
+   * "第3火曜", "Tu[3] off"), seasonal rules ("Wed (Nov-Apr)"), and date ranges ("Dec 31-Jan 3").
+   */
+  closedRule?: string
+  /** Optional 7-day weekday schedule strings from Google Places API. */
+  weekdayDescriptions?: string[]
+  /** Optional notes or sub-facility caveats (e.g. "Cafe closed Thu; retail open daily"). */
+  notes?: string
+  /** Official website URL if found during lookup. */
+  websiteUrl?: string
+  /** Source label (e.g. "Official website", "Google Maps", "OpenStreetMap", "Manual"). */
+  source?: string
+  /** Date when hours were last verified (YYYY-MM-DD). */
+  verifiedAt?: string
+}
+
 export interface ItineraryStop {
-  id: string;
-  dayId: string;
-  time: string;
-  duration: string;
-  showTime?: boolean;
-  title: string;
-  location?: string;
-  purpose?: string;
-  japaneseName: string;
-  category: StopCategory;
-  neighborhood: string;
-  address: string;
-  googlePlaceId?: string;
-  lat: number;
-  lng: number;
-  headerImage?: string;
-  headerImageAlt?: string;
-  headerImageAttribution?: string;
-  headerPhotos?: StopPhoto[];
-  summary: string;
-  familyTip: string;
-  bookingStatus: BookingStatus;
-  estimatedCostJpy?: string;
-  mustSee?: boolean;
-  kidFavorite?: boolean;
-  tags: string[];
-  transitToNext?: TransitLeg;
+  id: string
+  dayId: string
+  time: string
+  duration: string
+  showTime?: boolean
+  title: string
+  location?: string
+  purpose?: string
+  japaneseName: string
+  category: StopCategory
+  neighborhood: string
+  address: string
+  googlePlaceId?: string
+  lat: number
+  lng: number
+  headerImage?: string
+  headerImageAlt?: string
+  headerImageAttribution?: string
+  headerPhotos?: StopPhoto[]
+  summary: string
+  familyTip: string
+  bookingStatus: BookingStatus
+  estimatedCostJpy?: string
+  mustSee?: boolean
+  kidFavorite?: boolean
+  tags: string[]
+  transitToNext?: TransitLeg
+  operatingHours?: StopOperatingHours
 }
 
 export interface DayFlight {

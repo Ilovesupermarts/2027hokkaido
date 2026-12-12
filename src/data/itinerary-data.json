@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-12T11:49:05.440Z",
+  "updatedAt": "2026-12-12T12:02:13.423Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -96,7 +96,14 @@
               "alt": "Haneda Airport",
               "attribution": "Photo · MNXANL (Wikimedia Commons)"
             }
-          ]
+          ],
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "Open 24 hours daily",
+            "closedRule": "Open daily",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d1-s2",
@@ -117,7 +124,14 @@
           "bookingStatus": "booked",
           "tags": [
             "Station / Airport / Transit"
-          ]
+          ],
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "Daily ~05:00–00:30 (shops & dining mostly 10:00–21:00)",
+            "closedRule": "Open daily",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         }
       ],
       "endAccommodationTransit": {
@@ -186,7 +200,14 @@
           ],
           "headerImage": "stop-photos/d2-s1-tokyo-station.jpg",
           "headerImageAlt": "Tokyo Station",
-          "headerImageAttribution": "Photo · wdung wai wong (Google Maps)"
+          "headerImageAttribution": "Photo · wdung wai wong (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "Daily ~05:00–00:30 (ekiben shops open from ~05:30)",
+            "closedRule": "Open daily",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d2-s2",
@@ -233,7 +254,14 @@
           ],
           "headerImage": "stop-photos/d2-s2-shin-hakodate-hokuto-station.jpg",
           "headerImageAlt": "Shin-Hakodate-Hokuto Station",
-          "headerImageAttribution": "Photo · Masaaki Okuyama (Google Maps)"
+          "headerImageAttribution": "Photo · Masaaki Okuyama (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "Daily ~06:00–23:30 (car rental counters typically 08:00–20:00)",
+            "closedRule": "Open daily",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d2-s3",
@@ -286,7 +314,15 @@
           ],
           "headerImage": "stop-photos/d2-s3-road-station-nanairo-nanae.jpg",
           "headerImageAlt": "Road Station Nanairo-Nanae",
-          "headerImageAttribution": "Photo · 陳庠箖 (Google Maps)"
+          "headerImageAttribution": "Photo · 陳庠箖 (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "09:00–18:00 daily",
+            "closedRule": "Closed Dec 31-Jan 3",
+            "websiteUrl": "https://nanairo-nanae.jp/",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d2-s4",
@@ -345,7 +381,16 @@
           "headerImage": "stop-photos/d2-s4-lucky-pierrot-nanae-t-geshita-ge.jpg",
           "headerImageAlt": "Lucky Pierrot Nanae Tōgeshita General Head Shop (ラッキーピエロ 峠下総本店)",
           "headerImageAttribution": "Photo · ふくちゃん (Google Maps)",
-          "location": "Lucky Pierrot Nanae Tōgeshita General Head Shop, 337-11 Tōgeshita, Nanae, Kameda District, Hokkaido 041-1102"
+          "location": "Lucky Pierrot Nanae Tōgeshita General Head Shop, 337-11 Tōgeshita, Nanae, Kameda District, Hokkaido 041-1102",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "10:00–22:00 daily (L.O. 21:30)",
+            "closedRule": "Open daily",
+            "notes": "Kofukudo room opens Sat, Sun & public holidays",
+            "websiteUrl": "https://luckypierrot.jp/shop/togeshita/",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d2-s5",
@@ -414,7 +459,15 @@
           ],
           "headerImage": "stop-photos/d2-s5-kanemori-red-brick-warehouse.jpg",
           "headerImageAlt": "Kanemori Red Brick Warehouse",
-          "headerImageAttribution": "Photo · ちよこみんと (Google Maps)"
+          "headerImageAttribution": "Photo · ちよこみんと (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "09:30–19:00 daily (Beer Hall Sat/Sun 11:00–21:30)",
+            "closedRule": "Open daily",
+            "websiteUrl": "https://hakodate-kanemori.com/",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d2-s6",
@@ -467,7 +520,15 @@
           ],
           "headerImage": "stop-photos/d2-s6-hakodate-meijikan.jpg",
           "headerImageAlt": "Hakodate Meijikan はこだて明治館",
-          "headerImageAttribution": "Photo · 石原勢基 (Google Maps)"
+          "headerImageAttribution": "Photo · 石原勢基 (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "09:30–18:00 daily",
+            "closedRule": "Open daily",
+            "websiteUrl": "https://www.hakodate-factory.com/meijikan/",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         }
       ],
       "startAccommodationTransit": {
@@ -558,7 +619,16 @@
           ],
           "headerImage": "stop-photos/d3-s1-hakodate-morning-market-ekini-ma.jpg",
           "headerImageAlt": "Hakodate Morning Market Ekini Market 函館朝市 駅二市場",
-          "headerImageAttribution": "Photo · Wannam Pantip (Google Maps)"
+          "headerImageAttribution": "Photo · Wannam Pantip (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "05:30–14:00 (May–Oct); Squid fishing 07:00–14:00",
+            "closedRule": "Open daily",
+            "notes": "Live squid fishing tank closes 3rd Wednesday (Jan–Jun, Oct–Nov) & Dec 31–Jan 4 — open on Sun 20 Jun",
+            "websiteUrl": "https://asaichi-ekini.com/",
+            "source": "Hakodate Official Guide",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d3-s2",
@@ -611,7 +681,15 @@
           ],
           "headerImage": "stop-photos/d3-s2-gory-kaku-tower.jpg",
           "headerImageAlt": "Goryōkaku Tower",
-          "headerImageAttribution": "Photo · 五稜郭タワー (Google Maps)"
+          "headerImageAttribution": "Photo · 五稜郭タワー (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "09:00–18:00 daily (last ticket 17:50)",
+            "closedRule": "Open daily",
+            "websiteUrl": "https://www.goryokaku-tower.co.jp/price/",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "stop-1796860728893",
@@ -677,6 +755,15 @@
             "duration": "51 min",
             "distanceKm": 44,
             "label": "Car · 44 km"
+          },
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "Shop 09:30–17:30 daily; Cafe 10:30–16:00 (L.O. 15:30)",
+            "closedRule": "Open daily",
+            "notes": "Cafe (Kissa-shitsu) is closed every Thursday; retail shop open daily — both open on Sun 20 Jun",
+            "websiteUrl": "https://www.rokkatei.co.jp/shop/hakodate/",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
           }
         },
         {
@@ -745,7 +832,16 @@
           ],
           "headerImage": "stop-photos/d3-s3-roadside-station-shikabe-geyser-.jpg",
           "headerImageAlt": "Roadside Station Shikabe Geyser Park (道の駅 しかべ間歇泉公園)",
-          "headerImageAttribution": "Photo · 道の駅 しかべ間歇泉公園 (Google Maps)"
+          "headerImageAttribution": "Photo · 道の駅 しかべ間歇泉公園 (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "09:00–17:00 (Mar 20–Nov 30); Steaming 09:00–15:30; Shokudo 11:00–14:00",
+            "closedRule": "Closed Wed (Jan 1-Mar 19); Dec 30-Jan 1; Jan 4-6",
+            "notes": "No regular holidays in summer (Mar 20–Dec 31)",
+            "websiteUrl": "https://shikabe-tara.com/information",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d3-s4",
@@ -783,7 +879,15 @@
           ],
           "headerImage": "stop-photos/d3-s4-aeon-kamiiso-store.jpg",
           "headerImageAlt": "Aeon Kamiiso Store イオン上磯店",
-          "headerImageAttribution": "Photo · SyuYou O RF (Google Maps)"
+          "headerImageAttribution": "Photo · SyuYou O RF (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "Food 08:00–22:00; Non-food 09:00–20:00; Specialty shops 10:00–20:00",
+            "closedRule": "Open daily",
+            "websiteUrl": "https://www.aeon-hokkaido.jp/aeon/shop/kamiiso/",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "stop-1796544107397",
@@ -833,7 +937,16 @@
           "summary": "If the evening sky is clear and spirits are high, cap off your night with one of Japan’s three most celebrated panoramas! Glide effortlessly to the summit in three minutes aboard the spacious ropeway gondola, where smooth elevator access brings you right out to the viewing deck overlooking Hakodate’s glittering hourglass-shaped bay.&nbsp;",
           "familyTip": "",
           "bookingStatus": "walk-in",
-          "tags": []
+          "tags": [],
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "10:00–22:00 daily (Apr 20–Sep 30; last ascent 21:30)",
+            "closedRule": "Open daily",
+            "notes": "Annual maintenance closure is in autumn (Oct–Nov), not June; subject to high winds",
+            "websiteUrl": "https://334.co.jp/ropeway/price/",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         }
       ],
       "startAccommodationTransit": {
@@ -911,7 +1024,16 @@
               "url": "stop-photos/d4-s1-roadside-rest-area-toyoura-5.jpg",
               "alt": "Roadside Rest Area Toyoura"
             }
-          ]
+          ],
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "Market 09:00–17:00; Takeout 10:00–16:00 (L.O. 15:30)",
+            "closedRule": "Closed Wed (Nov-Apr); Dec 31-Jan 5",
+            "notes": "Open daily May–Oct with no regular holidays",
+            "websiteUrl": "https://www.michi-no-eki.jp/stations/views/18863",
+            "source": "Official Michi-no-Eki",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d4-s2",
@@ -964,7 +1086,14 @@
               "url": "stop-photos/d4-s2-lake-toya-waterfront-5.jpg",
               "alt": "Lake Toya Waterfront"
             }
-          ]
+          ],
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "Open 24 hours daily (public lakeside promenade)",
+            "closedRule": "Open daily",
+            "source": "Official Tourism",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d4-s3",
@@ -1010,7 +1139,16 @@
               "url": "stop-photos/d4-s3-toya-national-park-silo-observat-4.jpg",
               "alt": "Toya National Park Silo Observation Deck"
             }
-          ]
+          ],
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "Shop 08:30–18:00 (May–Oct); Observation deck accessible 24h",
+            "closedRule": "Open daily",
+            "notes": "2F Restaurant 11:30–13:30; adjacent Soba Labo closed Wednesdays",
+            "websiteUrl": "https://toyako.biz/",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d4-s4",
@@ -1067,7 +1205,15 @@
           ],
           "headerImage": "stop-photos/d4-s4-niseko-view-plaza-rest-area.jpg",
           "headerImageAlt": "Niseko View Plaza Rest Area",
-          "headerImageAttribution": "Photo · 328sakura (Google Maps)"
+          "headerImageAttribution": "Photo · 328sakura (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "Info Plaza 09:00–17:30; Farmers Market 08:30–17:00 (late Apr–Oct)",
+            "closedRule": "Closed Dec 31-Jan 3",
+            "websiteUrl": "https://www.niseko-ta.jp/about/michinoeki/",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "stop-1796488766154",
@@ -1128,7 +1274,16 @@
           ],
           "headerImage": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko.jpg",
           "headerImageAlt": "Ostrich Arishima 2nd farm Niseko",
-          "headerImageAttribution": "Photo · たかえりさん（えり） (Google Maps)"
+          "headerImageAttribution": "Photo · たかえりさん（えり） (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "Pasture open daily (late Apr–mid-Nov); Cafe 10:00–16:00 (Mon, Fri–Sun & holidays)",
+            "closedRule": "Open Apr 24-Nov 20",
+            "notes": "Cafe & dorayaki shop (Dachou-ya) is closed Tue–Thu — both pasture and cafe are open on Mon 21 Jun",
+            "websiteUrl": "http://ostrichfarm.strikingly.com",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d4-s5",
@@ -1195,7 +1350,15 @@
           ],
           "headerImage": "stop-photos/d4-s5-niseko-takahashi-dairy-farm-milk.jpg",
           "headerImageAlt": "Niseko Takahashi Dairy Farm MILK KOBO",
-          "headerImageAttribution": "Photo · Ken Chow (Google Maps)"
+          "headerImageAttribution": "Photo · Ken Chow (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "09:30–18:00 daily (summer hours)",
+            "closedRule": "Closed Jan 1",
+            "websiteUrl": "https://niseko-takahashi.jp/milkkobo/",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         }
       ],
       "startAccommodationTransit": {
@@ -1293,6 +1456,14 @@
             "duration": "15 min",
             "distanceKm": 11,
             "label": "Car · 11 km"
+          },
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "09:00–18:00 daily (mid-Apr–Nov)",
+            "closedRule": "Open daily",
+            "websiteUrl": "https://www.kinoko-oukoku.com/shopinfo/shop_niki/",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
           }
         },
         {
@@ -1357,7 +1528,16 @@
           ],
           "headerImage": "stop-photos/d5-s1-nitori-tourist-orchard-yamamoto-.jpg",
           "headerImageAlt": "Nitori Tourist Orchard / Yamamoto Orchard",
-          "headerImageAttribution": "Photo · US (Google Maps)"
+          "headerImageAttribution": "Photo · US (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "09:00–17:00 daily (last entry 16:00; fruit picking mid-Jun–early Nov)",
+            "closedRule": "Closed Sat-Sun (Nov 21-Apr 30); Dec 26-Jan 6",
+            "notes": "No regular holidays during summer/autumn picking season",
+            "websiteUrl": "https://www.fruits-nitori.jp/guide.html",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d5-s2",
@@ -1426,7 +1606,16 @@
           ],
           "headerImage": "stop-photos/d5-s2-aotsuka-shokudo.jpg",
           "headerImageAlt": "Aotsuka Shokudo (民宿 青塚食堂)",
-          "headerImageAttribution": "Photo · Shinji Takamatsu (Google Maps)"
+          "headerImageAttribution": "Photo · Shinji Takamatsu (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "10:00–19:00 (Sat/Sun until 20:00; L.O. ~18:00–19:00)",
+            "closedRule": "Open daily",
+            "notes": "No fixed weekly holiday; occasional irregular closures (confirm day before)",
+            "websiteUrl": "https://otaru.gr.jp/shop/minsyuku-aotsukashokudo",
+            "source": "Otaru Tourism Assoc.",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d5-s3",
@@ -1500,7 +1689,16 @@
           ],
           "headerImage": "stop-photos/d5-s3-sakaimachi-street-sakaimachi-hon.jpg",
           "headerImageAlt": "Sakaimachi Street & Sakaimachi Hondori",
-          "headerImageAttribution": "Photo · hatake yoshi (Google Maps)"
+          "headerImageAttribution": "Photo · hatake yoshi (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "Most shops 09:00–18:00 daily (LeTAO, Kitaichi Glass, Music Box Museum)",
+            "closedRule": "Open daily",
+            "notes": "Major anchor shops open daily; Kitaichi Hall meal menu is Thu/Sat/Sun only (cafe open daily)",
+            "websiteUrl": "https://otaru-sakaimachi.com/",
+            "source": "Official Association",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d5-s5",
@@ -1558,7 +1756,14 @@
           ],
           "headerImage": "stop-photos/d5-s5-otaru-canal.jpg",
           "headerImageAlt": "Otaru Canal",
-          "headerImageAttribution": "Photo · まめ (Google Maps)"
+          "headerImageAttribution": "Photo · まめ (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "Open 24 hours daily (public canal promenade)",
+            "closedRule": "Open daily",
+            "source": "Official Tourism",
+            "verifiedAt": "2026-12-12"
+          }
         }
       ],
       "endAccommodationTransit": {
@@ -1654,7 +1859,16 @@
           ],
           "headerImage": "stop-photos/d6-s1-sapporo-central-wholesale-market.jpg",
           "headerImageAlt": "Sapporo Central Wholesale Market (Curb Market / Jogai Ichiba)",
-          "headerImageAttribution": "Photo · tom miya (Google Maps)"
+          "headerImageAttribution": "Photo · tom miya (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "06:00–15:00 daily (restaurants typically 07:00–15:00)",
+            "closedRule": "Closed Jan 1",
+            "notes": "Curb Market (Jogai Ichiba) is open daily including Wednesdays, though the adjacent wholesale auction hall & a few individual stalls close Wed",
+            "websiteUrl": "https://www.jyogaishijyo.com/",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "stop-1797076116497",
@@ -1704,7 +1918,16 @@
           "summary": "Operated directly by Nemuro seafood wholesaler Sugiyama Suisan, Kaisendon Umedo Sapporo Store is a cozy, family-run market eatery tucked inside the Sapporo Central Wholesale Curb Market. Visiting early in the morning lets you experience fresh Hokkaido seafood bowls, crab miso soup, and grilled crab legs straight from a working wholesaler before the midday lunch rush arrives.<p>​<strong><u>Highlights &amp; What to Do</u></strong></p><p>​<strong>Signature Kaisendon Bowls: </strong>Order the house-recommended Umedon, Tokusen Kaisendon, or Kani-Uni-don—packed with fresh Hokkaido toppings like snow crab, sea urchin (uni), scallops, salmon, ikura, and sweet shrimp, paired with flavorful crab miso soup.</p><p>​<strong>Grilled Crab Legs &amp; Live Tank Selections:</strong> Add an order of charcoal-grilled king crab leg (yaki taraba)—which reviewers praise for being juicy and easy to peel—or select a whole live crab from the front tanks to be steamed or grilled to order.</p><p>​<strong>Warm, Easy Ordering: </strong>Known for welcoming, helpful staff and an English photo menu, making it straightforward to order for a group without language stress.</p><p>​<strong><u>Visitor Info &amp; Practical Tips</u></strong></p><p>​Opening Hours: 7:00 AM – 3:00 PM daily (Last Order 2:30 PM; open on Wednesdays, closed only Jan 1–4).</p><p>​Parking &amp; Atmosphere: Shared free parking is available at the Sapporo Curb Market, and the dining area is completely non-smoking. Because seating is compact and market parking fills up quickly around midday, arriving between 8:00 AM and 9:30 AM gives you the calmest experience and easiest parking for a Toyota Voxy.</p><p>​Payment: Cash, major credit cards (Visa, Mastercard, Amex, JCB), IC cards (Suica, PASMO, Apple Pay), and QR payments (PayPay, Alipay, WeChat Pay) are accepted.</p><p>​Budget Note: Standard seafood bowls and grilled crab leg portions are generally well-priced (typically around ¥1,500–¥4,000), while whole live king crabs are priced by weight and can run quite high—confirm the per-kilogram price before picking one from the tank.</p><p>​Itinerary Fit: Roughly 41 minutes (31.9 km) from Grand Park Otaru and 16 minutes (5.3 km) from Shiroi Koibito Park—making it a convenient morning breakfast stop if you choose a room-only stay in Otaru.</p>",
           "familyTip": "",
           "bookingStatus": "walk-in",
-          "tags": []
+          "tags": [],
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "07:00–15:00 daily (L.O. 14:30)",
+            "closedRule": "Closed Jan 1",
+            "notes": "Confirmed open on Wednesdays (no weekly holiday; closed New Year only)",
+            "websiteUrl": "https://www.jyogaishijyo.com/%E3%81%8A%E5%BA%97%E3%81%AE%E7%B4%B9%E4%BB%8B/%E3%81%86%E3%82%81%E3%81%87%E5%A0%82",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d6-s2",
@@ -1773,7 +1996,15 @@
           ],
           "headerImage": "stop-photos/d6-s2-shiroi-koibito-park.jpg",
           "headerImageAlt": "Shiroi Koibito Park",
-          "headerImageAttribution": "Photo · 白い恋人パーク (Google Maps)"
+          "headerImageAttribution": "Photo · 白い恋人パーク (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "10:00–19:00 daily (paid area last entry 16:30)",
+            "closedRule": "Closed Jan 1-2",
+            "websiteUrl": "https://www.shiroikoibitopark.jp/daily-report/",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "stop-1796786574443",
@@ -1834,6 +2065,14 @@
             "duration": "17 min",
             "distanceKm": 13.1,
             "label": "Car · 13 km"
+          },
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "2F Restaurant 11:00–15:00 (L.O. 14:30); 1F Shop 09:30–17:30",
+            "closedRule": "Closed Jan 1-2",
+            "websiteUrl": "https://www.sato-suisan.co.jp/restaurant/oldriver.html",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
           }
         },
         {
@@ -1900,6 +2139,15 @@
             "duration": "1 hr 5 min",
             "distanceKm": 80.1,
             "label": "Car · 80 km"
+          },
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "10:00–17:00 daily (last entry 15:00); 1F Shop 09:00–18:00",
+            "closedRule": "Open daily",
+            "notes": "No fixed weekly holiday, but occasional irregular maintenance closures occur; June 2027 tickets open 15 Apr 2027",
+            "websiteUrl": "https://www.e-tix.jp/royce-cct/en/",
+            "source": "Official ticket site",
+            "verifiedAt": "2026-12-12"
           }
         }
       ],
@@ -1991,7 +2239,15 @@
           ],
           "headerImage": "stop-photos/d7-s1-farm-tomita.jpg",
           "headerImageAlt": "Farm Tomita",
-          "headerImageAttribution": "Photo · 楊漢祥 (Google Maps)"
+          "headerImageAttribution": "Photo · 楊漢祥 (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "08:30–17:30 / 18:00 daily (summer season)",
+            "closedRule": "Open daily",
+            "websiteUrl": "https://www.farm-tomita.co.jp/",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d7-s2",
@@ -2055,7 +2311,16 @@
           ],
           "headerImage": "stop-photos/d7-s2-panoramic-flower-gardens-shikisa.jpg",
           "headerImageAlt": "Panoramic Flower Gardens Shikisai-no-oka",
-          "headerImageAttribution": "Photo · 虎子猫 (Google Maps)"
+          "headerImageAttribution": "Photo · 虎子猫 (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "08:40–17:30 daily (Jun–Sep; Alpaca farm closes 17:00)",
+            "closedRule": "Closed Dec 31-Jan 1",
+            "notes": "2F Restaurant Phlox Hall closed Wednesdays; Mugisai-no-oka Udon closed Tuesdays — both open Thu 24 Jun",
+            "websiteUrl": "https://www.shikisainooka.jp/about/guide/",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d7-s3",
@@ -2109,7 +2374,15 @@
           ],
           "headerImage": "stop-photos/d7-s3-shirogane-blue-pond-aoiike.jpg",
           "headerImageAlt": "Shirogane Blue Pond (Aoiike)",
-          "headerImageAttribution": "Photo · Richa Jain (Google Maps)"
+          "headerImageAttribution": "Photo · Richa Jain (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "Open daily sunrise–sunset",
+            "closedRule": "Closed 2nd Sunday of June",
+            "notes": "Closes only on 2nd Sunday of June for Biei Healthy Marathon (13 Jun 2027) — open Thu 24 Jun",
+            "source": "Biei Tourism",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d7-s4",
@@ -2178,7 +2451,16 @@
           ],
           "headerImage": "stop-photos/d7-s4-campana-rokkatei.jpg",
           "headerImageAlt": "Campana Rokkatei (カンパーナ六花亭)",
-          "headerImageAttribution": "Photo · だんご (Google Maps)"
+          "headerImageAttribution": "Photo · だんご (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "Shop & Cafe 10:30–16:00 daily (Cafe L.O. 15:30)",
+            "closedRule": "Open daily",
+            "notes": "Weekday closures only apply during Nov–Jan off-season; open daily in June",
+            "websiteUrl": "https://www.rokkatei.co.jp/facilities/%E3%82%AB%E3%83%B3%E3%83%91%E3%83%BC%E3%83%8A%E5%85%AD%E8%8A%B1%E4%BA%AD-5/",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d7-s5",
@@ -2246,7 +2528,16 @@
           ],
           "headerImage": "stop-photos/d7-s5-furano-marche-furano-marche-2.jpg",
           "headerImageAlt": "Furano Marche & Furano Marche 2",
-          "headerImageAttribution": "Photo · フラノマルシェ1 (Google Maps)"
+          "headerImageAttribution": "Photo · フラノマルシェ1 (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "10:00–19:00 daily (summer mid-Jun–Aug 31)",
+            "closedRule": "Closed Nov 9-13; Dec 31-Jan 1",
+            "notes": "Main halls open daily; one small tenant (Onigiri Nigirimanma) closes Thursdays",
+            "websiteUrl": "https://marche.furano.jp/",
+            "source": "Furano Tourism Assoc.",
+            "verifiedAt": "2026-12-12"
+          }
         }
       ],
       "startAccommodationTransit": {
@@ -2322,7 +2613,15 @@
           ],
           "headerImage": "stop-photos/d8-s1-roadside-station-salmon-park-chi.jpg",
           "headerImageAlt": "Roadside Station Salmon Park Chitose",
-          "headerImageAttribution": "Photo · 道の駅 サーモンパーク千歳 (Google Maps)"
+          "headerImageAttribution": "Photo · 道の駅 サーモンパーク千歳 (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "09:00–17:00 daily (food court 10:00–16:00; Salmon King 10:00–15:00)",
+            "closedRule": "Open daily",
+            "websiteUrl": "https://www.salmonpark.com/",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d8-s2",
@@ -2381,7 +2680,15 @@
           ],
           "headerImage": "stop-photos/d8-s2-new-chitose-airport-3-hours-gour.jpg",
           "headerImageAlt": "New Chitose Airport — 3+ Hours Gourmet & Shopping Finale",
-          "headerImageAttribution": "Photo · LIN LIN (Google Maps)"
+          "headerImageAttribution": "Photo · LIN LIN (Google Maps)",
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "Terminal 05:00–23:30 daily (most shops & dining 08:00–20:00)",
+            "closedRule": "Open daily",
+            "websiteUrl": "https://www.hokkaido-airports.com/ja/new-chitose/service/",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         },
         {
           "id": "d8-s3",
@@ -2402,7 +2709,14 @@
           "bookingStatus": "booked",
           "tags": [
             "Station / Airport / Transit"
-          ]
+          ],
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "Open 24 hours daily",
+            "closedRule": "Open daily",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         }
       ],
       "startAccommodationTransit": {
@@ -2450,7 +2764,14 @@
           "bookingStatus": "booked",
           "tags": [
             "Station / Airport / Transit"
-          ]
+          ],
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "Open 24 hours daily",
+            "closedRule": "Open daily",
+            "source": "Official website",
+            "verifiedAt": "2026-12-12"
+          }
         }
       ],
       "startAccommodationTransit": {

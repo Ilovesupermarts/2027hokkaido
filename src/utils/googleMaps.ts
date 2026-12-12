@@ -1415,3 +1415,157 @@ export async function googleFetchPlacePhotos(
     }
   }
 }
+
+export interface GooglePlaceOpeningHoursResult {
+  placeId: string
+  placeName?: string
+  businessStatus?: string
+  weekdayDescriptions: string[]
+  websiteUri?: string
+  error?: string
+}
+
+const placeOpeningHoursCache = new Map<string, GooglePlaceOpeningHoursResult>()
+
+/**
+ * Fetches regular opening hours, business status, and official website for a stop
+ * using Google Maps Places API (New). Automatically resolves missing placeIds via
+ * coordinate-biased Text Search.
+ */
+export async function googleFetchPlaceOpeningHours(
+  target: {
+    placeId?: string
+    title: string
+    japaneseName?: string
+    location?: string
+    lat?: number
+    lng?: number
+  },
+  options: {
+    apiKey?: string
+    forceRefresh?: boolean
+    signal?: AbortSignal
+  } = {},
+): Promise<GooglePlaceOpeningHoursResult> {
+  const apiKey = (options.apiKey ?? loadGoogleMapsApiKey()).trim()
+  if (!apiKey) {
+    return {
+      placeId: target.placeId ?? '',
+      weekdayDescriptions: [],
+      error:
+        'Add your Google Maps API key in Publish & Sync to fetch Google Maps opening hours.',
+    }
+  }
+
+  let resolvedPlaceId = target.placeId?.trim() || ''
+  let resolvedPlaceName = target.title.trim()
+
+  if (!resolvedPlaceId) {
+    const biasCoords =
+      typeof target.lat === 'number' &&
+      typeof target.lng === 'number' &&
+      Number.isFinite(target.lat) &&
+      Number.isFinite(target.lng) &&
+      (target.lat !== 0 || target.lng !== 0)
+        ? { lat: target.lat, lng: target.lng }
+        : null
+
+    const candidateQueries = [
+      target.japaneseName?.trim(),
+      target.title.replace(/\([^)]*\)/g, '').trim(),
+      target.location?.trim(),
+    ].filter((q): q is string => Boolean(q && q.length >= 2))
+
+    for (const q of candidateQueries) {
+      const results = await googlePlacesTextSearch(q, {
+        apiKey,
+        biasCoords,
+        regionCode: 'jp',
+        pageSize: 3,
+        signal: options.signal,
+      })
+      if (results && results.length > 0) {
+        resolvedPlaceId = results[0].placeId
+        resolvedPlaceName = results[0].name || resolvedPlaceName
+        break
+      }
+    }
+  }
+
+  if (!resolvedPlaceId) {
+    return {
+      placeId: '',
+      weekdayDescriptions: [],
+      error: `Could not find a Google Maps Place ID for "${target.title}".`,
+    }
+  }
+
+  if (!options.forceRefresh) {
+    const cached = placeOpeningHoursCache.get(resolvedPlaceId)
+    if (cached) return cached
+  }
+
+  try {
+    const res = await fetch(
+      `https://places.googleapis.com/v1/places/${encodeURIComponent(resolvedPlaceId)}`,
+      {
+        method: 'GET',
+        headers: {
+          'X-Goog-Api-Key': apiKey,
+          'X-Goog-FieldMask':
+            'id,displayName,businessStatus,regularOpeningHours,websiteUri',
+        },
+        signal: options.signal,
+      },
+    )
+
+    if (!res.ok) {
+      const errMsg = await parseGoogleErrorSummary(res)
+      return {
+        placeId: resolvedPlaceId,
+        placeName: resolvedPlaceName,
+        weekdayDescriptions: [],
+        error: `Google Places Hours error: ${errMsg}`,
+      }
+    }
+
+    const data = (await res.json()) as {
+      displayName?: { text?: string }
+      businessStatus?: string
+      websiteUri?: string
+      regularOpeningHours?: {
+        weekdayDescriptions?: string[]
+      }
+    }
+
+    const result: GooglePlaceOpeningHoursResult = {
+      placeId: resolvedPlaceId,
+      placeName: data.displayName?.text?.trim() || resolvedPlaceName,
+      businessStatus: data.businessStatus?.trim() || undefined,
+      weekdayDescriptions: (data.regularOpeningHours?.weekdayDescriptions ?? [])
+        .map((line) => line.trim())
+        .filter(Boolean),
+      websiteUri: data.websiteUri?.trim() || undefined,
+    }
+
+    placeOpeningHoursCache.set(resolvedPlaceId, result)
+    return result
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      return {
+        placeId: resolvedPlaceId,
+        placeName: resolvedPlaceName,
+        weekdayDescriptions: [],
+      }
+    }
+    return {
+      placeId: resolvedPlaceId,
+      placeName: resolvedPlaceName,
+      weekdayDescriptions: [],
+      error:
+        err instanceof Error
+          ? err.message
+          : 'Failed to load opening hours from Google Maps.',
+    }
+  }
+}
