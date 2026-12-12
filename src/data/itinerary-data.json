@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-11T23:46:41.606Z",
+  "updatedAt": "2026-12-12T00:03:02.349Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -2524,7 +2524,7 @@
       "familyPerk": "",
       "status": "booked",
       "stopId": "",
-      "privateFileCount": 1
+      "privateFileCount": 2
     },
     {
       "id": "acc-1796604693596",
@@ -2779,7 +2779,7 @@
   "bookingSecrets": {
     "version": 1,
     "keyId": "b991cb9203243f20",
-    "iv": "+atIcJ/Dot4wZYfa",
-    "ciphertext": "1AR4GPhHGd45PMYGMgJktnMtUu/3H96Z4Zy2ychjkooz0rKihbZfXiU1huGlzRv809cMwYHhocWclfOb/fYTpFkUfD7kWEqIhrppRnwrbSmBCBKQq1aRZm54XjEmFBTk32uSB3Rl9o2VAS+SstT60CsHbN47gxYZVb9jbMlypNeOOHQ3wZ/+/Q9Zqqh22FbQ863XOYg6Jhhx2M6Hyx9DlHjx5/mAcXu+ajPLauZz6BBPzgS8cBNfgjLVUUVSdCw/Ji1sHNGlgK5XYSeWx/a2MMFZKfC70ApRSGCtwsF/HUQuORn6g4mWu5FR/RzdLRpmqR4N2qziFuMpqrm3lIk+k5dR40BDLuEpdnb76Wjk5yK7waaIpBWMHb2lSV2YhaAcdWLVjEDHseRI+1s5A7a7bQyDHXyyvn64OKy2fbiSLKosqX/pCe6dwR0o/ocKQoSywTrR+AR6UFS5D27eRksZFWiN10kiQNSn5gSaEC7nfknR9a0FsbMwm2UlbpIEghVOSyFZdm1XQbxRBhgJK0w0wYh8owW6bvyjrtWIwBuYP0Ka0PCZZLG7gFjWoxO2umh7ii8Uq5gyU9NwP39TcRURVYcHXKh6MwSiNIYLXhU2T51EaSRwiLc5hKM96tO2LEY8QxhAQXibzkNYae5J+cklpr4/30NPUFipnBLU7hTfwcwE/bgPkAK1qqNQLr27V5WN8vTCrAR9MSvsgQVZXbrgymKiHllGW/nd74/9BoHcagYFi97guYmczOwTf/y/6ePoS/RCXF6g8BHtkAEiPQKP/DltS9XwL+oWyj6DqAd/vHWNfVPRQrw+87Uoxp/gop11+d+bv1feJmFFDke++tNV2pj7"
+    "iv": "ZuaWxyr+nodPqGhT",
+    "ciphertext": "ZpIwX+x31Fq5uJ+5WjIUeTImu3k6VsRC0xZOc8Vd087ARnGd6VV7WccPD3vGjeCVnF8RtP/q9QZRrEdg99k5QvBiyC5L9PeThK5R7bQY497UxcbMXHcX+sBINwdjChnkgmJI+z5PiVBLh4rulg4gGK+CRRnIQUV9bNbnG6qEVN8NCXVvGuWFvTqgBaKoGyc62ni8ZSBirF5Rxuxu9z9Qvn17OcwBWnYJXkdkQLUqn5v920nPzxJZDndLGgbPiR3JxVC9jHCzFjHU7Lo/eLtfV2epE6gGZBHXy13Klz18F6KG/onReVIBDl1myZIUD5n9ub+Fhd2GUCnybZfla7rg2zsQKXO4ArtqfPn+xKku/km8rJ2TbiDGTp6JurAbPkLulckgcH3mJnwSXtwdCfbK1hK+KHnYQhNshAEj45c7urTigdayAGmGs9OR0cIDSSVjSpasIPY/QNGr8OLMRw133gFCfiMeK1LndGzT0kekBLsjZn9jnyjt/QqGyeQkMrX4pK3n/EGq/8kZLQsYB9SxgOc8y29Wgjja5QypjnnF5664UcJUdA+NDlnGVNbvseIMCCInLFcrh5F9oY5Rys8/tUAFA7y5nR1fDneV5u8BigZBikfv+5uZtbnGxQJPDjBK/NfVk7nuWRdmUso1VFW69TvmwPayb0KDcrtGUlxXlJrJ9ueBMRUwTQlWwmogLCi0Btp/sWr0d+1q82sI/Z7CzktGMXRib0CaeF81ZEU2BJA5JgR2156uD/45PrGUXZHhgg7lOAMSE4xFF57MYQrMjMRKxS9eNymCw99+MsS64eMeXsdKD7BUgCBnS7znm7UdWuo3mjRb6tvu2WEphtN0CE/D2HzrHbJ0Fbbz+AJum4CNRgrWz1BaVmUWyMzuS9STcc6l260cOqpHbpBkqNGVJ4smYjpsoT1YnUHPafPJMyP7+97dpc5J7jc7wZERs1tbAOB+ivkpwmKXIcedypjVVMUCttszJXzHLjTWQ9ABABfHt3U42CH1V3y9tpNdpWZmzFiA3/a0yPFyZYGSN+m937u5VM+jN8CXXslRy5gy1Ti9bGQa/MEL4CmYaUYMQhNLtsQ13KSQanNAUzL8FkAjz94eiw/EDduDGaGkACCJASL1orVjAkf9WmVBV9g9thIGwL9I2HH6qbEtgGfFJLfiV0Y3dBcc2ztDHpRhfs5+xo16x7XylRlVQDuMaDlEfIb2VUHcvP9jRc1IY3iFpf7ND5TPc+LIsJTKqPPTH3un9Cg2OPTwGOIZ+bO7zaZxxYr5wsCIjO2/XqiqgY+KWJ5ExYlCmGXqLe96VHJAZZ5vzM0nUW0GnOsxQnxtBAq0K7PGhHj8SOUQ4d20MdmPM+y8RXchylGb9tkfJVTXRK2ZgD9hZr9E+F6otwcdn01XP9EnRFiEMmcjq9IiInQ7nuFE9vRqfLlS72vJhdF2feqRW92XluXZ09mrJwINhSq92LMCvqOA8tVgVnZcNRwkabP6nKLYn/xGL0OUcFnMYoLTEHUshxwYqQPcmht4gRTI0cSpr4BE+mz7ceKOFOuielMGXOuhR/siUFyLa0ccIQ20ZRAquIUgGYguBlxrxicEq4EW9HPVCDYeJ6RqmKH+QPSwRqHcRbQ40w2LrKdjWAkmKCZYqhdjNPsxdqlRpDpm795RYfCrOe0xSOj/DfX6JUFBQwM73+xthYInsP41EITJk9htLNz/2k543ohEdI4+6Dk8tA8YahPSmf2LHQzffMiWrkg="
   }
 }
