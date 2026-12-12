@@ -1,7 +1,4 @@
 import {
-  ExternalLink,
-  FileText,
-  ImageIcon,
   Loader2,
   Maximize2,
   ZoomIn,
@@ -44,15 +41,14 @@ interface PdfDocumentViewerProps {
   maximized?: boolean
 }
 
-const MIN_ZOOM = 1
+/** 1 = page width fits the screen (shown as 100%). */
+const FIT_WIDTH_ZOOM = 1
 const MAX_ZOOM = 4
 const ZOOM_STEP = 1.25
 const DOUBLE_TAP_MS = 300
 const DOUBLE_TAP_PX = 24
-
-function clampZoom(value: number): number {
-  return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, value))
-}
+/** The zoom % fades away this long after the last zoom change. */
+const ZOOM_LABEL_HIDE_MS = 1000
 
 type ViewerMode = 'native-loading' | 'native' | 'images' | 'embed' | 'none'
 
@@ -84,7 +80,7 @@ export function PdfDocumentViewer({
   maximized = false,
 }: PdfDocumentViewerProps) {
   const [zoom, setZoom] = useState(1)
-  const [currentPage, setCurrentPage] = useState(1)
+  const currentPageRef = useRef(1)
   const [isPanning, setIsPanning] = useState(false)
   const [mode, setMode] = useState<ViewerMode>(() =>
     canLoadNativePdf(doc.fileId) ? 'native-loading' : getFallbackMode(doc),
@@ -95,6 +91,12 @@ export function PdfDocumentViewer({
   const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null)
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const zoomRef = useRef(1)
+  /** Smallest zoom allowed: "whole page on screen" (never above fit-width). */
+  const minZoomRef = useRef(FIT_WIDTH_ZOOM)
+  const pendingFitPageRef = useRef<number | null>(null)
+  const lastFitPageZoomRef = useRef<number | null>(null)
+  const [zoomLabelVisible, setZoomLabelVisible] = useState(false)
+  const [mouseActive, setMouseActive] = useState(false)
   const pendingAnchorRef = useRef<ZoomAnchor | null>(null)
   const isNative = mode === 'native' || mode === 'native-loading'
   const pageCount = isNative ? nativePageCount : doc.pages.length
@@ -145,7 +147,10 @@ export function PdfDocumentViewer({
   const applyZoom = useCallback(
     (nextZoom: number, viewportX?: number, viewportY?: number) => {
       const el = scrollRef.current
-      const bounded = clampZoom(nextZoom)
+      const bounded = Math.min(
+        MAX_ZOOM,
+        Math.max(minZoomRef.current, nextZoom),
+      )
       if (!el || Math.abs(bounded - zoomRef.current) < 0.001) return
       const vx = viewportX ?? el.clientWidth / 2
       const vy = viewportY ?? el.clientHeight / 2
@@ -180,7 +185,89 @@ export function PdfDocumentViewer({
     () => applyZoom(zoomRef.current / ZOOM_STEP),
     [applyZoom],
   )
-  const resetZoom = useCallback(() => applyZoom(1), [applyZoom])
+  const resetZoom = useCallback(
+    () => applyZoom(FIT_WIDTH_ZOOM),
+    [applyZoom],
+  )
+
+  /** Zoom at which the current page fits entirely on screen (width AND height). */
+  const computeFitPageZoom = useCallback((): number => {
+    const el = scrollRef.current
+    if (!el) return FIT_WIDTH_ZOOM
+    const pageEls = el.querySelectorAll<HTMLElement>('[data-pdf-page]')
+    const pageEl = pageEls[Math.max(0, currentPageRef.current - 1)] ?? pageEls[0]
+    if (!pageEl || pageEl.offsetHeight === 0) return FIT_WIDTH_ZOOM
+    const heightAtFitWidth = pageEl.offsetHeight / zoomRef.current
+    const gutter = 24
+    const fit = (el.clientHeight - gutter) / heightAtFitWidth
+    return Math.min(FIT_WIDTH_ZOOM, Math.max(0.2, fit))
+  }, [])
+
+  /** Shortcut: whole page on screen; tap again to go back to page width. */
+  const fitPageToScreen = useCallback(() => {
+    // Already showing the whole page (and not zoomed since)? Go back to width.
+    const atFitPage =
+      lastFitPageZoomRef.current !== null &&
+      Math.abs(zoomRef.current - lastFitPageZoomRef.current) < 0.001
+    let target: number
+    if (atFitPage) {
+      target = FIT_WIDTH_ZOOM
+      lastFitPageZoomRef.current = null
+    } else {
+      const fit = computeFitPageZoom()
+      minZoomRef.current = Math.min(FIT_WIDTH_ZOOM, fit)
+      target = fit
+      lastFitPageZoomRef.current = fit
+    }
+    if (Math.abs(target - zoomRef.current) < 0.001) return
+    pendingAnchorRef.current = null
+    pendingFitPageRef.current = currentPageRef.current
+    zoomRef.current = target
+    setZoom(target)
+  }, [computeFitPageZoom])
+
+  // After "fit page", line the current page up with the top of the view
+  useLayoutEffect(() => {
+    const el = scrollRef.current
+    const page = pendingFitPageRef.current
+    if (!el || page === null) return
+    pendingFitPageRef.current = null
+    const pageEl = el.querySelectorAll<HTMLElement>('[data-pdf-page]')[page - 1]
+    el.scrollLeft = 0
+    el.scrollTop = pageEl ? Math.max(0, pageEl.offsetTop - 8) : 0
+  }, [zoom])
+
+  // Show the zoom % while zooming; fade it 1s after the last change
+  const firstZoomRenderRef = useRef(true)
+  useEffect(() => {
+    if (firstZoomRenderRef.current) {
+      firstZoomRenderRef.current = false
+      return
+    }
+    setZoomLabelVisible(true)
+    const t = window.setTimeout(
+      () => setZoomLabelVisible(false),
+      ZOOM_LABEL_HIDE_MS,
+    )
+    return () => window.clearTimeout(t)
+  }, [zoom])
+
+  // Desktop: reveal the −/+ buttons while the mouse moves over the page
+  const mouseTimerRef = useRef<number | null>(null)
+  const handleMouseActivity = useCallback(() => {
+    setMouseActive(true)
+    if (mouseTimerRef.current !== null) window.clearTimeout(mouseTimerRef.current)
+    mouseTimerRef.current = window.setTimeout(() => {
+      setMouseActive(false)
+      mouseTimerRef.current = null
+    }, ZOOM_LABEL_HIDE_MS + 500)
+  }, [])
+  useEffect(
+    () => () => {
+      if (mouseTimerRef.current !== null) window.clearTimeout(mouseTimerRef.current)
+    },
+    [],
+  )
 
   // Track which page is in the middle of the viewport
   const updateCurrentPage = useCallback(() => {
@@ -192,7 +279,7 @@ export function PdfDocumentViewer({
     pageEls.forEach((pageEl, idx) => {
       if (pageEl.offsetTop <= middle) found = idx + 1
     })
-    setCurrentPage(found)
+    currentPageRef.current = found
   }, [pageCount])
 
   // Keyboard zoom shortcuts
@@ -231,6 +318,7 @@ export function PdfDocumentViewer({
     const onTouchStart = (e: TouchEvent) => {
       if (e.touches.length === 2) {
         const [a, b] = [e.touches[0], e.touches[1]]
+        minZoomRef.current = Math.min(FIT_WIDTH_ZOOM, computeFitPageZoom())
         pinch = {
           startDist: Math.max(
             1,
@@ -302,7 +390,7 @@ export function PdfDocumentViewer({
       el.removeEventListener('touchend', onTouchEnd)
       el.removeEventListener('wheel', onWheel)
     }
-  }, [applyZoom, hasPages])
+  }, [applyZoom, computeFitPageZoom, hasPages])
 
   // Desktop mouse drag-to-pan
   const panRef = useRef<{
@@ -347,12 +435,9 @@ export function PdfDocumentViewer({
   }, [isPanning])
 
   const pageAreaHeightCls = maximized
-    ? 'h-[calc(100dvh-176px)] sm:h-[calc(100dvh-186px)]'
-    : 'h-[calc(100dvh-210px)] sm:h-[calc(100dvh-220px)]'
+    ? 'h-[calc(100dvh-124px)] sm:h-[calc(100dvh-134px)]'
+    : 'h-[calc(100dvh-158px)] sm:h-[calc(100dvh-168px)]'
 
-  const toolbarBtnCls =
-    // 44px touch targets on phones/tablets; compact 36px with a mouse
-    'flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#12354e] transition-colors hover:bg-[#12354e]/10 active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 pointer-fine:h-9 pointer-fine:w-9'
 
   return (
     <div
@@ -362,98 +447,66 @@ export function PdfDocumentViewer({
           : 'w-[calc(100vw-56px)] max-w-[920px] sm:w-[calc(100vw-112px)]'
       }`}
     >
-      {/* Toolbar */}
-      <div
-        data-lightbox-controls="true"
-        className={`mb-2 flex items-center justify-between gap-2 rounded-[6px] bg-[#f4f1ea] px-1.5 py-1 ${
-          maximized ? 'pr-11 sm:pr-12' : 'pr-7 sm:pr-8'
-        }`}
-      >
-        <div className="flex min-w-0 items-center gap-1.5 pl-1 text-[#12354e]">
-          <FileText className="h-4 w-4 shrink-0" />
-          <span className="truncate text-xs font-bold sm:text-sm">
-            {doc.fileName || title}
-          </span>
-          {pageCount > 1 && (
-            <span className="shrink-0 rounded-md bg-white px-1.5 py-0.5 font-mono-code text-[0.625rem] font-semibold text-[#5c6f7f] ring-1 ring-black/10">
-              {currentPage}/{pageCount}
-            </span>
-          )}
-          {mode === 'images' && doc.fileId && (
-            <span
-              title={`Showing page images${fallbackReason ? ` (${fallbackReason.replace(/\.+$/, '')})` : ''}. Open the original PDF to select text.`}
-              className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-amber-100 px-1.5 py-0.5 text-[0.625rem] font-semibold text-amber-900"
-            >
-              <ImageIcon className="h-3 w-3" />
-              <span className="hidden sm:inline">Image preview</span>
-            </span>
-          )}
-        </div>
-
-        <div className="flex shrink-0 items-center gap-0.5">
-          {hasPages && (
-            <>
+      {/* Scrollable, zoomable page area */}
+      {isNative || mode === 'images' ? (
+        <div className="relative">
+        {hasPages && (
+          <div
+            data-lightbox-controls="true"
+            data-testid="pdf-zoom-pill"
+            className={`absolute z-10 flex items-center gap-0.5 rounded-full bg-[#1f1f1f]/85 p-1 text-white shadow-lg backdrop-blur-sm ${
+              maximized ? 'top-16 right-3 sm:top-3 sm:right-16' : 'top-3 right-3'
+            }`}
+          >
+            {mouseActive && (
               <button
                 type="button"
                 onClick={zoomOut}
-                disabled={zoom <= MIN_ZOOM + 0.001}
                 aria-label="Zoom out"
-                title="Zoom out (−)"
-                className={toolbarBtnCls}
+                className="hidden h-10 w-10 cursor-pointer items-center justify-center rounded-full hover:bg-white/15 pointer-fine:flex"
               >
-                <ZoomOut className="h-4 w-4" />
+                <ZoomOut className="h-5 w-5" />
               </button>
-              <button
-                type="button"
-                onClick={resetZoom}
-                aria-label="Reset zoom to fit width"
-                title="Fit width (0)"
-                className="h-11 min-w-12 shrink-0 cursor-pointer rounded-lg px-1 font-mono-code text-[0.6875rem] font-bold text-[#12354e] transition-colors hover:bg-[#12354e]/10 pointer-fine:h-9 pointer-fine:min-w-[3.25rem]"
-              >
-                {Math.round(zoom * 100)}%
-              </button>
+            )}
+            <span
+              aria-live="polite"
+              className={`overflow-hidden text-center font-display text-[1.0625rem] font-semibold tabular-nums transition-all duration-300 ${
+                zoomLabelVisible || mouseActive
+                  ? 'max-w-[5rem] px-2.5 opacity-100'
+                  : 'max-w-0 px-0 opacity-0'
+              }`}
+            >
+              {Math.round(zoom * 100)}%
+            </span>
+            {mouseActive && (
               <button
                 type="button"
                 onClick={zoomIn}
-                disabled={zoom >= MAX_ZOOM - 0.001}
                 aria-label="Zoom in"
-                title="Zoom in (+)"
-                className={toolbarBtnCls}
+                className="hidden h-10 w-10 cursor-pointer items-center justify-center rounded-full hover:bg-white/15 pointer-fine:flex"
               >
-                <ZoomIn className="h-4 w-4" />
+                <ZoomIn className="h-5 w-5" />
               </button>
-              {zoom > 1.001 && (
-                <button
-                  type="button"
-                  onClick={resetZoom}
-                  aria-label="Fit page width"
-                  title="Fit width"
-                  className={`${toolbarBtnCls} hidden sm:flex`}
-                >
-                  <Maximize2 className="h-4 w-4" />
-                </button>
-              )}
-            </>
-          )}
-          {doc.viewUrl && (
-            <a
-              href={doc.viewUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Open original PDF in Google Drive"
-              aria-label="Open original PDF in Google Drive"
-              className={toolbarBtnCls}
+            )}
+            {(zoomLabelVisible || mouseActive) && (
+              <span className="mx-0.5 h-6 w-px bg-white/40" aria-hidden="true" />
+            )}
+            <button
+              type="button"
+              onClick={fitPageToScreen}
+              aria-label="Fit page to screen"
+              title="Fit page to screen"
+              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full hover:bg-white/15 active:scale-95"
             >
-              <ExternalLink className="h-4 w-4" />
-            </a>
-          )}
-        </div>
-      </div>
-
-      {/* Scrollable, zoomable page area */}
-      {isNative || mode === 'images' ? (
+              <Maximize2 className="h-5 w-5" />
+            </button>
+          </div>
+        )}
         <div
           ref={setScrollNode}
+          onPointerMove={(e) => {
+            if (e.pointerType === 'mouse') handleMouseActivity()
+          }}
           data-lightbox-pan="true"
           onScroll={updateCurrentPage}
           onMouseDown={handleMouseDown}
@@ -505,7 +558,7 @@ export function PdfDocumentViewer({
           )}
           {mode === 'images' && (
             <div
-              className="flex flex-col gap-2 p-2 sm:gap-3 sm:p-3"
+              className="mx-auto flex flex-col gap-2 p-2 sm:gap-3 sm:p-3"
               style={{ width: `${zoom * 100}%` }}
             >
               {doc.pages.map((pageUrl, idx) => (
@@ -537,6 +590,7 @@ export function PdfDocumentViewer({
               ))}
             </div>
           )}
+        </div>
         </div>
       ) : mode === 'embed' && doc.embedUrl ? (
         <div
