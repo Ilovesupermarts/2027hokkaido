@@ -95,7 +95,12 @@ export function PdfDocumentViewer({
   const minZoomRef = useRef(FIT_WIDTH_ZOOM)
   const pendingFitPageRef = useRef<number | null>(null)
   const lastFitPageZoomRef = useRef<number | null>(null)
-  const [zoomLabelVisible, setZoomLabelVisible] = useState(false)
+  const [zoomLabelVisible, setZoomLabelVisible] = useState(true)
+  const [zoomPing, setZoomPing] = useState(0)
+  const showZoomPill = useCallback(() => {
+    setZoomLabelVisible(true)
+    setZoomPing((n) => n + 1)
+  }, [])
   const [mouseActive, setMouseActive] = useState(false)
   const pendingAnchorRef = useRef<ZoomAnchor | null>(null)
   const isNative = mode === 'native' || mode === 'native-loading'
@@ -163,8 +168,9 @@ export function PdfDocumentViewer({
       }
       zoomRef.current = bounded
       setZoom(bounded)
+      showZoomPill()
     },
-    [],
+    [showZoomPill],
   )
 
   // Keep the point under the pinch/cursor/viewport-centre fixed while zooming
@@ -224,7 +230,8 @@ export function PdfDocumentViewer({
     pendingFitPageRef.current = currentPageRef.current
     zoomRef.current = target
     setZoom(target)
-  }, [computeFitPageZoom])
+    showZoomPill()
+  }, [computeFitPageZoom, showZoomPill])
 
   // After "fit page", line the current page up with the top of the view
   useLayoutEffect(() => {
@@ -238,19 +245,14 @@ export function PdfDocumentViewer({
   }, [zoom])
 
   // Show the zoom % while zooming; fade it 1s after the last change
-  const firstZoomRenderRef = useRef(true)
+  // (zoomPing changes on every zoom action; the pill also shows when the PDF opens)
   useEffect(() => {
-    if (firstZoomRenderRef.current) {
-      firstZoomRenderRef.current = false
-      return
-    }
-    setZoomLabelVisible(true)
     const t = window.setTimeout(
       () => setZoomLabelVisible(false),
       ZOOM_LABEL_HIDE_MS,
     )
     return () => window.clearTimeout(t)
-  }, [zoom])
+  }, [zoomPing])
 
   // Desktop: reveal the −/+ buttons while the mouse moves over the page
   const mouseTimerRef = useRef<number | null>(null)
@@ -454,8 +456,13 @@ export function PdfDocumentViewer({
           <div
             data-lightbox-controls="true"
             data-testid="pdf-zoom-pill"
-            className={`absolute z-10 flex items-center gap-0.5 rounded-full bg-[#1f1f1f]/85 p-1 text-white shadow-lg backdrop-blur-sm ${
+            aria-hidden={zoomLabelVisible || mouseActive ? undefined : true}
+            className={`absolute z-10 flex items-center gap-0.5 rounded-full bg-[#1f1f1f]/85 p-1 text-white shadow-lg backdrop-blur-sm transition-opacity duration-300 ${
               maximized ? 'top-16 right-3 sm:top-3 sm:right-16' : 'top-3 right-3'
+            } ${
+              zoomLabelVisible || mouseActive
+                ? 'opacity-100'
+                : 'pointer-events-none opacity-0'
             }`}
           >
             {mouseActive && (
@@ -470,11 +477,7 @@ export function PdfDocumentViewer({
             )}
             <span
               aria-live="polite"
-              className={`overflow-hidden text-center font-display text-[1.0625rem] font-semibold tabular-nums transition-all duration-300 ${
-                zoomLabelVisible || mouseActive
-                  ? 'max-w-[5rem] px-2.5 opacity-100'
-                  : 'max-w-0 px-0 opacity-0'
-              }`}
+              className="px-2.5 text-center font-display text-[1.0625rem] font-semibold tabular-nums"
             >
               {Math.round(zoom * 100)}%
             </span>
@@ -488,14 +491,13 @@ export function PdfDocumentViewer({
                 <ZoomIn className="h-5 w-5" />
               </button>
             )}
-            {(zoomLabelVisible || mouseActive) && (
-              <span className="mx-0.5 h-6 w-px bg-white/40" aria-hidden="true" />
-            )}
+            <span className="mx-0.5 h-6 w-px bg-white/40" aria-hidden="true" />
             <button
               type="button"
               onClick={fitPageToScreen}
               aria-label="Fit page to screen"
               title="Fit page to screen"
+              tabIndex={zoomLabelVisible || mouseActive ? 0 : -1}
               className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full hover:bg-white/15 active:scale-95"
             >
               <Maximize2 className="h-5 w-5" />
