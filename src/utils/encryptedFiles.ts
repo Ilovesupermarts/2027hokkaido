@@ -12,7 +12,7 @@
  * viewer can recognise locked files without extra props.
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import type { ItineraryBundle, StopPhoto } from '../types/itinerary'
 import { listBookingAttachments } from './bookingSecrets'
 import {
@@ -51,11 +51,41 @@ if (typeof window !== 'undefined') {
   })
 }
 
+// Lets components re-check URLs that became known as locked after they rendered
+let registryVersion = 0
+const registryListeners = new Set<() => void>()
+let notifyScheduled = false
+function notifyRegistryChange(): void {
+  registryVersion += 1
+  if (notifyScheduled) return
+  notifyScheduled = true
+  queueMicrotask(() => {
+    notifyScheduled = false
+    for (const l of registryListeners) l()
+  })
+}
+function subscribeRegistry(listener: () => void): () => void {
+  registryListeners.add(listener)
+  return () => registryListeners.delete(listener)
+}
+function getRegistryVersion(): number {
+  return registryVersion
+}
+
 function registerRef(url: string, mimeType: string): void {
   const fileId = extractGoogleDriveFileId(url)
   if (!fileId) return
-  refsByUrl.set(url.trim(), { fileId, mimeType })
+  const key = url.trim()
+  const existing = refsByUrl.get(key)
+  if (existing?.fileId === fileId && existing.mimeType === mimeType) return
+  refsByUrl.set(key, { fileId, mimeType })
   mimeById.set(fileId, mimeType)
+  notifyRegistryChange()
+}
+
+/** Forget a failed download so the next attempt really retries. */
+export function retryDecryptedFile(fileId: string): void {
+  decryptedBlobs.delete(fileId.trim())
 }
 
 /** Registers the Drive files behind encrypted attachments (cover + PDF pages). */
@@ -118,6 +148,29 @@ export class EncryptedFileError extends Error {
   }
 }
 
+function explainDriveFailure(status: number, detail: string): string {
+  if (status === 403 && /permission denied on the service|referer|referrer/i.test(detail)) {
+    return `Google blocked the download because this browser didn't say which website is asking (Google: "${detail}"). Try opening the trip in Chrome or Safari instead of an in-app browser, or turn off "block trackers / hide referrer" settings.`
+  }
+  if (status === 404) {
+    return `This booking file is missing from Google Drive (it may have been deleted). Please tell the trip organiser. (Google: "${detail}")`
+  }
+  if (status === 403) {
+    return `Google Drive refused this booking file (${detail}). Please tell the trip organiser.`
+  }
+  return `Google Drive didn't send this booking file (${detail}). Please tell the trip organiser.`
+}
+
+async function fetchWithRetry(url: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init)
+  } catch {
+    // One retry for flaky mobile connections
+    await new Promise((r) => setTimeout(r, 800))
+    return fetch(url, init)
+  }
+}
+
 async function downloadCiphertext(fileId: string): Promise<ArrayBuffer> {
   const viewerKey = getDriveViewerApiKey()
   const oauthToken = getCachedGoogleDriveAccessToken()
@@ -127,30 +180,35 @@ async function downloadCiphertext(fileId: string): Promise<ArrayBuffer> {
       "Booking files can't be shown yet because the Drive viewer key hasn't been set up. Please tell the trip organiser.",
     )
   }
-  let res: Response
+  const base = `${DRIVE_FILES_API}/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`
+  let failure: { status: number; detail: string } | null = null
   try {
-    res = viewerKey
-      ? await fetch(
-          `${DRIVE_FILES_API}/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true&key=${encodeURIComponent(viewerKey)}`,
-        )
-      : await fetch(
-          `${DRIVE_FILES_API}/${encodeURIComponent(fileId)}?alt=media&supportsAllDrives=true`,
-          { headers: { Authorization: `Bearer ${oauthToken}` } },
-        )
-  } catch {
+    if (viewerKey) {
+      const res = await fetchWithRetry(`${base}&key=${encodeURIComponent(viewerKey)}`, {
+        // The Drive viewer key is restricted to this website, so Google must see where we are
+        referrerPolicy: 'strict-origin-when-cross-origin',
+        cache: 'no-store',
+      })
+      if (res.ok) return await res.arrayBuffer()
+      failure = { status: res.status, detail: await parseDriveApiError(res) }
+    }
+    // Admin Studio: fall back to the admin's own Drive sign-in
+    if (oauthToken) {
+      const res = await fetchWithRetry(base, {
+        headers: { Authorization: `Bearer ${oauthToken}` },
+        cache: 'no-store',
+      })
+      if (res.ok) return await res.arrayBuffer()
+      failure ??= { status: res.status, detail: await parseDriveApiError(res) }
+    }
+  } catch (err) {
     throw new EncryptedFileError(
       'drive-refused',
-      "Couldn't reach Google Drive. Check the internet connection and try again.",
+      `Couldn't reach Google Drive (${err instanceof Error ? err.message : 'network error'}). Check the internet connection and tap Try again.`,
     )
   }
-  if (!res.ok) {
-    const detail = await parseDriveApiError(res)
-    throw new EncryptedFileError(
-      'drive-refused',
-      `Google Drive didn't send this booking file (${detail}). Please tell the trip organiser.`,
-    )
-  }
-  return res.arrayBuffer()
+  const f = failure ?? { status: 0, detail: 'unknown error' }
+  throw new EncryptedFileError('drive-refused', explainDriveFailure(f.status, f.detail))
 }
 
 /** Downloads + decrypts a locked Drive file (cached in memory while unlocked). */
@@ -200,7 +258,12 @@ export interface DecryptedUrlState {
  * Resolves a locked attachment URL to a decrypted `blob:` URL for as long as
  * the calling component is mounted (revoked on unmount / URL change / lock).
  */
-export function useDecryptedObjectUrl(rawUrl?: string | null): DecryptedUrlState {
+export function useDecryptedObjectUrl(
+  rawUrl?: string | null,
+  retryToken = 0,
+): DecryptedUrlState {
+  // Re-render when a URL becomes known as a locked file after first render
+  useSyncExternalStore(subscribeRegistry, getRegistryVersion, getRegistryVersion)
   const ref = getEncryptedFileRef(rawUrl)
   const fileId = ref?.fileId ?? null
   const [keyVersion, setKeyVersion] = useState(0)
@@ -237,7 +300,7 @@ export function useDecryptedObjectUrl(rawUrl?: string | null): DecryptedUrlState
       cancelled = true
       if (createdUrl) URL.revokeObjectURL(createdUrl)
     }
-  }, [fileId, keyVersion])
+  }, [fileId, keyVersion, retryToken])
 
   if (!fileId) return { isEncrypted: false, objectUrl: null, error: null }
   if (state.fileId !== fileId) return { isEncrypted: true, objectUrl: null, error: null }

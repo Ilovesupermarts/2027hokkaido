@@ -41,6 +41,7 @@ import {
 import { listBookingAttachments } from '../utils/bookingSecrets'
 import { getDriveViewerApiKey } from '../utils/driveViewerKey'
 import { FamilyPasscodeCard } from './FamilyPasscodeScreen'
+import { LockedFileTileError } from './LockedFileError'
 import { buildGoogleMapsPlaceUrl } from '../utils/routing'
 import { getBookingScreenshots, resolveStopImageUrl } from '../utils/stopImages'
 import { formatNoOrphans } from '../utils/typography'
@@ -184,6 +185,7 @@ function ScreenshotGallery({
                   alt={shot.alt?.trim() || `${title} screenshot ${idx + 1}`}
                   loading="lazy"
                   className={`absolute inset-0 h-full w-full object-cover object-top transition-transform duration-200 group-hover:scale-[1.02]`}
+                  renderError={(message) => <LockedFileTileError message={message} />}
                 />
                 <span className="pointer-events-none absolute right-2 bottom-2 z-10 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[0.6875rem] font-bold text-white backdrop-blur-xs">
                   <Expand className="h-3 w-3" />

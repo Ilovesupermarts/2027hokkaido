@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { getEncryptedFileRef } from '../utils/encryptedFiles'
 import { resolveStopImageUrl } from '../utils/stopImages'
+import { LockedFileError } from './LockedFileError'
 import { PdfDocumentViewer, type LightboxDocument } from './PdfDocumentViewer'
 import { StopPhotoImg } from './StopPhotoImg'
 
@@ -1197,9 +1198,24 @@ export function PhotoLightbox({
             maximized={isMaximized}
           />
         ) : isCurrentFailed ? (
-          <div className="flex min-h-40 w-72 max-w-[calc(100vw-32px)] items-center justify-center rounded-[4px] bg-[#f4f1ea] px-4 py-4 text-center text-sm font-medium text-[#334155]">
-            {failedMessages[currentPhoto.rawUrl] ?? 'Photo unavailable'}
-          </div>
+          failedMessages[currentPhoto.rawUrl] ? (
+            <LockedFileError
+              message={failedMessages[currentPhoto.rawUrl]}
+              onRetry={() => {
+                const url = currentPhoto.rawUrl
+                setFailedMessages((prev) => {
+                  const next = { ...prev }
+                  delete next[url]
+                  return next
+                })
+                setFailedUrls((prev) => prev.filter((u) => u !== url))
+              }}
+            />
+          ) : (
+            <div className="flex min-h-40 w-72 max-w-[calc(100vw-32px)] items-center justify-center rounded-[4px] bg-[#f4f1ea] px-4 py-4 text-center text-sm font-medium text-[#334155]">
+              Photo unavailable
+            </div>
+          )
         ) : (
           <div
             ref={imageViewportRef}

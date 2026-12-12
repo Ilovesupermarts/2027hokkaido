@@ -81,9 +81,8 @@ export function App() {
   const { bundle } = useItineraryBundle()
 
   // Published "Drive viewer key": loads locked booking files & native PDFs from Drive
-  useEffect(() => {
-    setPdfViewerApiKey(bundle.pdfViewerApiKey)
-  }, [bundle.pdfViewerApiKey])
+  // Set during render (idempotent) so it is ready before any child starts a download
+  setPdfViewerApiKey(bundle.pdfViewerApiKey)
 
   // Family passcode: private booking details are decrypted into `viewBundle`
   const bookingLock = useFamilyBookingLock(bundle)

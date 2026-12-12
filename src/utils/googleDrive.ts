@@ -804,3 +804,23 @@ export async function revokeGoogleDriveFilePublicAccess(
     error: `${permError}; ${await parseDriveError(delRes)}`,
   }
 }
+
+/**
+ * Admin Studio: permanently deletes a file this app uploaded to the admin's
+ * Google Drive (best effort; returns false if Drive isn't connected or refuses).
+ */
+export async function deleteGoogleDriveFile(fileId: string): Promise<boolean> {
+  const cfg = loadGoogleDriveConfig()
+  if (!cfg.clientId.trim()) return false
+  try {
+    const token = await requestGoogleDriveAccessToken(cfg.clientId)
+    const res = await fetch(
+      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId.trim())}?supportsAllDrives=true`,
+      { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } },
+    )
+    invalidateCachedTokenOn401(res)
+    return res.ok || res.status === 404
+  } catch {
+    return false
+  }
+}
