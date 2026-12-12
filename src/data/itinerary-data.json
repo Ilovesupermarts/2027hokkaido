@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-12T08:12:19.507Z",
+  "updatedAt": "2026-12-12T11:49:05.440Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -1608,10 +1608,10 @@
             "Food & Market"
           ],
           "transitToNext": {
-            "mode": "drive",
-            "duration": "14 min",
-            "distanceKm": 5.4,
-            "label": "Car · 5.4 km"
+            "mode": "walk",
+            "duration": "2 min",
+            "distanceKm": 0.13,
+            "label": "Walk · 130 m"
           },
           "location": "CENTRAL WHOLESALE SEAFOOD MARKET, 〒060-0011 Hokkaido, Sapporo, Chuo Ward, Kita 11 Jōnishi, 21-chōme−1−７ ウエストコート２１ 214",
           "googlePlaceId": "ChIJrwYFxLEpC18RjjrtgIj8wOk",
@@ -1655,6 +1655,56 @@
           "headerImage": "stop-photos/d6-s1-sapporo-central-wholesale-market.jpg",
           "headerImageAlt": "Sapporo Central Wholesale Market (Curb Market / Jogai Ichiba)",
           "headerImageAttribution": "Photo · tom miya (Google Maps)"
+        },
+        {
+          "id": "stop-1797076116497",
+          "dayId": "day-6",
+          "time": "",
+          "duration": "",
+          "title": "Kaisendon Umedo Sapporo Store うめぇ堂",
+          "location": "Kaisendon Umedo Sapporo Store, 22-chōme-1-26 Kita 11 Jōnishi, Chuo Ward, Sapporo, Hokkaido 060-0011",
+          "purpose": "breakfast",
+          "japaneseName": "",
+          "category": "food",
+          "neighborhood": "22-chōme-1-26 Kita 11 Jōnishi, Chuo Ward, Sapporo, Hokkaido 060-0011",
+          "address": "Kaisendon Umedo Sapporo Store, 22-chōme-1-26 Kita 11 Jōnishi, Chuo Ward, Sapporo, Hokkaido 060-0011",
+          "googlePlaceId": "ChIJ94ltubEpC18RCqRgQ0DqWPM",
+          "lat": 43.07047,
+          "lng": 141.32021,
+          "headerPhotos": [
+            {
+              "url": "stop-photos/stop-1797076116497-kaisendon-umedo-sapporo-store.jpg",
+              "alt": "Kaisendon Umedo Sapporo Store うめぇ堂",
+              "attribution": "Photo · wing chan (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797076116497-kaisendon-umedo-sapporo-store-2.jpg",
+              "alt": "Kaisendon Umedo Sapporo Store うめぇ堂",
+              "attribution": "Photo · うめぇ堂 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797076116497-kaisendon-umedo-sapporo-store-3.jpg",
+              "alt": "Kaisendon Umedo Sapporo Store うめぇ堂",
+              "attribution": "Photo · うめぇ堂 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797076116497-kaisendon-umedo-sapporo-store-4.jpg",
+              "alt": "Kaisendon Umedo Sapporo Store うめぇ堂",
+              "attribution": "Photo · 2lo (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797076116497-kaisendon-umedo-sapporo-store-5.jpg",
+              "alt": "Kaisendon Umedo Sapporo Store うめぇ堂",
+              "attribution": "Photo · Torsten Lux (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/stop-1797076116497-kaisendon-umedo-sapporo-store.jpg",
+          "headerImageAlt": "Kaisendon Umedo Sapporo Store うめぇ堂",
+          "headerImageAttribution": "Photo · wing chan (Google Maps)",
+          "summary": "Operated directly by Nemuro seafood wholesaler Sugiyama Suisan, Kaisendon Umedo Sapporo Store is a cozy, family-run market eatery tucked inside the Sapporo Central Wholesale Curb Market. Visiting early in the morning lets you experience fresh Hokkaido seafood bowls, crab miso soup, and grilled crab legs straight from a working wholesaler before the midday lunch rush arrives.<p>​<strong><u>Highlights &amp; What to Do</u></strong></p><p>​<strong>Signature Kaisendon Bowls: </strong>Order the house-recommended Umedon, Tokusen Kaisendon, or Kani-Uni-don—packed with fresh Hokkaido toppings like snow crab, sea urchin (uni), scallops, salmon, ikura, and sweet shrimp, paired with flavorful crab miso soup.</p><p>​<strong>Grilled Crab Legs &amp; Live Tank Selections:</strong> Add an order of charcoal-grilled king crab leg (yaki taraba)—which reviewers praise for being juicy and easy to peel—or select a whole live crab from the front tanks to be steamed or grilled to order.</p><p>​<strong>Warm, Easy Ordering: </strong>Known for welcoming, helpful staff and an English photo menu, making it straightforward to order for a group without language stress.</p><p>​<strong><u>Visitor Info &amp; Practical Tips</u></strong></p><p>​Opening Hours: 7:00 AM – 3:00 PM daily (Last Order 2:30 PM; open on Wednesdays, closed only Jan 1–4).</p><p>​Parking &amp; Atmosphere: Shared free parking is available at the Sapporo Curb Market, and the dining area is completely non-smoking. Because seating is compact and market parking fills up quickly around midday, arriving between 8:00 AM and 9:30 AM gives you the calmest experience and easiest parking for a Toyota Voxy.</p><p>​Payment: Cash, major credit cards (Visa, Mastercard, Amex, JCB), IC cards (Suica, PASMO, Apple Pay), and QR payments (PayPay, Alipay, WeChat Pay) are accepted.</p><p>​Budget Note: Standard seafood bowls and grilled crab leg portions are generally well-priced (typically around ¥1,500–¥4,000), while whole live king crabs are priced by weight and can run quite high—confirm the per-kilogram price before picking one from the tank.</p><p>​Itinerary Fit: Roughly 41 minutes (31.9 km) from Grand Park Otaru and 16 minutes (5.3 km) from Shiroi Koibito Park—making it a convenient morning breakfast stop if you choose a room-only stay in Otaru.</p>",
+          "familyTip": "",
+          "bookingStatus": "walk-in",
+          "tags": []
         },
         {
           "id": "d6-s2",
