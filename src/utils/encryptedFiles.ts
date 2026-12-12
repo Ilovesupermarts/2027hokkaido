@@ -161,13 +161,38 @@ function explainDriveFailure(status: number, detail: string): string {
   return `Google Drive didn't send this booking file (${detail}). Please tell the trip organiser.`
 }
 
+const DOWNLOAD_TIMEOUT_MS = 30_000
+
+/** fetch() that gives up after 30s instead of spinning forever. */
+async function fetchWithTimeout(url: string, init?: RequestInit): Promise<Response> {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), DOWNLOAD_TIMEOUT_MS)
+  try {
+    const res = await fetch(url, { ...init, signal: controller.signal })
+    // Read the body inside the timeout too
+    const body = await res.arrayBuffer()
+    return new Response(body, {
+      status: res.status,
+      statusText: res.statusText,
+      headers: res.headers,
+    })
+  } catch (err) {
+    if (controller.signal.aborted) {
+      throw new Error('Google Drive took longer than 30 seconds to answer')
+    }
+    throw err
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
 async function fetchWithRetry(url: string, init?: RequestInit): Promise<Response> {
   try {
-    return await fetch(url, init)
+    return await fetchWithTimeout(url, init)
   } catch {
     // One retry for flaky mobile connections
     await new Promise((r) => setTimeout(r, 800))
-    return fetch(url, init)
+    return fetchWithTimeout(url, init)
   }
 }
 

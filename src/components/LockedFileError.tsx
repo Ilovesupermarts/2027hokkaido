@@ -1,4 +1,4 @@
-import { AlertTriangle, RotateCcw } from 'lucide-react'
+import { AlertTriangle, Loader2, Lock, RotateCcw } from 'lucide-react'
 
 /**
  * Plain-English "couldn't open this private file" box with a big Try again
@@ -43,6 +43,22 @@ export function LockedFileTileError({ message }: { message: string }) {
       <AlertTriangle className="h-5 w-5 shrink-0 text-[#b45309]" aria-hidden="true" />
       <span className="line-clamp-4">{message}</span>
       <span className="text-[0.6875rem] font-bold underline">Tap to try again</span>
+    </span>
+  )
+}
+
+/** Thumbnail placeholder while a private file is downloaded and unlocked. */
+export function LockedFileTileLoading() {
+  return (
+    <span
+      data-testid="locked-file-tile-loading"
+      className="absolute inset-0 z-[5] flex flex-col items-center justify-center gap-1.5 bg-black/5 px-3 text-center text-[0.75rem] font-semibold text-[var(--wada-ink-soft,#334155)]"
+    >
+      <span className="relative inline-flex">
+        <Lock className="h-5 w-5 opacity-70" aria-hidden="true" />
+        <Loader2 className="absolute -right-3 -bottom-2 h-4 w-4 animate-spin" aria-hidden="true" />
+      </span>
+      <span>Opening private file…</span>
     </span>
   )
 }
