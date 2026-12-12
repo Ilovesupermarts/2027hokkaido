@@ -98,7 +98,7 @@ export default function PdfNativeDocument({
 
   return (
     <div
-      className="flex flex-col gap-2 p-2 sm:gap-3 sm:p-3"
+      className="mx-auto flex flex-col gap-2 p-2 sm:gap-3 sm:p-3"
       style={{ width: `${zoom * 100}%` }}
     >
       {pageSizes.map((size, idx) => (
