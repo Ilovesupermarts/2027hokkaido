@@ -17,6 +17,8 @@ interface StopPhotoImgProps
   onFinalError?: (message?: string) => void
   /** Locked files only: shown while the file is downloaded & decrypted. */
   loadingFallback?: ReactNode
+  /** Locked files only: shown (with a retry action) when the file can't be opened. */
+  renderError?: (message: string, retry: () => void) => ReactNode
 }
 
 /**
@@ -28,9 +30,16 @@ interface StopPhotoImgProps
  * shown through a temporary `blob:` URL instead (see `utils/encryptedFiles.ts`).
  */
 export function StopPhotoImg(props: StopPhotoImgProps) {
-  const decrypted = useDecryptedObjectUrl(props.rawUrl)
+  const [retryToken, setRetryToken] = useState(0)
+  const decrypted = useDecryptedObjectUrl(props.rawUrl, retryToken)
   if (decrypted.isEncrypted) {
-    return <DecryptedImg {...props} decrypted={decrypted} />
+    return (
+      <DecryptedImg
+        {...props}
+        decrypted={decrypted}
+        onRetry={() => setRetryToken((v) => v + 1)}
+      />
+    )
   }
   return <PlainStopPhotoImg {...props} />
 }
@@ -41,9 +50,12 @@ function DecryptedImg({
   alt = '',
   decrypted,
   loadingFallback,
+  renderError,
+  onRetry,
   ...rest
 }: StopPhotoImgProps & {
   decrypted: ReturnType<typeof useDecryptedObjectUrl>
+  onRetry: () => void
 }) {
   const onFinalErrorRef = useRef(onFinalError)
   useEffect(() => {
@@ -52,7 +64,7 @@ function DecryptedImg({
   useEffect(() => {
     if (decrypted.error) onFinalErrorRef.current?.(decrypted.error)
   }, [decrypted.error])
-  if (decrypted.error) return null
+  if (decrypted.error) return renderError?.(decrypted.error, onRetry) ?? null
   if (!decrypted.objectUrl) return loadingFallback ?? null
   return <img {...rest} src={decrypted.objectUrl} alt={alt} />
 }
@@ -61,6 +73,7 @@ function PlainStopPhotoImg({
   rawUrl,
   onFinalError,
   loadingFallback: _loadingFallback,
+  renderError: _renderError,
   alt = '',
   ...rest
 }: StopPhotoImgProps) {

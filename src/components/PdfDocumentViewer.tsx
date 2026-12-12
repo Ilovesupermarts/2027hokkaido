@@ -17,6 +17,7 @@ import {
   useState,
 } from 'react'
 import { canLoadNativePdf, loadPdfBytes } from '../utils/pdfSource'
+import { LockedFileError } from './LockedFileError'
 import { StopPhotoImg } from './StopPhotoImg'
 
 const PdfNativeDocument = lazy(() => import('./PdfNativeDocument'))
@@ -520,6 +521,17 @@ export function PdfDocumentViewer({
                     loading={idx < 2 ? 'eager' : 'lazy'}
                     decoding="async"
                     className="block h-auto w-full select-none"
+                    loadingFallback={
+                      <div className="flex min-h-40 items-center justify-center gap-2 text-sm font-semibold text-[#334155]">
+                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        <span>Opening private file…</span>
+                      </div>
+                    }
+                    renderError={(message, retry) => (
+                      <div className="flex justify-center p-4">
+                        <LockedFileError message={message} onRetry={retry} />
+                      </div>
+                    )}
                   />
                 </div>
               ))}

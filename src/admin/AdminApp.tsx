@@ -124,9 +124,8 @@ export function AdminApp() {
   )
 
   // Lets Admin Studio's lightbox preview booking PDFs natively too
-  useEffect(() => {
-    setPdfViewerApiKey(draft.pdfViewerApiKey)
-  }, [draft.pdfViewerApiKey])
+  // Set during render (idempotent) so it is ready before any child starts a download
+  setPdfViewerApiKey(draft.pdfViewerApiKey)
 
   // ---- Family passcode: unlock this draft's private booking details ----
   const [familyKeyVersion, setFamilyKeyVersion] = useState(0)

@@ -106,10 +106,13 @@ export function useFamilyBookingLock(bundle: ItineraryBundle): FamilyBookingLock
   else status = 'locked'
 
   const viewBundle = useMemo(() => {
-    if (status === 'unlocked' && needsKey && secrets) {
-      return mergeBookingSecrets(bundle, secrets.payload)
-    }
-    return bundle
+    const view =
+      status === 'unlocked' && needsKey && secrets
+        ? mergeBookingSecrets(bundle, secrets.payload)
+        : bundle
+    // Register locked files BEFORE anything renders them (idempotent)
+    registerBundleEncryptedAttachments(view)
+    return view
   }, [bundle, needsKey, secrets, status])
 
   // Let StopPhotoImg / PDF viewer recognise locked files

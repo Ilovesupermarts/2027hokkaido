@@ -18,6 +18,7 @@ import {
   PhotoLightbox,
   type LightboxPhoto,
 } from '../../components/PhotoLightbox'
+import { LockedFileTileError } from '../../components/LockedFileError'
 import { StopPhotoImg } from '../../components/StopPhotoImg'
 import type { StopPhoto } from '../../types/itinerary'
 import {
@@ -36,6 +37,8 @@ import {
   subscribeFamilyLockChange,
 } from '../../utils/familyLock'
 import {
+  deleteGoogleDriveFile,
+  extractGoogleDriveFileId,
   hasGoogleDriveConfig,
   normalizeGoogleDriveLinkToInlineUrl,
   subscribeGoogleDriveConfigChange,
@@ -399,9 +402,33 @@ export function BookingScreenshotUploader({
     setShowDriveLinkInput(false)
   }
 
-  const handleRemove = (index: number) => {
-    const next = normalized.filter((_, i) => i !== index)
-    onChange(next)
+  const [notice, setNotice] = useState<string | null>(null)
+
+  const handleRemove = async (index: number) => {
+    const shot = normalized[index]
+    if (!shot) return
+    const label = shot.kind === 'pdf' ? shot.fileName || 'this PDF' : 'this screenshot'
+    const ok = window.confirm(
+      `Delete ${label}?\n\nIt will be removed from this booking and deleted from your Google Drive. Tap "Update Main Site & Publish" afterwards so family phones stop showing it.`,
+    )
+    if (!ok) return
+    onChange(normalized.filter((_, i) => i !== index))
+    setError(null)
+    // Also delete the file (and any PDF page images) from Google Drive
+    const fileIds = [shot.url, ...(shot.pdfPages ?? [])]
+      .map((u) => extractGoogleDriveFileId(u))
+      .filter((id): id is string => Boolean(id))
+    if (fileIds.length === 0 || !hasGoogleDriveConfig()) {
+      setNotice('Deleted from this booking. Publish to update the family site.')
+      return
+    }
+    setNotice('Deleting from Google Drive…')
+    const results = await Promise.all(fileIds.map((id) => deleteGoogleDriveFile(id)))
+    setNotice(
+      results.every(Boolean)
+        ? 'Deleted from this booking and from Google Drive. Publish to update the family site.'
+        : 'Removed from this booking. Some copies could not be deleted from Google Drive (they are scrambled, so nobody can read them). Publish to update the family site.',
+    )
   }
 
   const hasLocalOnlyScreenshot = normalized.some((s) =>
@@ -657,6 +684,15 @@ export function BookingScreenshotUploader({
         </p>
       )}
 
+      {notice && (
+        <p
+          role="status"
+          className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-medium text-emerald-900"
+        >
+          {notice}
+        </p>
+      )}
+
       {error && (
         <p className="mt-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-medium text-red-700">
           {error}
@@ -705,6 +741,7 @@ export function BookingScreenshotUploader({
                     className={`absolute inset-0 h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03] ${
                       isPdf ? 'object-top' : ''
                     }`}
+                    renderError={(message) => <LockedFileTileError message={message} />}
                   />
                   <span className="pointer-events-none absolute top-1.5 left-1.5 z-10 flex items-center gap-1">
                     <span className="rounded-md bg-black/65 px-1.5 py-0.5 font-mono-code text-[10px] font-bold text-white">
@@ -747,12 +784,13 @@ export function BookingScreenshotUploader({
 
                 <button
                   type="button"
-                  onClick={() => handleRemove(idx)}
-                  aria-label={`Remove ${isPdf ? 'PDF' : 'screenshot'} ${idx + 1}`}
-                  title={`Remove ${isPdf ? 'PDF' : 'screenshot'}`}
-                  className="absolute top-1.5 right-1.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg bg-white/95 text-red-600 shadow-sm ring-1 ring-black/10 transition-colors hover:bg-red-600 hover:text-white"
+                  onClick={() => void handleRemove(idx)}
+                  disabled={uploading}
+                  aria-label={`Delete ${isPdf ? 'PDF' : 'screenshot'} ${idx + 1}`}
+                  className="flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-1.5 border-t border-[#E5E9F0] bg-white text-xs font-bold text-red-700 transition-colors hover:bg-red-50 active:bg-red-100 disabled:opacity-50"
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
+                  <Trash2 className="h-4 w-4" />
+                  <span>Delete</span>
                 </button>
               </div>
             )
