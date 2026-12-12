@@ -57,6 +57,7 @@ function DecryptedImg({
   decrypted: ReturnType<typeof useDecryptedObjectUrl>
   onRetry: () => void
 }) {
+  const [decodeFailed, setDecodeFailed] = useState<string | null>(null)
   const onFinalErrorRef = useRef(onFinalError)
   useEffect(() => {
     onFinalErrorRef.current = onFinalError
@@ -66,7 +67,24 @@ function DecryptedImg({
   }, [decrypted.error])
   if (decrypted.error) return renderError?.(decrypted.error, onRetry) ?? null
   if (!decrypted.objectUrl) return loadingFallback ?? null
-  return <img {...rest} src={decrypted.objectUrl} alt={alt} />
+  if (decodeFailed === decrypted.objectUrl) {
+    const msg =
+      "This booking file was unlocked but couldn't be displayed. It may need to be uploaded again."
+    return renderError?.(msg, onRetry) ?? null
+  }
+  return (
+    <img
+      {...rest}
+      src={decrypted.objectUrl}
+      alt={alt}
+      onError={() => {
+        setDecodeFailed(decrypted.objectUrl)
+        onFinalErrorRef.current?.(
+          "This booking file was unlocked but couldn't be displayed.",
+        )
+      }}
+    />
+  )
 }
 
 function PlainStopPhotoImg({

@@ -7,6 +7,10 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   base: '/2027hokkaido/',
   plugins: [react(), tailwindcss()],
+  define: {
+    // Shown in the app so we can tell which version a phone is running
+    __APP_BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+  },
   build: {
     rollupOptions: {
       input: {

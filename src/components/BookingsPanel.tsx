@@ -38,10 +38,11 @@ import {
   getBookingAttachmentCoverUrl,
   getBookingAttachmentDriveViewUrl,
 } from '../utils/bookingAttachments'
+import { getAppVersionLabel } from '../utils/appVersion'
 import { listBookingAttachments } from '../utils/bookingSecrets'
 import { getDriveViewerApiKey } from '../utils/driveViewerKey'
 import { FamilyPasscodeCard } from './FamilyPasscodeScreen'
-import { LockedFileTileError } from './LockedFileError'
+import { LockedFileTileError, LockedFileTileLoading } from './LockedFileError'
 import { buildGoogleMapsPlaceUrl } from '../utils/routing'
 import { getBookingScreenshots, resolveStopImageUrl } from '../utils/stopImages'
 import { formatNoOrphans } from '../utils/typography'
@@ -186,6 +187,7 @@ function ScreenshotGallery({
                   loading="lazy"
                   className={`absolute inset-0 h-full w-full object-cover object-top transition-transform duration-200 group-hover:scale-[1.02]`}
                   renderError={(message) => <LockedFileTileError message={message} />}
+                  loadingFallback={<LockedFileTileLoading />}
                 />
                 <span className="pointer-events-none absolute right-2 bottom-2 z-10 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1 text-[0.6875rem] font-bold text-white backdrop-blur-xs">
                   <Expand className="h-3 w-3" />
@@ -1128,6 +1130,10 @@ export function BookingsPanel({
               </button>
             </div>
           )}
+
+          <p className="pt-1 text-center text-[0.6875rem] text-[var(--wada-ink-muted)]">
+            App version {getAppVersionLabel()}
+          </p>
         </div>
         )}
       </div>

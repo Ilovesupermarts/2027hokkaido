@@ -18,7 +18,7 @@ import {
   PhotoLightbox,
   type LightboxPhoto,
 } from '../../components/PhotoLightbox'
-import { LockedFileTileError } from '../../components/LockedFileError'
+import { LockedFileTileError, LockedFileTileLoading } from '../../components/LockedFileError'
 import { StopPhotoImg } from '../../components/StopPhotoImg'
 import type { StopPhoto } from '../../types/itinerary'
 import {
@@ -742,6 +742,7 @@ export function BookingScreenshotUploader({
                       isPdf ? 'object-top' : ''
                     }`}
                     renderError={(message) => <LockedFileTileError message={message} />}
+                  loadingFallback={<LockedFileTileLoading />}
                   />
                   <span className="pointer-events-none absolute top-1.5 left-1.5 z-10 flex items-center gap-1">
                     <span className="rounded-md bg-black/65 px-1.5 py-0.5 font-mono-code text-[10px] font-bold text-white">
