@@ -532,7 +532,7 @@ async function uploadBlobToDriveFolder(
     )
     form.append('file', blob, filename)
 
-    const uploadRes = await fetch(
+    const uploadRes = await fetchDriveWithRetry(
       'https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name',
       {
         method: 'POST',
@@ -552,7 +552,7 @@ async function uploadBlobToDriveFolder(
   }
 
   // Larger files (e.g. multi-page booking PDFs) use a resumable upload session.
-  const sessionRes = await fetch(
+  const sessionRes = await fetchDriveWithRetry(
     'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name',
     {
       method: 'POST',
@@ -591,13 +591,55 @@ async function uploadBlobToDriveFolder(
   return uploaded.id
 }
 
+/** Google's own temporary errors (5xx, rate limits) are worth retrying. */
+async function isRetryableDriveError(res: Response): Promise<boolean> {
+  if (res.status >= 500 || res.status === 429) return true
+  if (res.status !== 403) return false
+  try {
+    const data = (await res.clone().json()) as {
+      error?: { errors?: { reason?: string }[] }
+    }
+    return (data.error?.errors ?? []).some((e) =>
+      /rateLimitExceeded|userRateLimitExceeded|sharingRateLimitExceeded|backendError/i.test(
+        e.reason ?? '',
+      ),
+    )
+  } catch {
+    return false
+  }
+}
+
+/** fetch() with up to 5 attempts and growing waits for Google's temporary errors. */
+export async function fetchDriveWithRetry(
+  url: string,
+  init: RequestInit,
+  attempts = 5,
+): Promise<Response> {
+  let res: Response | null = null
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    if (attempt > 0) {
+      const wait = 700 * 2 ** (attempt - 1) + Math.random() * 400
+      await new Promise((r) => setTimeout(r, wait))
+    }
+    try {
+      res = await fetch(url, init)
+    } catch (err) {
+      if (attempt === attempts - 1) throw err
+      continue
+    }
+    if (res.ok || !(await isRetryableDriveError(res))) return res
+  }
+  return res!
+}
+
 async function makeDriveFileUnlisted(
   accessToken: string,
   fileId: string,
 ): Promise<void> {
-  // Unlisted ("Anyone with the link" can view — not publicly searchable)
-  const permRes = await fetch(
-    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}/permissions`,
+  // Unlisted ("Anyone with the link" can view — not publicly searchable).
+  // Google sometimes answers 500/rate-limit right after an upload, so retry.
+  const permRes = await fetchDriveWithRetry(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}/permissions?supportsAllDrives=true`,
     {
       method: 'POST',
       headers: {
@@ -612,7 +654,7 @@ async function makeDriveFileUnlisted(
   )
   if (!permRes.ok) {
     throw new Error(
-      `Uploaded file to Google Drive, but could not set "Anyone with the link" permission: ${await parseDriveError(permRes)}`,
+      `Google Drive is having a temporary problem sharing the file (${await parseDriveError(permRes)}). Nothing was saved — please wait a minute and try again.`,
     )
   }
 }
@@ -641,7 +683,16 @@ export async function uploadFileToGoogleDrive(options: {
     options.filename,
     folderId,
   )
-  await makeDriveFileUnlisted(accessToken, fileId)
+  try {
+    await makeDriveFileUnlisted(accessToken, fileId)
+  } catch (err) {
+    // Don't leave a half-finished file behind in the admin's Drive
+    await fetch(
+      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?supportsAllDrives=true`,
+      { method: 'DELETE', headers: { Authorization: `Bearer ${accessToken}` } },
+    ).catch(() => undefined)
+    throw err
+  }
 
   return {
     fileId,
@@ -814,7 +865,7 @@ export async function deleteGoogleDriveFile(fileId: string): Promise<boolean> {
   if (!cfg.clientId.trim()) return false
   try {
     const token = await requestGoogleDriveAccessToken(cfg.clientId)
-    const res = await fetch(
+    const res = await fetchDriveWithRetry(
       `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId.trim())}?supportsAllDrives=true`,
       { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } },
     )
