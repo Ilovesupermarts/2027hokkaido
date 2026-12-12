@@ -4,6 +4,7 @@ import {
   ArrowRight,
   ArrowUp,
   BedDouble,
+  CalendarClock,
   Camera,
   Car,
   CloudSun,
@@ -25,6 +26,7 @@ import type {
   ItineraryBundle,
   ItineraryDay,
   ItineraryStop,
+  StopOperatingHours,
   StopPhoto,
   TransitMode,
 } from '../../types/itinerary'
@@ -48,6 +50,10 @@ import {
   hasGoogleMapsApiKey,
   parseGoogleMapsUrlOrCoords,
 } from '../../utils/googleMaps'
+import {
+  checkStopOperatingHours,
+  resolveStopVisitDayStatus,
+} from '../../utils/openingHours'
 import {
   buildGoogleMapsDirectionsUrl,
   calculateTransitDuration,
@@ -74,6 +80,10 @@ import {
   type HistoricalWeatherSuggestion,
 } from '../../utils/weatherAndCities'
 import { StopPhotoImg } from '../../components/StopPhotoImg'
+import {
+  VisitDayStatusBadge,
+  VisitDayStatusDetails,
+} from '../../components/VisitDayStatusBadge'
 import { getStopPurpose } from '../../data/purposes'
 import { CityAutocomplete } from '../components/CityAutocomplete'
 import { FormattedDatePicker } from '../components/FormattedDatePicker'
@@ -83,6 +93,7 @@ import {
 } from '../components/LocationAutocomplete'
 import { PurposeDropdown } from '../components/PurposeDropdown'
 import { RichTextEditor } from '../components/RichTextEditor'
+import { StopOperatingHoursField } from '../components/StopOperatingHoursField'
 import { StopPhotoPicker } from '../components/StopPhotoPicker'
 import {
   CARD_CLS,
@@ -111,6 +122,7 @@ interface StopDialogState {
   neighborhood: string
   headerPhotos: StopPhoto[]
   description: string
+  operatingHours?: StopOperatingHours
 }
 
 interface BulkPhotoCrawlState {
@@ -118,6 +130,18 @@ interface BulkPhotoCrawlState {
   completed: number
   total: number
   updated: number
+  currentLabel: string
+  message: string | null
+  error: string | null
+}
+
+interface BulkHoursCheckState {
+  running: boolean
+  completed: number
+  total: number
+  openCount: number
+  closedCount: number
+  needsReviewCount: number
   currentLabel: string
   message: string | null
   error: string | null
@@ -153,6 +177,20 @@ export function DaysStopsSection({
     useState<BulkPhotoCrawlState | null>(null)
   const bulkAbortRef = useRef<AbortController | null>(null)
   const bulkMenuRef = useRef<HTMLDivElement>(null)
+  const [bulkHoursMenuOpen, setBulkHoursMenuOpen] = useState(false)
+  const [bulkHoursState, setBulkHoursState] =
+    useState<BulkHoursCheckState | null>(null)
+  const bulkHoursAbortRef = useRef<AbortController | null>(null)
+  const bulkHoursMenuRef = useRef<HTMLDivElement>(null)
+  const [expandedHoursStopId, setExpandedHoursStopId] = useState<string | null>(
+    null,
+  )
+  const [checkingSingleStopId, setCheckingSingleStopId] = useState<
+    string | null
+  >(null)
+  const [dialogHoursChecking, setDialogHoursChecking] = useState(false)
+  const [dialogHoursNote, setDialogHoursNote] = useState<string | null>(null)
+  const dialogHoursAbortRef = useRef<AbortController | null>(null)
   const [openTransitPickerStopId, setOpenTransitPickerStopId] = useState<
     string | null
   >(null)
@@ -497,6 +535,25 @@ export function DaysStopsSection({
               endAccommodationTransit: nextAccRes?.endAccommodation
                 ? d.endAccommodationTransit
                 : undefined,
+              stops: d.stops.map((stop) => {
+                if (!stop.operatingHours || stop.operatingHours.manualOverride) {
+                  return stop
+                }
+                const nextStatus = resolveStopVisitDayStatus(stop, {
+                  date: fmt.date,
+                  weekday: fmt.weekday,
+                })
+                if (!nextStatus || nextStatus.status === stop.operatingHours.status) {
+                  return stop
+                }
+                return {
+                  ...stop,
+                  operatingHours: {
+                    ...stop.operatingHours,
+                    status: nextStatus.status,
+                  },
+                }
+              }),
             }
           : d,
       )
@@ -654,10 +711,195 @@ export function DaysStopsSection({
   }, [bulkCrawlMenuOpen])
 
   useEffect(() => {
+    if (!bulkHoursMenuOpen) return
+    const handlePointerDown = (e: MouseEvent) => {
+      if (
+        bulkHoursMenuRef.current &&
+        !bulkHoursMenuRef.current.contains(e.target as Node)
+      ) {
+        setBulkHoursMenuOpen(false)
+      }
+    }
+    window.addEventListener('mousedown', handlePointerDown)
+    return () => window.removeEventListener('mousedown', handlePointerDown)
+  }, [bulkHoursMenuOpen])
+
+  useEffect(() => {
     return () => {
       bulkAbortRef.current?.abort()
+      bulkHoursAbortRef.current?.abort()
+      dialogHoursAbortRef.current?.abort()
     }
   }, [])
+
+  const handleBulkCheckHours = async (
+    scope: 'day-missing' | 'day-all' | 'trip-missing' | 'trip-all',
+  ) => {
+    setBulkHoursMenuOpen(false)
+    const targetDays =
+      scope === 'day-missing' || scope === 'day-all'
+        ? activeDay
+          ? [activeDay]
+          : []
+        : days
+    const onlyMissing = scope === 'day-missing' || scope === 'trip-missing'
+
+    const queue: { day: ItineraryDay; stop: ItineraryStop }[] = []
+    for (const day of targetDays) {
+      for (const stop of day.stops) {
+        const resolved = resolveStopVisitDayStatus(stop, day)
+        if (!onlyMissing || !resolved) {
+          queue.push({ day, stop })
+        }
+      }
+    }
+
+    if (queue.length === 0) {
+      setBulkHoursState({
+        running: false,
+        completed: 0,
+        total: 0,
+        openCount: 0,
+        closedCount: 0,
+        needsReviewCount: 0,
+        currentLabel: '',
+        message: 'Every stop in that selection already has an operating-hours status!',
+        error: null,
+      })
+      return
+    }
+
+    bulkHoursAbortRef.current?.abort()
+    const controller = new AbortController()
+    bulkHoursAbortRef.current = controller
+
+    let openCount = 0
+    let closedCount = 0
+    let needsReviewCount = 0
+
+    setBulkHoursState({
+      running: true,
+      completed: 0,
+      total: queue.length,
+      openCount: 0,
+      closedCount: 0,
+      needsReviewCount: 0,
+      currentLabel: queue[0].stop.title,
+      message: null,
+      error: null,
+    })
+
+    for (let i = 0; i < queue.length; i += 1) {
+      if (controller.signal.aborted) break
+      const { day, stop } = queue[i]
+      setBulkHoursState((prev) =>
+        prev ? { ...prev, completed: i, currentLabel: stop.title } : null,
+      )
+
+      const res = await checkStopOperatingHours(
+        {
+          placeId: stop.googlePlaceId,
+          title: stop.title,
+          japaneseName: stop.japaneseName,
+          location: getStopLocationLabel(stop),
+          lat: stop.lat,
+          lng: stop.lng,
+          existing: stop.operatingHours,
+        },
+        day.date,
+        { forceRefresh: !onlyMissing, signal: controller.signal },
+      )
+
+      if (controller.signal.aborted) break
+
+      if (res.operatingHours.status === 'open') {
+        openCount += 1
+      } else if (res.operatingHours.status === 'closed') {
+        closedCount += 1
+      } else {
+        needsReviewCount += 1
+      }
+
+      updateStop(day.id, stop.id, (curr) => ({
+        ...curr,
+        googlePlaceId: res.resolvedPlaceId || curr.googlePlaceId,
+        operatingHours: res.operatingHours,
+      }))
+
+      setBulkHoursState((prev) =>
+        prev
+          ? {
+              ...prev,
+              completed: i + 1,
+              openCount,
+              closedCount,
+              needsReviewCount,
+            }
+          : null,
+      )
+    }
+
+    if (controller.signal.aborted) {
+      setBulkHoursState({
+        running: false,
+        completed: openCount + closedCount + needsReviewCount,
+        total: queue.length,
+        openCount,
+        closedCount,
+        needsReviewCount,
+        currentLabel: '',
+        message: `Cancelled after checking ${openCount + closedCount + needsReviewCount} stops.`,
+        error: null,
+      })
+      return
+    }
+
+    const parts = [
+      `${openCount} opened`,
+      ...(closedCount > 0 ? [`${closedCount} closed`] : []),
+      ...(needsReviewCount > 0 ? [`${needsReviewCount} needs manual check`] : []),
+    ]
+    setBulkHoursState({
+      running: false,
+      completed: queue.length,
+      total: queue.length,
+      openCount,
+      closedCount,
+      needsReviewCount,
+      currentLabel: '',
+      message: `Checked ${queue.length} stop${queue.length === 1 ? '' : 's'} (${parts.join(', ')}). Tap any stop to verify irregular/monthly closure rules.`,
+      error: null,
+    })
+  }
+
+  const handleCheckSingleStopHours = async (
+    day: ItineraryDay,
+    stop: ItineraryStop,
+  ) => {
+    setCheckingSingleStopId(stop.id)
+    try {
+      const res = await checkStopOperatingHours(
+        {
+          placeId: stop.googlePlaceId,
+          title: stop.title,
+          japaneseName: stop.japaneseName,
+          location: getStopLocationLabel(stop),
+          lat: stop.lat,
+          lng: stop.lng,
+          existing: stop.operatingHours,
+        },
+        day.date,
+        { forceRefresh: true },
+      )
+      updateStop(day.id, stop.id, (curr) => ({
+        ...curr,
+        googlePlaceId: res.resolvedPlaceId || curr.googlePlaceId,
+        operatingHours: res.operatingHours,
+      }))
+    } finally {
+      setCheckingSingleStopId((curr) => (curr === stop.id ? null : curr))
+    }
+  }
 
   const handleBulkCrawlPhotos = async (
     scope: 'day-missing' | 'day-all' | 'trip-missing' | 'trip-all',
@@ -825,7 +1067,65 @@ export function DaysStopsSection({
     })
   }
 
+  const runDialogHoursCheck = useCallback(
+    async (
+      target: {
+        placeId?: string
+        title: string
+        japaneseName?: string
+        location: string
+        lat: number | null
+        lng: number | null
+        existing?: StopOperatingHours
+      },
+      forceRefresh = false,
+    ) => {
+      if (!activeDay) return
+      dialogHoursAbortRef.current?.abort()
+      const controller = new AbortController()
+      dialogHoursAbortRef.current = controller
+      setDialogHoursChecking(true)
+      setDialogHoursNote(null)
+      try {
+        const res = await checkStopOperatingHours(
+          {
+            placeId: target.placeId,
+            title: target.title,
+            japaneseName: target.japaneseName,
+            location: target.location,
+            lat: target.lat ?? undefined,
+            lng: target.lng ?? undefined,
+            existing: target.existing,
+          },
+          activeDay.date,
+          { forceRefresh, signal: controller.signal },
+        )
+        if (controller.signal.aborted) return
+        setStopDialog((prev) =>
+          prev
+            ? {
+                ...prev,
+                googlePlaceId: res.resolvedPlaceId || prev.googlePlaceId,
+                operatingHours: res.operatingHours,
+              }
+            : null,
+        )
+        setDialogHoursNote(
+          res.warning || `Checked via ${res.sourceLabel}.`,
+        )
+      } finally {
+        if (!controller.signal.aborted) {
+          setDialogHoursChecking(false)
+        }
+      }
+    },
+    [activeDay],
+  )
+
   const openAddStopDialog = () => {
+    dialogHoursAbortRef.current?.abort()
+    setDialogHoursChecking(false)
+    setDialogHoursNote(null)
     setStopDialog({
       mode: 'add',
       title: '',
@@ -838,10 +1138,14 @@ export function DaysStopsSection({
       neighborhood: activeDay?.region ?? '',
       headerPhotos: [],
       description: '',
+      operatingHours: undefined,
     })
   }
 
   const openEditStopDialog = (stop: ItineraryStop) => {
+    dialogHoursAbortRef.current?.abort()
+    setDialogHoursChecking(false)
+    setDialogHoursNote(null)
     setStopDialog({
       mode: 'edit',
       stopId: stop.id,
@@ -855,10 +1159,12 @@ export function DaysStopsSection({
       neighborhood: stop.neighborhood,
       headerPhotos: getStopPhotos(stop),
       description: stop.summary,
+      operatingHours: stop.operatingHours ? { ...stop.operatingHours } : undefined,
     })
   }
 
   const handleSelectDialogLocation = (place: LocationSuggestion) => {
+    const nextTitle = stopDialog?.title.trim() ? stopDialog.title : place.name
     setStopDialog((prev) =>
       prev
         ? {
@@ -871,6 +1177,19 @@ export function DaysStopsSection({
             title: prev.title.trim() ? prev.title : place.name,
           }
         : null,
+    )
+    // Automatically check operating hours whenever the user picks a place
+    void runDialogHoursCheck(
+      {
+        placeId: place.googlePlaceId,
+        title: nextTitle,
+        japaneseName: stopDialog?.japaneseName,
+        location: place.fullLabel,
+        lat: place.lat,
+        lng: place.lng,
+        existing: undefined,
+      },
+      false,
     )
   }
 
@@ -946,6 +1265,32 @@ export function DaysStopsSection({
     const finalTitle = cleanTitle || cleanLocation.split(',')[0] || 'New Stop'
     const photoFields = buildStopPhotoFields(stopDialog.headerPhotos, finalTitle)
 
+    // Normalize operatingHours and sync evaluated status against activeDay
+    let normalizedOperatingHours: StopOperatingHours | undefined
+    if (stopDialog.operatingHours) {
+      const oh = stopDialog.operatingHours
+      const resolvedStatus = resolveStopVisitDayStatus(
+        { operatingHours: oh },
+        activeDay,
+      )
+      const cleaned: StopOperatingHours = {
+        ...(resolvedStatus ? { status: resolvedStatus.status } : oh.status ? { status: oh.status } : {}),
+        ...(oh.manualOverride ? { manualOverride: true } : {}),
+        ...(oh.hoursSummary?.trim() ? { hoursSummary: oh.hoursSummary.trim() } : {}),
+        ...(oh.closedRule?.trim() ? { closedRule: oh.closedRule.trim() } : {}),
+        ...(oh.weekdayDescriptions && oh.weekdayDescriptions.length > 0
+          ? { weekdayDescriptions: oh.weekdayDescriptions }
+          : {}),
+        ...(oh.notes?.trim() ? { notes: oh.notes.trim() } : {}),
+        ...(oh.websiteUrl?.trim() ? { websiteUrl: oh.websiteUrl.trim() } : {}),
+        ...(oh.source?.trim() ? { source: oh.source.trim() } : {}),
+        ...(oh.verifiedAt?.trim() ? { verifiedAt: oh.verifiedAt.trim() } : {}),
+      }
+      if (Object.keys(cleaned).length > 0) {
+        normalizedOperatingHours = cleaned
+      }
+    }
+
     if (stopDialog.mode === 'add') {
       const newStop: ItineraryStop = {
         id: `stop-${Date.now()}`,
@@ -967,6 +1312,7 @@ export function DaysStopsSection({
         familyTip: '',
         bookingStatus: 'walk-in',
         tags: [],
+        ...(normalizedOperatingHours ? { operatingHours: normalizedOperatingHours } : {}),
       }
       const wasEmpty = activeDay.stops.length === 0
       updateDay(activeDay.id, (d) => ({
@@ -1021,6 +1367,7 @@ export function DaysStopsSection({
           lng: resolvedLng,
           ...photoFields,
           summary: cleanDesc,
+          operatingHours: normalizedOperatingHours,
         }
         updateStop(activeDay.id, existing.id, () => updatedStop)
 
@@ -1079,6 +1426,7 @@ export function DaysStopsSection({
       }
     }
 
+    dialogHoursAbortRef.current?.abort()
     setStopDialog(null)
   }
 
@@ -1462,12 +1810,88 @@ export function DaysStopsSection({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                <div ref={bulkHoursMenuRef} className="relative">
+                  <button
+                    type="button"
+                    disabled={Boolean(bulkHoursState?.running)}
+                    onClick={() => setBulkHoursMenuOpen((prev) => !prev)}
+                    className="inline-flex min-h-[2.375rem] items-center gap-1.5 rounded-xl border border-[#DCE2EC] bg-white px-3 py-2 text-xs font-semibold text-[#1B365D] shadow-2xs transition-colors hover:bg-slate-50 disabled:opacity-50"
+                  >
+                    {bulkHoursState?.running ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <CalendarClock className="h-3.5 w-3.5 text-[#1E7A6E]" />
+                    )}
+                    <span>Check Opening Hours</span>
+                  </button>
+
+                  {bulkHoursMenuOpen && (
+                    <div className="absolute left-0 z-30 mt-1.5 w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-[#DCE2EC] bg-white p-1.5 shadow-xl">
+                      <div className="px-2.5 py-1.5 text-[10px] font-bold tracking-wider text-[#64748B] uppercase">
+                        Check Against Day of Visit
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void handleBulkCheckHours('day-missing')}
+                        className="flex min-h-[2.5rem] w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#111827] hover:bg-slate-100"
+                      >
+                        <span>Check unchecked on Day {activeDay.dayNumber}</span>
+                        <span className="font-mono-code text-[10px] text-[#64748B]">
+                          {
+                            activeDay.stops.filter(
+                              (s) => !resolveStopVisitDayStatus(s, activeDay),
+                            ).length
+                          }
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleBulkCheckHours('trip-missing')}
+                        className="flex min-h-[2.5rem] w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-semibold text-[#111827] hover:bg-slate-100"
+                      >
+                        <span>Check all unchecked in trip</span>
+                        <span className="font-mono-code text-[10px] text-[#64748B]">
+                          {days.reduce(
+                            (sum, d) =>
+                              sum +
+                              d.stops.filter(
+                                (s) => !resolveStopVisitDayStatus(s, d),
+                              ).length,
+                            0,
+                          )}
+                        </span>
+                      </button>
+                      <div className="my-1 border-t border-[#F1F5F9]" />
+                      <button
+                        type="button"
+                        onClick={() => void handleBulkCheckHours('day-all')}
+                        className="flex min-h-[2.5rem] w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#475569] hover:bg-slate-100"
+                      >
+                        <span>Re-check all Day {activeDay.dayNumber} stops</span>
+                        <span className="font-mono-code text-[10px] text-[#64748B]">
+                          {activeDay.stops.length}
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void handleBulkCheckHours('trip-all')}
+                        className="flex min-h-[2.5rem] w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#475569] hover:bg-slate-100"
+                      >
+                        <span>Re-check every stop in trip</span>
+                        <span className="font-mono-code text-[10px] text-[#64748B]">
+                          {days.reduce((sum, d) => sum + d.stops.length, 0)}
+                        </span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 <div ref={bulkMenuRef} className="relative">
                   <button
                     type="button"
                     disabled={Boolean(bulkPhotoState?.running)}
                     onClick={() => setBulkCrawlMenuOpen((prev) => !prev)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE2EC] bg-white px-3 py-2 text-xs font-semibold text-[#1B365D] shadow-2xs transition-colors hover:bg-slate-50 disabled:opacity-50"
+                    className="inline-flex min-h-[2.375rem] items-center gap-1.5 rounded-xl border border-[#DCE2EC] bg-white px-3 py-2 text-xs font-semibold text-[#1B365D] shadow-2xs transition-colors hover:bg-slate-50 disabled:opacity-50"
                   >
                     {bulkPhotoState?.running ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1542,13 +1966,60 @@ export function DaysStopsSection({
                   id="admin-add-stop-btn"
                   type="button"
                   onClick={openAddStopDialog}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#1E7A6E] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#176158]"
+                  className="inline-flex min-h-[2.375rem] items-center gap-1.5 rounded-xl bg-[#1E7A6E] px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#176158]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>Add Stop</span>
                 </button>
               </div>
             </div>
+
+            {bulkHoursState && (
+              <div
+                className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 text-xs ${
+                  bulkHoursState.error
+                    ? 'border-amber-200 bg-amber-50 text-amber-900'
+                    : bulkHoursState.running
+                      ? 'border-sky-200 bg-sky-50 text-sky-900'
+                      : bulkHoursState.closedCount > 0
+                        ? 'border-red-200 bg-red-50 text-red-900'
+                        : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                }`}
+              >
+                <div className="flex min-w-0 items-center gap-2">
+                  {bulkHoursState.running ? (
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin text-sky-600" />
+                  ) : (
+                    <CalendarClock className="h-4 w-4 shrink-0" />
+                  )}
+                  <span className="min-w-0">
+                    {bulkHoursState.running
+                      ? `Checking operating hours (${bulkHoursState.completed + 1} / ${bulkHoursState.total}): ${bulkHoursState.currentLabel}...`
+                      : bulkHoursState.error || bulkHoursState.message}
+                  </span>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {bulkHoursState.running ? (
+                    <button
+                      type="button"
+                      onClick={() => bulkHoursAbortRef.current?.abort()}
+                      className="rounded-lg border border-current/25 bg-white px-2.5 py-1 text-[11px] font-semibold hover:bg-slate-50"
+                    >
+                      Cancel
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setBulkHoursState(null)}
+                      className="rounded-lg p-1 opacity-70 hover:bg-black/5 hover:opacity-100"
+                      aria-label="Dismiss opening hours check status"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
 
             {bulkPhotoState && (
               <div
@@ -1842,6 +2313,12 @@ export function DaysStopsSection({
                   const activeMode = transit
                     ? normalizeSimpleMode(transit.mode)
                     : null
+                  const visitDayStatus = resolveStopVisitDayStatus(
+                    stop,
+                    activeDay,
+                  )
+                  const isHoursExpanded = expandedHoursStopId === stop.id
+                  const isCheckingHours = checkingSingleStopId === stop.id
 
                   return (
                     <div key={stop.id}>
@@ -1919,7 +2396,7 @@ export function DaysStopsSection({
                         )}
 
                         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#F1F5F9] pt-2.5">
-                          <div className="min-w-0">
+                          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                             {purposeMeta && PurposeIcon && (
                               <span
                                 className="inline-flex max-w-full items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold"
@@ -1934,6 +2411,42 @@ export function DaysStopsSection({
                                   {purposeMeta.label}
                                 </span>
                               </span>
+                            )}
+
+                            {visitDayStatus ? (
+                              <VisitDayStatusBadge
+                                resolved={visitDayStatus}
+                                variant="admin"
+                                expanded={isHoursExpanded}
+                                onToggle={() =>
+                                  setExpandedHoursStopId((curr) =>
+                                    curr === stop.id ? null : stop.id,
+                                  )
+                                }
+                              />
+                            ) : (
+                              <button
+                                type="button"
+                                disabled={isCheckingHours}
+                                onClick={() =>
+                                  void handleCheckSingleStopHours(
+                                    activeDay,
+                                    stop,
+                                  )
+                                }
+                                className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-2.5 py-0.5 text-[11px] font-semibold text-[#475569] transition-colors hover:border-[#1E7A6E] hover:text-[#1E7A6E] disabled:opacity-50"
+                              >
+                                {isCheckingHours ? (
+                                  <Loader2 className="h-3 w-3 animate-spin" />
+                                ) : (
+                                  <CalendarClock className="h-3 w-3" />
+                                )}
+                                <span>
+                                  {isCheckingHours
+                                    ? 'Checking...'
+                                    : 'Check hours'}
+                                </span>
+                              </button>
                             )}
                           </div>
 
@@ -1981,6 +2494,13 @@ export function DaysStopsSection({
                             </button>
                           </div>
                         </div>
+
+                        {visitDayStatus && isHoursExpanded && (
+                          <VisitDayStatusDetails
+                            resolved={visitDayStatus}
+                            variant="admin"
+                          />
+                        )}
                       </div>
 
                       {/* Between 2 stops: Add Transit button or calculated Transit connector */}
@@ -2458,6 +2978,36 @@ export function DaysStopsSection({
                   }
                 />
               </div>
+
+              <StopOperatingHoursField
+                dayNumber={activeDay.dayNumber}
+                dayDate={activeDay.date}
+                dayWeekday={activeDay.weekday}
+                title={stopDialog.title}
+                location={stopDialog.location}
+                value={stopDialog.operatingHours}
+                checking={dialogHoursChecking}
+                checkNote={dialogHoursNote}
+                onChange={(nextOh) =>
+                  setStopDialog((prev) =>
+                    prev ? { ...prev, operatingHours: nextOh } : null,
+                  )
+                }
+                onAutoCheck={() =>
+                  void runDialogHoursCheck(
+                    {
+                      placeId: stopDialog.googlePlaceId,
+                      title: stopDialog.title,
+                      japaneseName: stopDialog.japaneseName,
+                      location: stopDialog.location,
+                      lat: stopDialog.lat,
+                      lng: stopDialog.lng,
+                      existing: stopDialog.operatingHours,
+                    },
+                    true,
+                  )
+                }
+              />
 
               <StopPhotoPicker
                 key={`photo-${stopDialog.stopId ?? 'new-stop'}`}
