@@ -453,20 +453,69 @@ function extractNthWeekdayClosures(clause: string): NthWeekdayMatch[] {
   return matches
 }
 
+export function areMonthsDifferentSeason(
+  monthA: number,
+  monthB: number,
+): boolean {
+  if (
+    monthA < 1 ||
+    monthA > 12 ||
+    monthB < 1 ||
+    monthB > 12 ||
+    monthA === monthB
+  ) {
+    return false
+  }
+  const isWinterA = monthA <= 4 || monthA >= 11
+  const isWinterB = monthB <= 4 || monthB >= 11
+  if (isWinterA !== isWinterB) return true
+  const diff = Math.abs(monthA - monthB)
+  const circularDist = Math.min(diff, 12 - diff)
+  return circularDist >= 3
+}
+
+/**
+ * Strips holiday-substitution caveats such as "(祝日の場合は翌日火曜日)" or
+ * "(if national holiday, closed next Tuesday)" so that substitute weekdays are
+ * never misread as regular weekly closure days.
+ */
+function stripHolidaySubstitutionCaveats(text: string): string {
+  return text
+    .replace(
+      /[（(][^）)]*(?:祝日|祝祭日|振替|翌営業日|翌平日|翌日|if\s+(?:a\s+)?(?:public\s+|national\s+)?holiday|following\s+(?:business\s+)?day|next\s+(?:business\s+)?day)[^）)]*[）)]/gi,
+      ' ',
+    )
+    .replace(
+      /[※*]?\s*(?:ただし)?(?:祝日|祝祭日)(?:の場合|に当たる場合|と重なる場合)は[^\n;；。]*/g,
+      ' ',
+    )
+    .replace(
+      /\bif\s+(?:a\s+)?(?:public\s+|national\s+)?holiday[^;\n.]*/gi,
+      ' ',
+    )
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 function isExplicitlyAlwaysOpenClause(clause: string): boolean {
-  const lower = clause.trim().toLowerCase()
+  const clean = clause.trim()
+  const lower = clean.toLowerCase()
   return (
-    /^(?:open\s+daily|open\s+year[- ]?round|daily|none|no\s+regular\s+(?:holidays?|closures?)|24\/7|year[- ]?round)$/i.test(
+    /^(?:open\s+daily|open\s+every\s+day|open\s+year[- ]?round|daily|none|no\s+holidays?|no\s+regular\s+(?:holidays?|closures?)|24\/7|year[- ]?round)$/i.test(
       lower,
-    ) || /^(?:年中無休|無休|定休日なし|休みなし|毎日営業)$/.test(clause.trim())
+    ) ||
+    /^(?:年中無休|無休|期間中無休|営業期間中無休|定休日なし|定休なし|休みなし|なし|毎日営業)$/.test(
+      clean,
+    )
   )
 }
 
 /**
  * Evaluates a structured `closedRule` string against a specific visit date.
  * Handles weekly closures, nth-weekday-of-month rules (e.g. "3rd Tue", "第3火曜", "Tu[3] off"),
- * seasonal qualifiers ("Wed (Nov-Apr)"), fixed holiday dates ("Dec 31-Jan 3"),
- * open-only weekday schedules ("Open Mon, Fri-Sun"), and seasonal open windows ("Open Apr 24-Nov 20").
+ * seasonal qualifiers ("Wed (Nov-Apr)", "3月～11月：無休", "12月～2月：毎週月曜日"),
+ * fixed holiday dates ("Dec 31-Jan 3"), open-only weekday schedules ("Open Mon, Fri-Sun"),
+ * and seasonal open windows ("Open Apr 24-Nov 20").
  */
 export function evaluateClosedRuleForDate(
   closedRule: string,
@@ -476,7 +525,7 @@ export function evaluateClosedRuleForDate(
   if (!trimmed) return { status: null }
 
   const rawClauses = trimmed
-    .split(/[;\n]+/)
+    .split(/[;\n；]+/)
     .map((c) => c.trim())
     .filter(Boolean)
 
@@ -485,34 +534,80 @@ export function evaluateClosedRuleForDate(
   let sawAnyRecognizedRule = false
 
   for (const clause of rawClauses) {
-    if (isExplicitlyAlwaysOpenClause(clause)) {
+    const sanitizedClause = stripHolidaySubstitutionCaveats(clause)
+    if (!sanitizedClause) continue
+
+    if (isExplicitlyAlwaysOpenClause(sanitizedClause)) {
       sawAnyRecognizedRule = true
       continue
     }
 
-    // Check optional seasonal / month scope in parentheses: e.g. "(Nov-Apr)" or "(Jan-Jun, Oct-Nov)"
-    const parenMatches = Array.from(clause.matchAll(/\(([^)]+)\)/g))
+    // Check optional seasonal / month scope in parentheses:
+    // e.g. "(Nov-Apr)", "(Jan-Jun, Oct-Nov)", "（3月～11月）"
+    const parenMatches = Array.from(
+      sanitizedClause.matchAll(/[（(]([^）)]+)[）)]/g),
+    )
     let seasonalScopeFailed = false
-    let clauseWithoutSeasonalParens = clause
+    let activeText = sanitizedClause
     for (const pm of parenMatches) {
       const inner = pm[1].trim()
       const scope = matchesDateOrMonthRanges(inner, dateInfo)
       if (scope.hasDateSpec) {
         sawAnyRecognizedRule = true
-        clauseWithoutSeasonalParens = clauseWithoutSeasonalParens
-          .replace(pm[0], ' ')
-          .trim()
+        activeText = activeText.replace(pm[0], ' ').trim()
         if (!scope.matched) {
           seasonalScopeFailed = true
         }
       }
     }
+
+    // Check leading seasonal prefix:
+    // e.g. "3月～11月：無休", "12月～2月：毎週月曜日", "Dec-Feb: Closed Mon", "11月〜4月は毎週水曜"
+    if (!seasonalScopeFailed) {
+      const colonPrefixMatch = activeText.match(/^([^:：]+)[:：]\s*(.+)$/)
+      if (colonPrefixMatch) {
+        const prefix = colonPrefixMatch[1].trim()
+        const body = colonPrefixMatch[2].trim()
+        if (parseWeekdaySet(prefix).size === 0) {
+          const scope = matchesDateOrMonthRanges(prefix, dateInfo)
+          if (scope.hasDateSpec) {
+            sawAnyRecognizedRule = true
+            activeText = body
+            if (!scope.matched) {
+              seasonalScopeFailed = true
+            }
+          }
+        }
+      } else {
+        const jpTopicPrefixMatch = activeText.match(/^([^は]+?月(?:\d{1,2}日)?)は\s*(.+)$/)
+        if (jpTopicPrefixMatch) {
+          const prefix = jpTopicPrefixMatch[1].trim()
+          const body = jpTopicPrefixMatch[2].trim()
+          if (parseWeekdaySet(prefix).size === 0) {
+            const scope = matchesDateOrMonthRanges(prefix, dateInfo)
+            if (scope.hasDateSpec) {
+              sawAnyRecognizedRule = true
+              activeText = body
+              if (!scope.matched) {
+                seasonalScopeFailed = true
+              }
+            }
+          }
+        }
+      }
+    }
+
     if (seasonalScopeFailed) {
-      // Seasonal closure rule does not apply during this visit date's season
+      // Seasonal clause does not apply during this visit date's season
       continue
     }
 
-    const activeText = clauseWithoutSeasonalParens
+    // Re-check always-open clauses after stripping a matching seasonal scope
+    // (e.g. "Open daily (Mar-Nov)" or "3月～11月：無休" evaluated in June)
+    if (isExplicitlyAlwaysOpenClause(activeText)) {
+      sawAnyRecognizedRule = true
+      continue
+    }
 
     // "Open ..." positive-allowlist rules:
     // - Seasonal open window: "Open Apr 24-Nov 20" or "Open May-Oct"
@@ -584,7 +679,6 @@ export function evaluateClosedRuleForDate(
     }
 
     // Regular weekday closures: e.g. "Closed Wednesdays", "Tue-Thu", "Wed", "毎週水曜", "We off"
-    // Strip explicit date tokens first so "May" doesn't confuse anything and weekday checks stay exact
     const weekdays = parseWeekdaySet(activeText)
     if (weekdays.size > 0) {
       sawAnyRecognizedRule = true
@@ -712,13 +806,22 @@ export function summarizeWeekdayDescriptions(
   if (openHours.length === 1) {
     return openHours[0]
   }
-  return hoursList[0]
+  return openHours[0] || hoursList[0]
 }
 
 /**
  * Resolves the live Opened / Closed status of a stop against its day of visit.
  * Dynamically re-evaluates `closedRule` and `weekdayDescriptions` against `day.date`
  * unless `manualOverride` is set.
+ *
+ * Precedence:
+ * 1. Manual override (`oh.manualOverride && oh.status`)
+ * 2. Recognized `closedRule` (strictly overrides Google `weekdayDescriptions` so
+ *    seasonal rules like "Open daily (Mar-Nov); Closed Mon (Dec-Feb)" are never
+ *    clobbered by off-season Google Maps snapshots)
+ * 3. Same-season Google `weekdayDescriptions` (off-season closures are ignored to
+ *    prevent false "Closed" flags)
+ * 4. Stored `oh.status` (except unverified off-season closures)
  */
 export function resolveStopVisitDayStatus(
   stop: Pick<ItineraryStop, 'operatingHours'>,
@@ -731,6 +834,13 @@ export function resolveStopVisitDayStatus(
   const weekdayEval = dateInfo
     ? evaluateWeekdayDescriptionsForDate(oh.weekdayDescriptions, dateInfo)
     : { status: null }
+
+  const isWeekdaySnapshotCrossSeason = Boolean(
+    dateInfo &&
+      (oh.seasonalWarning ||
+        (typeof oh.googleScheduleCapturedMonth === 'number' &&
+          areMonthsDifferentSeason(oh.googleScheduleCapturedMonth, dateInfo.month))),
+  )
 
   let resolvedStatus: VisitDayOpenStatus | null = null
   let reason: string | undefined
@@ -745,19 +855,30 @@ export function resolveStopVisitDayStatus(
     if (ruleEval.status === 'closed') {
       resolvedStatus = 'closed'
       reason = ruleEval.matchedReason
-    } else if (weekdayEval.status === 'closed') {
-      resolvedStatus = 'closed'
-      reason = `Closed on ${dateInfo.weekdayLong} (Google Maps hours)`
-    } else if (ruleEval.status === 'open' || weekdayEval.status === 'open') {
+    } else if (ruleEval.status === 'open') {
       resolvedStatus = 'open'
-    } else if (oh.status) {
+    } else if (weekdayEval.status === 'closed') {
+      if (!isWeekdaySnapshotCrossSeason) {
+        resolvedStatus = 'closed'
+        reason = `Closed on ${dateInfo.weekdayLong} (Google Maps hours)`
+      }
+    } else if (weekdayEval.status === 'open') {
+      resolvedStatus = 'open'
+    } else if (oh.status && !(oh.status === 'closed' && oh.seasonalWarning)) {
       resolvedStatus = oh.status
     }
-  } else if (oh.status) {
+  } else if (oh.status && !(oh.status === 'closed' && oh.seasonalWarning)) {
     resolvedStatus = oh.status
   }
 
   if (!resolvedStatus) return null
+
+  // Do not display a stale off-season "Closed" string as dayHours when resolved as open
+  const safeDayHours =
+    resolvedStatus === 'open' &&
+    (weekdayEval.status === 'closed' || isWeekdaySnapshotCrossSeason)
+      ? undefined
+      : weekdayEval.dayHours
 
   return {
     status: resolvedStatus,
@@ -766,7 +887,7 @@ export function resolveStopVisitDayStatus(
         ? VISIT_DAY_OPEN_LABEL
         : VISIT_DAY_CLOSED_LABEL,
     reason,
-    dayHours: weekdayEval.dayHours,
+    dayHours: safeDayHours,
     hoursSummary: oh.hoursSummary?.trim() || undefined,
     closedRule: oh.closedRule?.trim() || undefined,
     notes: oh.notes?.trim() || undefined,
@@ -879,6 +1000,455 @@ export async function fetchOsmOpeningHours(
   }
 }
 
+export interface OfficialWebsiteScheduleResult {
+  closedRule?: string
+  hoursSummary?: string
+  matchedExcerpt?: string
+}
+
+const SKIPPED_SOCIAL_DOMAINS = new Set([
+  'instagram.com',
+  'facebook.com',
+  'fb.com',
+  'x.com',
+  'twitter.com',
+  'tiktok.com',
+  'youtube.com',
+  'youtu.be',
+  'line.me',
+])
+
+function normalizeWebsiteText(rawText: string): string {
+  let text = rawText
+  if (/<(?:html|body|div|p|table|tr|td|br|section|article|main|dt|dd)\b/i.test(text)) {
+    text = text
+      .replace(/<(script|style|noscript|svg|template)\b[^>]*>[\s\S]*?<\/\1>/gi, '\n')
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/(?:p|div|li|tr|h[1-6]|dt|dd|section|article|header|footer)>/gi, '\n')
+      .replace(/<\/(?:td|th)>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&amp;/gi, '&')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'")
+  }
+
+  return text
+    .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+    .replace(/：/g, ':')
+    .replace(/[〜～]/g, '~')
+    .replace(/\u3000/g, ' ')
+    // Collapse decorative spacing inside Japanese bracket headers like "【 定 休 日 】" -> "【定休日】"
+    .replace(/【\s*([^】]{1,24})\s*】/g, (_, inner: string) => `【${inner.replace(/\s+/g, '')}】`)
+    .replace(/\r\n?/g, '\n')
+}
+
+function formatMonthScope(startMonth: number, endMonth: number): string {
+  const sm = MONTHS_SHORT[startMonth - 1]
+  const em = MONTHS_SHORT[endMonth - 1]
+  if (!sm || !em) return ''
+  return startMonth === endMonth ? sm : `${sm}-${em}`
+}
+
+function parseMonthSpecList(spec: string): Set<number> {
+  const months = new Set<number>()
+  const parts = spec
+    .replace(/[–—〜～~]/g, '-')
+    .split(/[・,、\s]+/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+
+  for (const part of parts) {
+    const rangeMatch = part.match(/^(\d{1,2})\s*-\s*(\d{1,2})$/)
+    if (rangeMatch) {
+      const start = Number(rangeMatch[1])
+      const end = Number(rangeMatch[2])
+      if (start >= 1 && start <= 12 && end >= 1 && end <= 12) {
+        let m = start
+        for (let i = 0; i < 12; i += 1) {
+          months.add(m)
+          if (m === end) break
+          m = (m % 12) + 1
+        }
+      }
+      continue
+    }
+    const single = Number(part)
+    if (single >= 1 && single <= 12) {
+      months.add(single)
+    }
+  }
+  return months
+}
+
+function extractMonthRangeLabel(text: string): string | null {
+  // Japanese month range: "3月~11月", "12月-2月", "4~10月"
+  const jpRange = text.match(/(\d{1,2})月?\s*[~-]\s*(\d{1,2})月/)
+  if (jpRange) {
+    const sm = Number(jpRange[1])
+    const em = Number(jpRange[2])
+    if (sm >= 1 && sm <= 12 && em >= 1 && em <= 12) {
+      return formatMonthScope(sm, em)
+    }
+  }
+  const jpSingle = text.match(/(\d{1,2})月/)
+  if (jpSingle) {
+    const sm = Number(jpSingle[1])
+    if (sm >= 1 && sm <= 12) {
+      return formatMonthScope(sm, sm)
+    }
+  }
+
+  // English month range: "Dec-Feb", "Mar to Nov"
+  const enRange = text.match(
+    /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\s*(?:[~-]|to)\s*(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\b/i,
+  )
+  if (enRange) {
+    const sm = parseMonthToken(enRange[1])
+    const em = parseMonthToken(enRange[2])
+    if (sm && em) return formatMonthScope(sm, em)
+  }
+
+  return null
+}
+
+function formatNthOrdinal(ord: number): string {
+  if (ord === -1) return 'last'
+  return ORDINALS[ord - 1] ?? `${ord}th`
+}
+
+function normalizeClosureSegmentToClause(segment: string): string | null {
+  const sanitized = stripHolidaySubstitutionCaveats(segment)
+    .replace(/^[・•▪\-–—*※\s]+/, '')
+    .trim()
+  if (!sanitized) return null
+
+  // Irregular holidays cannot be evaluated automatically as open or closed
+  if (/不定休|irregular/i.test(sanitized)) return null
+
+  // Guard against misreading an opening-hours line (e.g. "月~金 11:00-18:00") as a closure rule
+  if (
+    /\b\d{1,2}:\d{2}\s*[~-]\s*\d{1,2}:\d{2}\b/.test(sanitized) &&
+    !/(?:定休|休業|休館|休園|closed)/i.test(sanitized)
+  ) {
+    return null
+  }
+
+  let scopeLabel: string | null = null
+  let body = sanitized
+
+  // 1. Leading seasonal prefix: "3月~11月: 無休", "12月~2月: 毎週月曜日", "11月~4月の毎週水曜", "Dec-Feb: Mondays"
+  const leadingPrefix = body.match(
+    /^(\d{1,2}月?\s*[~-]\s*\d{1,2}月|\d{1,2}月|(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?:\s*(?:[~-]|to)\s*(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?))?)\s*(?:[:：はの]|\s+)\s*(.+)$/i,
+  )
+  if (leadingPrefix) {
+    const parsedScope = extractMonthRangeLabel(leadingPrefix[1])
+    if (parsedScope) {
+      scopeLabel = parsedScope
+      body = leadingPrefix[2].trim()
+    }
+  }
+
+  // 2. Trailing/inline parenthetical seasonal scope: "毎週月曜日(12月~2月)", "Mondays (Dec-Feb)"
+  if (!scopeLabel) {
+    const parenScope = body.match(/[（(]([^）)]+)[）)]/)
+    if (parenScope) {
+      const parsedScope = extractMonthRangeLabel(parenScope[1])
+      if (parsedScope) {
+        scopeLabel = parsedScope
+        body = body.replace(parenScope[0], ' ').replace(/\s+/g, ' ').trim()
+      }
+    }
+  }
+
+  const withScope = (ruleText: string) =>
+    scopeLabel ? `${ruleText} (${scopeLabel})` : ruleText
+
+  // Always open / no regular holidays
+  if (
+    isExplicitlyAlwaysOpenClause(body) ||
+    /(?:年中無休|無休|定休日なし|休みなし|期間中無休|open\s+daily|open\s+every\s+day|no\s+regular\s+holidays?)/i.test(
+      body,
+    )
+  ) {
+    return withScope('Open daily')
+  }
+
+  // Nth-weekday closures (e.g. "第3火曜日", "第1・第3月曜", "3rd Tuesday")
+  const nthMatches = extractNthWeekdayClosures(body)
+  if (nthMatches.length > 0) {
+    const parts = nthMatches.map((nm) => {
+      const ords = nm.ordinals.map(formatNthOrdinal).join(' & ')
+      const monthPart = nm.monthFilter
+        ? ` of ${MONTHS_SHORT[nm.monthFilter - 1]}`
+        : ''
+      return `${ords} ${WEEKDAYS_SHORT[nm.weekday]}${monthPart}`
+    })
+    return withScope(`Closed ${parts.join(', ')}`)
+  }
+
+  // Regular weekday closures — require clear Japanese weekday markers or concise English weekday phrase
+  const hasExplicitJpWeekday = /[日月火水木金土]曜/.test(body) ||
+    /^[毎週\s]*[日月火水木金土](?:[・,、\s]+[日月火水木金土])*\s*(?:定休|休業|休館|休園|休み)?$/.test(
+      body,
+    )
+  const hasConciseEnWeekday =
+    body.length <= 60 &&
+    /\b(?:sun(?:day)?s?|mon(?:day)?s?|tues?(?:day)?s?|wed(?:s|nesday)?s?|thu(?:r|rs|rsday)?s?|fri(?:day)?s?|sat(?:urday)?s?)\b/i.test(
+      body,
+    )
+
+  if (hasExplicitJpWeekday || hasConciseEnWeekday) {
+    const weekdaySet = parseWeekdaySet(body)
+    if (weekdaySet.size > 0 && weekdaySet.size < 7) {
+      const ordered = Array.from(weekdaySet).sort((a, b) => a - b)
+      const names = ordered.map((d) => WEEKDAYS_SHORT[d]).join(', ')
+      return withScope(`Closed ${names}`)
+    }
+  }
+
+  // Explicit numeric date closure range (e.g. "12/31~1/3")
+  const slashRange = body.match(/\b(\d{1,2}\/\d{1,2})\s*[~-]\s*(\d{1,2}\/\d{1,2})\b/)
+  if (slashRange) {
+    return withScope(`Closed ${slashRange[1]}-${slashRange[2]}`)
+  }
+
+  return null
+}
+
+function extractSeasonalHoursSummary(
+  lines: string[],
+  dateInfo?: VisitDateInfo | null,
+): string | undefined {
+  const hoursHeadingIdx = lines.findIndex((line) =>
+    /(?:営業時間|opening\s+hours|business\s+hours)/i.test(line),
+  )
+  if (hoursHeadingIdx < 0) return undefined
+
+  const block = lines
+    .slice(hoursHeadingIdx, Math.min(lines.length, hoursHeadingIdx + 6))
+    .join(' ')
+    .slice(0, 500)
+
+  const monthBlockRe =
+    /((?:\d{1,2}(?:\s*[~-]\s*\d{1,2})?(?:\s*[・,、]\s*\d{1,2}(?:\s*[~-]\s*\d{1,2})?)*))月/g
+  const matches = Array.from(block.matchAll(monthBlockRe))
+
+  if (dateInfo && matches.length > 0) {
+    for (let i = 0; i < matches.length; i += 1) {
+      const m = matches[i]
+      const months = parseMonthSpecList(m[1])
+      if (!months.has(dateInfo.month)) continue
+
+      const start = (m.index ?? 0) + m[0].length
+      const end =
+        i + 1 < matches.length && typeof matches[i + 1].index === 'number'
+          ? matches[i + 1].index!
+          : Math.min(block.length, start + 140)
+      const segment = block.slice(start, end)
+
+      const weekdayTime = segment.match(
+        /【?平日】?\s*(\d{1,2}:\d{2}\s*[~-]\s*\d{1,2}:\d{2})/,
+      )?.[1]
+      const weekendTime = segment.match(
+        /【?(?:土日祝|土日|週末|祝日)】?\s*(\d{1,2}:\d{2}\s*[~-]\s*\d{1,2}:\d{2})/,
+      )?.[1]
+
+      const fmt = (t: string) => t.replace(/\s*[~-]\s*/g, '–')
+      if (weekdayTime && weekendTime) {
+        return `Weekday ${fmt(weekdayTime)} / Sat-Sun-Hol ${fmt(weekendTime)}`
+      }
+      const anyTime = segment.match(/\d{1,2}:\d{2}\s*[~-]\s*\d{1,2}:\d{2}/)?.[0]
+      if (anyTime) {
+        return fmt(anyTime)
+      }
+    }
+  }
+
+  return undefined
+}
+
+/**
+ * Parses Japanese & English official website text (HTML or markdown/plain text)
+ * for regular/seasonal closure rules (定休日・休業日・休館日・Closed) and seasonal
+ * opening hours (営業時間).
+ *
+ * Example: Harvester Yakumo's homepage
+ *   【定休日】
+ *   3月～11月：無休
+ *   12月～2月：毎週月曜日 (祝日の場合は翌日火曜日)
+ * yields `closedRule: "Open daily (Mar-Nov); Closed Mon (Dec-Feb)"`.
+ */
+export function parseOfficialWebsiteSchedule(
+  rawText: string,
+  dateInfo?: VisitDateInfo | null,
+): OfficialWebsiteScheduleResult | null {
+  if (!rawText || !rawText.trim()) return null
+
+  const normalized = normalizeWebsiteText(rawText)
+  const rawLines = normalized
+    .split('\n')
+    .map((line) => line.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+
+  // Deduplicate immediate repeated lines (common in scraped nav/footer)
+  const lines: string[] = []
+  for (const line of rawLines) {
+    if (lines[lines.length - 1] !== line) lines.push(line)
+  }
+
+  const STOP_HEADING_RE =
+    /^(?:#{1,6}\s+|【?(?:営業時間|アクセス|住所|所在地|電話|TEL|駐車場|料金|入館料|入場料|お問い合わせ|MAP|メニュー|アクセス方法)】?|access\b|address\b|phone\b|tel\b|parking\b|admission\b|opening\s+hours\b|business\s+hours\b)/i
+
+  const CLOSURE_HEADING_JP_RE =
+    /(?:^|[\s|｜【[■◆●▼※])(定休日|休業日|休館日|休園日|お休み)(?:[\s】\]：:・]|$)/
+  const CLOSURE_HEADING_EN_RE =
+    /(?:^|[\s|【[])(regular\s+holidays?|closing\s+days?|closed\s+days?|closed\s*:)(?:\s|$)/i
+
+  const clauses: string[] = []
+  const matchedLines: string[] = []
+
+  const addCandidateText = (candidate: string) => {
+    // Split on semicolons, explicit " / " separators, or adjacent seasonal month ranges
+    const pieces = candidate
+      .split(/[;；]+|\s+\/\s+|(?<=\S)\s+(?=\d{1,2}月?\s*[~-]\s*\d{1,2}月)/)
+      .map((p) => p.trim())
+      .filter(Boolean)
+    for (const piece of pieces) {
+      const parsed = normalizeClosureSegmentToClause(piece)
+      if (parsed && !clauses.includes(parsed)) {
+        clauses.push(parsed)
+      }
+    }
+  }
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i]
+    const jpMatch = line.match(CLOSURE_HEADING_JP_RE)
+    const enMatch = !jpMatch ? line.match(CLOSURE_HEADING_EN_RE) : null
+    const match = jpMatch ?? enMatch
+    if (!match || typeof match.index !== 'number') continue
+
+    const afterLabelStart = match.index + match[0].length
+    const inlineRest = line
+      .slice(afterLabelStart)
+      .replace(/^[\s】\]：:・]+/, '')
+      .trim()
+
+    const candidateLines: string[] = []
+    if (inlineRest && inlineRest.length <= 180) {
+      candidateLines.push(inlineRest)
+    }
+
+    for (let offset = 1; offset <= 4 && i + offset < lines.length; offset += 1) {
+      const nextLine = lines[i + offset]
+      if (nextLine.length > 160) break
+      if (STOP_HEADING_RE.test(nextLine)) break
+      if (
+        CLOSURE_HEADING_JP_RE.test(nextLine) ||
+        CLOSURE_HEADING_EN_RE.test(nextLine)
+      ) {
+        break
+      }
+      candidateLines.push(nextLine)
+    }
+
+    const beforeCount = clauses.length
+    for (const cand of candidateLines) {
+      addCandidateText(cand)
+    }
+    if (clauses.length > beforeCount) {
+      matchedLines.push(...candidateLines)
+      break
+    }
+  }
+
+  // Fallback: explicit "年中無休" near 営業時間 when no separate 定休日 section exists
+  if (clauses.length === 0) {
+    const hoursIdx = lines.findIndex((l) => /営業時間/.test(l))
+    if (hoursIdx >= 0) {
+      const windowText = lines
+        .slice(Math.max(0, hoursIdx - 1), Math.min(lines.length, hoursIdx + 4))
+        .join(' ')
+      if (/年中無休/.test(windowText)) {
+        clauses.push('Open daily')
+        matchedLines.push('年中無休')
+      }
+    }
+  }
+
+  const hoursSummary = extractSeasonalHoursSummary(lines, dateInfo)
+  const closedRule = clauses.length > 0 ? clauses.join('; ') : undefined
+
+  if (!closedRule && !hoursSummary) return null
+
+  return {
+    closedRule,
+    hoursSummary,
+    matchedExcerpt: matchedLines.join(' | ').slice(0, 200) || undefined,
+  }
+}
+
+/**
+ * Fetches and parses an official venue website (returned by Google Places or OSM)
+ * via CORS-enabled text/HTML readers to extract seasonal and monthly closure rules
+ * (e.g. Harvester Yakumo's Mar–Nov open daily vs Dec–Feb closed Mondays).
+ * Best-effort with a 7s timeout; never throws.
+ */
+export async function fetchOfficialWebsiteSchedule(
+  websiteUrl: string | undefined,
+  dateInfo?: VisitDateInfo | null,
+  signal?: AbortSignal,
+): Promise<OfficialWebsiteScheduleResult | null> {
+  if (!websiteUrl) return null
+  const cleanUrl = websiteUrl.trim()
+  if (!/^https?:\/\//i.test(cleanUrl)) return null
+
+  try {
+    const host = new URL(cleanUrl).hostname.replace(/^www\./i, '').toLowerCase()
+    if (SKIPPED_SOCIAL_DOMAINS.has(host)) return null
+  } catch {
+    return null
+  }
+
+  const candidates = [
+    `https://r.jina.ai/${cleanUrl}`,
+    `https://api.allorigins.win/raw?url=${encodeURIComponent(cleanUrl)}`,
+  ]
+
+  for (const endpoint of candidates) {
+    if (signal?.aborted) return null
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 7000)
+    const onAbort = () => controller.abort()
+    signal?.addEventListener('abort', onAbort, { once: true })
+
+    try {
+      const res = await fetch(endpoint, {
+        method: 'GET',
+        headers: { Accept: 'text/plain, text/html, */*' },
+        signal: controller.signal,
+      })
+      if (!res.ok) continue
+      const text = await res.text()
+      if (!text || text.length < 20) continue
+      const parsed = parseOfficialWebsiteSchedule(text.slice(0, 120_000), dateInfo)
+      if (parsed && (parsed.closedRule || parsed.hoursSummary)) {
+        return parsed
+      }
+    } catch {
+      // Try next fallback reader silently
+    } finally {
+      clearTimeout(timeoutId)
+      signal?.removeEventListener('abort', onAbort)
+    }
+  }
+
+  return null
+}
+
 export interface StopHoursLookupResult {
   operatingHours: StopOperatingHours
   resolvedPlaceId?: string
@@ -888,9 +1458,13 @@ export interface StopHoursLookupResult {
 
 /**
  * Automated client-side operating-hours check for any stop input in Admin Studio.
- * Combines Google Maps Places API (New) (if API key is configured) and OpenStreetMap
- * Overpass `opening_hours` (free, supports nth-weekday rules like `Tu[3] off`),
- * then evaluates the result against the visit date.
+ * Combines Google Maps Places API (New), OpenStreetMap Overpass `opening_hours`,
+ * and official website schedule parsing (for seasonal & monthly rules like
+ * "Mar–Nov open daily / Dec–Feb closed Mon" or "3rd Tuesday closed").
+ *
+ * Includes a cross-season guard so off-season Google Maps snapshots (e.g. winter
+ * Monday closures checked in December for a June trip) never produce false
+ * "Closed during day of visit" flags.
  */
 export async function checkStopOperatingHours(
   target: {
@@ -906,10 +1480,16 @@ export async function checkStopOperatingHours(
   options: {
     forceRefresh?: boolean
     signal?: AbortSignal
+    /** Optional clock override for deterministic cross-season testing. */
+    now?: Date
+    /** Optional flag to skip official website fetch (for tests). */
+    skipOfficialWebsite?: boolean
   } = {},
 ): Promise<StopHoursLookupResult> {
   const dateInfo = getVisitDateInfo(dayDate)
-  const todayIso = new Date().toISOString().slice(0, 10)
+  const now = options.now ?? new Date()
+  const todayIso = now.toISOString().slice(0, 10)
+  const currentMonth = now.getMonth() + 1
 
   const [googleRes, osmRes] = await Promise.all([
     hasGoogleMapsApiKey()
@@ -940,45 +1520,94 @@ export async function checkStopOperatingHours(
   const websiteUrl =
     googleRes?.websiteUri || osmRes?.website || target.existing?.websiteUrl
 
-  const isPermanentlyOrTempClosed =
-    googleRes?.businessStatus === 'CLOSED_PERMANENTLY' ||
+  const officialRes =
+    websiteUrl && !options.skipOfficialWebsite
+      ? await fetchOfficialWebsiteSchedule(websiteUrl, dateInfo, options.signal)
+      : null
+
+  const isPermanentlyClosed =
+    googleRes?.businessStatus === 'CLOSED_PERMANENTLY'
+  const isTemporarilyClosed =
     googleRes?.businessStatus === 'CLOSED_TEMPORARILY'
 
   const googleDerivedRule =
     deriveClosedRuleFromWeekdayDescriptions(weekdayDescriptions)
 
-  // Prefer an OSM rule if it includes nth-weekday/seasonal syntax (e.g. "Tu[3] off"),
-  // otherwise keep any user-entered nth-weekday rule, or fall back to Google/OSM rule.
+  const isDifferentSeason = Boolean(
+    dateInfo && areMonthsDifferentSeason(currentMonth, dateInfo.month),
+  )
+  const googleWeekdayEval = dateInfo
+    ? evaluateWeekdayDescriptionsForDate(weekdayDescriptions, dateInfo)
+    : { status: null }
+  const googleShowsVisitDayClosed = googleWeekdayEval.status === 'closed'
+
+  const officialHasRule = Boolean(officialRes?.closedRule)
   const osmHasMonthlyOrOffRule = Boolean(
     osmRes?.openingHours &&
       (/\[[0-9,-]+\]/.test(osmRes.openingHours) || /\boff\b/i.test(osmRes.openingHours)),
   )
   const existingHasNthOrSeasonalRule = Boolean(
     target.existing?.closedRule &&
-      /(?:1st|2nd|3rd|4th|5th|last|第[1-5１-５]|最終|\([A-Za-z0-9/,\s-]+\))/i.test(
+      /(?:1st|2nd|3rd|4th|5th|last|第[1-5１-５]|最終|\([A-Za-z0-9/,\s-]+\)|\d{1,2}月)/i.test(
         target.existing.closedRule,
       ),
   )
 
-  const closedRule = existingHasNthOrSeasonalRule
-    ? target.existing?.closedRule ?? ''
-    : osmHasMonthlyOrOffRule && osmRes
-      ? osmRes.openingHours
-      : googleDerivedRule || osmRes?.openingHours || target.existing?.closedRule || ''
+  let closedRule = ''
+  let seasonalWarning: string | undefined
+
+  if (officialHasRule && officialRes?.closedRule) {
+    closedRule = officialRes.closedRule
+  } else if (existingHasNthOrSeasonalRule && target.existing?.closedRule) {
+    closedRule = target.existing.closedRule
+  } else if (osmHasMonthlyOrOffRule && osmRes) {
+    closedRule = osmRes.openingHours
+  } else if (
+    isDifferentSeason &&
+    dateInfo &&
+    (googleShowsVisitDayClosed || isTemporarilyClosed)
+  ) {
+    // Cross-season guard: do NOT turn an off-season Google Maps closure into a
+    // year-round closure rule or false "Closed during day of visit" badge.
+    const capturedMonthLabel = MONTHS_SHORT[currentMonth - 1]
+    const visitMonthLabel = MONTHS_SHORT[dateInfo.month - 1]
+    seasonalWarning = isTemporarilyClosed
+      ? `Google Maps currently (${capturedMonthLabel}) lists this place as temporarily closed, which is often seasonal in Hokkaido. Confirm ${visitMonthLabel} hours on the official site before marking Closed.`
+      : `Google Maps currently shows ${capturedMonthLabel} hours (closed ${dateInfo.weekdayLong}), which may differ in ${visitMonthLabel}. Confirm on the official site before marking Closed.`
+    closedRule = ''
+  } else {
+    closedRule =
+      googleDerivedRule ||
+      osmRes?.openingHours ||
+      target.existing?.closedRule ||
+      ''
+  }
 
   const hoursSummary =
+    officialRes?.hoursSummary ||
     summarizeWeekdayDescriptions(weekdayDescriptions) ||
     osmRes?.openingHours ||
     target.existing?.hoursSummary ||
     ''
 
   const sources: string[] = []
+  if (officialRes?.closedRule || officialRes?.hoursSummary) {
+    sources.push('Official website')
+  }
   if (googleRes && weekdayDescriptions.length > 0) sources.push('Google Maps')
   if (osmRes?.openingHours) sources.push('OpenStreetMap')
   const sourceLabel = sources.join(' + ') || 'Needs manual verification'
 
+  const capturedMonth =
+    weekdayDescriptions.length > 0 ? currentMonth : undefined
+
   let evaluatedStatus: VisitDayOpenStatus | undefined
-  if (isPermanentlyOrTempClosed) {
+  if (isPermanentlyClosed) {
+    evaluatedStatus = 'closed'
+  } else if (seasonalWarning) {
+    // Never auto-flag as Closed when the only closure signal is an off-season Google snapshot
+    evaluatedStatus = undefined
+  } else if (isTemporarilyClosed && !officialHasRule) {
     evaluatedStatus = 'closed'
   } else if (dateInfo) {
     const tempStop: Pick<ItineraryStop, 'operatingHours'> = {
@@ -987,6 +1616,8 @@ export async function checkStopOperatingHours(
         closedRule,
         weekdayDescriptions:
           weekdayDescriptions.length > 0 ? weekdayDescriptions : undefined,
+        googleScheduleCapturedMonth: capturedMonth,
+        seasonalWarning,
       },
     }
     const resolved = resolveStopVisitDayStatus(tempStop, {
@@ -997,16 +1628,21 @@ export async function checkStopOperatingHours(
   }
 
   let warning: string | undefined
-  if (isPermanentlyOrTempClosed) {
-    warning = `Google Maps reports this place as ${googleRes?.businessStatus?.replace(/_/g, ' ').toLowerCase()}.`
+  if (isPermanentlyClosed) {
+    warning = 'Google Maps reports this place as permanently closed.'
+  } else if (seasonalWarning) {
+    warning = seasonalWarning
+  } else if (isTemporarilyClosed && !officialHasRule) {
+    warning = 'Google Maps reports this place as temporarily closed.'
   } else if (sources.length === 0) {
     warning = hasGoogleMapsApiKey()
       ? googleRes?.error ||
-        'No public opening hours were returned by Google Maps or OpenStreetMap. Use "Research Official Hours" to verify and set a closure rule.'
-      : 'No OpenStreetMap opening_hours tag found nearby. Add a Google Maps API key in Publish & Sync or use "Research Official Hours" to verify.'
-  } else if (!osmHasMonthlyOrOffRule) {
-    warning =
-      'Google Maps only provides a 7-day weekly schedule. For venues with monthly closures (e.g. 3rd Tuesday), double-check the official site via "Research Official Hours".'
+        'No public opening hours were returned by Google Maps or OpenStreetMap. Use "Research Official" to verify and set a closure rule.'
+      : 'No OpenStreetMap opening_hours tag found nearby. Add a Google Maps API key in Publish & Sync or use "Research Official" to verify.'
+  } else if (!officialHasRule && !osmHasMonthlyOrOffRule) {
+    warning = isDifferentSeason
+      ? `Google Maps currently shows ${MONTHS_SHORT[currentMonth - 1]} weekly hours. Double-check ${dateInfo ? MONTHS_SHORT[dateInfo.month - 1] : 'visit-month'} seasonal & monthly closures via "Research Official".`
+      : 'Google Maps only provides a 7-day weekly schedule. For venues with monthly closures (e.g. 3rd Tuesday), double-check the official site via "Research Official".'
   }
 
   return {
@@ -1017,12 +1653,16 @@ export async function checkStopOperatingHours(
       closedRule: closedRule || undefined,
       weekdayDescriptions:
         weekdayDescriptions.length > 0 ? weekdayDescriptions : undefined,
-      notes: isPermanentlyOrTempClosed
-        ? `Google Maps status: ${googleRes?.businessStatus}`
-        : target.existing?.notes,
+      notes: isPermanentlyClosed
+        ? 'Google Maps status: CLOSED_PERMANENTLY'
+        : isTemporarilyClosed && !seasonalWarning && !officialHasRule
+          ? 'Google Maps status: CLOSED_TEMPORARILY'
+          : target.existing?.notes,
       websiteUrl,
       source: sourceLabel,
       verifiedAt: todayIso,
+      googleScheduleCapturedMonth: capturedMonth,
+      seasonalWarning,
     },
     resolvedPlaceId: googleRes?.placeId || undefined,
     sourceLabel,

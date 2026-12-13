@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowLeft,
   ArrowRight,
@@ -1273,8 +1274,16 @@ export function DaysStopsSection({
         { operatingHours: oh },
         activeDay,
       )
+      const activeSeasonalWarning =
+        !resolvedStatus && !oh.manualOverride && oh.seasonalWarning?.trim()
+          ? oh.seasonalWarning.trim()
+          : undefined
       const cleaned: StopOperatingHours = {
-        ...(resolvedStatus ? { status: resolvedStatus.status } : oh.status ? { status: oh.status } : {}),
+        ...(resolvedStatus
+          ? { status: resolvedStatus.status }
+          : !activeSeasonalWarning && oh.status
+            ? { status: oh.status }
+            : {}),
         ...(oh.manualOverride ? { manualOverride: true } : {}),
         ...(oh.hoursSummary?.trim() ? { hoursSummary: oh.hoursSummary.trim() } : {}),
         ...(oh.closedRule?.trim() ? { closedRule: oh.closedRule.trim() } : {}),
@@ -1285,6 +1294,10 @@ export function DaysStopsSection({
         ...(oh.websiteUrl?.trim() ? { websiteUrl: oh.websiteUrl.trim() } : {}),
         ...(oh.source?.trim() ? { source: oh.source.trim() } : {}),
         ...(oh.verifiedAt?.trim() ? { verifiedAt: oh.verifiedAt.trim() } : {}),
+        ...(typeof oh.googleScheduleCapturedMonth === 'number'
+          ? { googleScheduleCapturedMonth: oh.googleScheduleCapturedMonth }
+          : {}),
+        ...(activeSeasonalWarning ? { seasonalWarning: activeSeasonalWarning } : {}),
       }
       if (Object.keys(cleaned).length > 0) {
         normalizedOperatingHours = cleaned
@@ -2424,6 +2437,16 @@ export function DaysStopsSection({
                                   )
                                 }
                               />
+                            ) : stop.operatingHours?.seasonalWarning ? (
+                              <button
+                                type="button"
+                                onClick={() => openEditStopDialog(stop)}
+                                title={stop.operatingHours.seasonalWarning}
+                                className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900 transition-colors hover:bg-amber-100"
+                              >
+                                <AlertTriangle className="h-3 w-3 shrink-0 text-amber-700" />
+                                <span>Verify seasonal hours</span>
+                              </button>
                             ) : (
                               <button
                                 type="button"

@@ -68,6 +68,17 @@ export interface StopOperatingHours {
   source?: string
   /** Date when hours were last verified (YYYY-MM-DD). */
   verifiedAt?: string
+  /**
+   * Month (1-12) when Google Maps `weekdayDescriptions` were fetched.
+   * Used to prevent current-season Google Maps closures (e.g. winter-only Monday closures
+   * seen in Dec) from falsely flagging visits in a different season (e.g. June).
+   */
+  googleScheduleCapturedMonth?: number
+  /**
+   * Warning when a closure came only from an off-season Google Maps snapshot
+   * and still needs official-website confirmation before marking Closed.
+   */
+  seasonalWarning?: string
 }
 
 export interface ItineraryStop {
