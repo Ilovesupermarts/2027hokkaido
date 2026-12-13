@@ -271,93 +271,24 @@
   transform: scale(1.14) translateY(-2px);
 }
 
-/* Custom Leaflet popup styling */
-.leaflet-popup-content-wrapper {
-  border-radius: 16px !important;
-  padding: 0 !important;
-  overflow: hidden;
-  background: rgba(255, 253, 249, 0.96) !important;
-  backdrop-filter: blur(12px);
-  border: 1px solid var(--wada-border-strong);
-  box-shadow: 0 14px 34px -8px rgba(var(--wada-ink-rgb), 0.24) !important;
-  font-family: var(--font-sans) !important;
-}
-
-.leaflet-popup-content {
-  margin: 0 !important;
-  min-width: 210px;
-  max-width: min(275px, calc(100vw - 48px));
-}
-
-html[data-font-size] .leaflet-popup-content {
-  max-width: min(320px, calc(100vw - 40px));
-}
-
-.leaflet-popup-tip {
-  background: #fffdf9 !important;
-  box-shadow: 0 4px 10px rgba(var(--wada-ink-rgb), 0.14) !important;
-}
-
-.leaflet-container a.leaflet-popup-close-button {
-  top: 8px !important;
-  right: 8px !important;
-  width: 26px !important;
-  height: 26px !important;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  background: rgba(255, 253, 249, 0.92);
-  color: var(--wada-ink-muted) !important;
-  font-size: 16px !important;
-  line-height: 1 !important;
-  transition: background 140ms ease, color 140ms ease;
-}
-
-.leaflet-container a.leaflet-popup-close-button:hover {
-  background: var(--wada-primary-soft);
-  color: var(--wada-primary-deep) !important;
-}
-
-.leaflet-control-zoom {
-  border: 1px solid var(--wada-border) !important;
-  border-radius: 12px !important;
-  overflow: hidden;
-  box-shadow: 0 6px 16px rgba(var(--wada-ink-rgb), 0.1) !important;
-}
-
-.leaflet-control-zoom a {
-  width: 34px !important;
-  height: 34px !important;
-  line-height: 34px !important;
-  background-color: rgba(255, 253, 249, 0.92) !important;
-  color: var(--wada-ink) !important;
-  font-weight: 600;
-  border-bottom-color: var(--wada-border) !important;
-}
-
-.leaflet-control-zoom a:hover {
-  background-color: #ffffff !important;
-  color: var(--wada-primary) !important;
-}
-
-/* On portrait mobile/tablet screens (< lg), lift zoom controls above bottom stepper and hide zoom in compact Split map */
-@media (max-width: 1023px) {
-  .map-has-stepper .leaflet-bottom.leaflet-right {
-    bottom: 66px;
-  }
-
-  .map-compact-mobile .leaflet-control-zoom {
-    display: none;
-  }
+.hokkaido-hotel-pin--active {
+  transform: scale(1.22) translateY(-3px);
+  box-shadow:
+    0 0 0 4px rgba(var(--wada-primary-rgb), 0.28),
+    0 10px 24px rgba(var(--wada-ink-rgb), 0.34);
+  z-index: 700 !important;
 }
 
 .leaflet-control-attribution {
-  font-size: 10px !important;
-  background: rgba(255, 253, 249, 0.85) !important;
+  font-size: 9px !important;
+  background: rgba(255, 253, 249, 0.72) !important;
   backdrop-filter: blur(4px);
-  padding: 2px 6px !important;
+  padding: 1px 5px !important;
   color: var(--wada-ink-muted) !important;
+  max-width: 72vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .safe-bottom {
@@ -845,10 +776,16 @@ html[data-font-size] .leaflet-popup-content {
 }
 
 .popup-richtext.overview-richtext {
-  font-size: 0.75rem;
-  line-height: 1.48;
-  max-height: 120px;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  max-height: 92px;
   overflow-y: auto;
+}
+
+@media (min-width: 640px) {
+  .popup-richtext.overview-richtext {
+    max-height: 108px;
+  }
 }
 
 .popup-richtext.overview-richtext p,
