@@ -60,6 +60,10 @@ import {
 } from '../utils/familyLock'
 import { setPdfViewerApiKey } from '../utils/pdfSource'
 import { countBundlePhotos } from '../utils/stopImages'
+import {
+  AdminSectionDropdown,
+  type AdminSectionNavItem,
+} from './components/AdminSectionDropdown'
 import { BookingsSection } from './sections/BookingsSection'
 import { DaysStopsSection } from './sections/DaysStopsSection'
 import { OptionalVisitsSection } from './sections/OptionalVisitsSection'
@@ -513,12 +517,7 @@ export function AdminApp() {
     (draft.carRentals ?? []).length +
     (draft.shinkansenBookings ?? []).length
 
-  const navItems: {
-    id: AdminSection
-    label: string
-    badge?: string
-    icon: typeof MapPinned
-  }[] = [
+  const navItems: AdminSectionNavItem<AdminSection>[] = [
     {
       id: 'overview',
       label: 'Overview',
@@ -641,13 +640,23 @@ export function AdminApp() {
       </header>
 
       {/* Main Content Layout */}
-      <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-6 px-4 py-5 sm:px-6 lg:flex-row lg:py-7">
-        {/* Sidebar Navigation */}
-        <aside className="shrink-0 lg:w-64">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:gap-6 lg:py-7">
+        {/* Sidebar Navigation (Dropdown on compact viewports, sticky sidebar on lg+) */}
+        <aside className="relative z-30 shrink-0 lg:z-auto lg:w-64">
           <div className="lg:sticky lg:top-24 lg:space-y-4">
+            {/* Compact Viewport Custom Section Dropdown (< lg) */}
+            <nav aria-label="Admin editor sections" className="lg:hidden">
+              <AdminSectionDropdown
+                items={navItems}
+                activeId={activeSection}
+                onSelect={setActiveSection}
+              />
+            </nav>
+
+            {/* Desktop & Landscape Tablet Vertical Sidebar (lg+) */}
             <nav
               aria-label="Admin editor sections"
-              className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:flex lg:flex-col lg:gap-1.5 lg:rounded-2xl lg:border lg:border-[#E5E9F0] lg:bg-white lg:p-2 lg:shadow-2xs"
+              className="hidden lg:flex lg:flex-col lg:gap-1.5 lg:rounded-2xl lg:border lg:border-[#E5E9F0] lg:bg-white lg:p-2 lg:shadow-2xs"
             >
               {navItems.map((item) => {
                 const Icon = item.icon
@@ -658,10 +667,10 @@ export function AdminApp() {
                     id={`admin-nav-${item.id}`}
                     type="button"
                     onClick={() => setActiveSection(item.id)}
-                    className={`flex min-w-0 flex-col items-start justify-center gap-1 rounded-xl px-3 py-2.5 text-left text-xs font-semibold transition-all lg:w-full lg:flex-row lg:items-center lg:justify-between lg:gap-2.5 ${
+                    className={`flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-semibold transition-all ${
                       active
                         ? 'bg-[#1B365D] text-white shadow-xs'
-                        : 'border border-[#E5E9F0] bg-white text-[#334155] hover:bg-[#F8FAFC] hover:text-[#111827] lg:border-transparent'
+                        : 'text-[#334155] hover:bg-[#F8FAFC] hover:text-[#111827]'
                     }`}
                   >
                     <span className="flex min-w-0 items-center gap-2">
