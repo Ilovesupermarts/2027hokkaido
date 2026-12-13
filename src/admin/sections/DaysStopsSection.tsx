@@ -86,6 +86,7 @@ import {
   VisitDayStatusDetails,
 } from '../../components/VisitDayStatusBadge'
 import { getStopPurpose } from '../../data/purposes'
+import { AdminDayDropdown } from '../components/AdminDayDropdown'
 import { CityAutocomplete } from '../components/CityAutocomplete'
 import { FormattedDatePicker } from '../components/FormattedDatePicker'
 import {
@@ -1543,8 +1544,8 @@ export function DaysStopsSection({
 
   return (
     <div className="space-y-5">
-      {/* Day Selector Strip */}
-      <section className="rounded-2xl border border-[#E5E9F0] bg-white p-3.5 shadow-2xs">
+      {/* Day Selector Dropdown */}
+      <section className="relative z-20 rounded-2xl border border-[#E5E9F0] bg-white p-3.5 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
           <div>
             <h2 className="text-sm font-bold text-[#111827]">
@@ -1558,56 +1559,21 @@ export function DaysStopsSection({
             id="admin-add-day-btn"
             type="button"
             onClick={handleAddDay}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#1B365D] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#142947]"
+            className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#1E7A6E]/30 bg-[#EDF7F5] px-3.5 py-2 text-xs font-bold text-[#155E55] transition-colors hover:bg-[#DEF0EC] active:scale-[0.98]"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>Add Day</span>
           </button>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {days.map((day) => {
-            const isSelected = activeDay?.id === day.id
-            return (
-              <button
-                key={day.id}
-                type="button"
-                onClick={() => {
-                  setSelectedDayId(day.id)
-                  setOpenTransitPickerStopId(null)
-                }}
-                className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-left transition-all ${
-                  isSelected
-                    ? 'border-[#1B365D] bg-[#1B365D] text-white shadow-xs'
-                    : 'border-[#E5E9F0] bg-[#FAFBFD] text-[#1E293B] hover:border-slate-300 hover:bg-white'
-                }`}
-              >
-                <div className="leading-tight">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold">
-                      Day {day.dayNumber}
-                    </span>
-                    <span
-                      className={`font-mono-code text-[10px] ${
-                        isSelected ? 'text-white/80' : 'text-[#64748B]'
-                      }`}
-                    >
-                      {day.shortDate}
-                    </span>
-                  </div>
-                  <div
-                    className={`max-w-[110px] truncate text-[10px] ${
-                      isSelected ? 'text-white/85' : 'text-[#64748B]'
-                    }`}
-                  >
-                    {day.region} · {day.stops.length}{' '}
-                    {day.stops.length === 1 ? 'stop' : 'stops'}
-                  </div>
-                </div>
-              </button>
-            )
-          })}
-        </div>
+        <AdminDayDropdown
+          days={days}
+          activeDay={activeDay}
+          onSelectDay={(dayId) => {
+            setSelectedDayId(dayId)
+            setOpenTransitPickerStopId(null)
+          }}
+        />
       </section>
 
       {activeDay && (
@@ -1616,7 +1582,7 @@ export function DaysStopsSection({
           <section className={CARD_CLS}>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F1F5F9] pb-3.5">
               <div className="flex items-center gap-2.5">
-                <span className="inline-flex rounded-lg bg-[#1B365D] px-2.5 py-1 font-mono-code text-xs font-bold text-white">
+                <span className="inline-flex shrink-0 whitespace-nowrap rounded-lg bg-[#1E7A6E] px-2.5 py-1 font-mono-code text-xs font-bold text-white">
                   DAY {activeDay.dayNumber}
                 </span>
                 <div>
