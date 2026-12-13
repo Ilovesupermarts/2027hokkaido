@@ -119,17 +119,19 @@
 ## 4. Architecture & File Map
 
 ### Main App (`src/App.tsx` & `src/components/`)
-- `src/App.tsx`: Root shell wiring `useItineraryBundle()`, Sanzo Wada palette (`resolveActivePalette` + `applySeasonalThemeToDocument`), reader font size (`loadReaderFontSize` + `applyReaderFontSizeToDocument`), `InkWashBackground`, `IntroShowcase`, scroll-docking lock (`isItineraryDocked`), responsive orientation defaults (desktop `>=1024px` split; mobile portrait → `timeline`; mobile landscape → `split`), horizontal swipe navigation (`useTimelineSwipe`), `Header`, `DaySelectorBar`, `ItineraryMap`, active panel (`OverviewPanel` / `BookingsPanel` / `QuickInfoPanel` / `TimelinePanel`), `MobileBottomNav`, and `PhotoLightbox` (`inert` screen lock).
+- `src/App.tsx`: Root shell wiring `useItineraryBundle()`, Sanzo Wada palette (`resolveActivePalette` + `applySeasonalThemeToDocument`), reader font size (`loadReaderFontSize` + `applyReaderFontSizeToDocument`), `InkWashBackground`, `IntroShowcase`, scroll-docking lock (`isItineraryDocked`), responsive orientation defaults (desktop `>=1024px` split; mobile portrait → `timeline`; mobile landscape → `split`), horizontal swipe navigation (`useTimelineSwipe`), `Header`, `DaySelectorBar`, `ItineraryMap`, active panel (`OverviewPanel` / `BookingsPanel` / `QuickInfoPanel` / `OptionalVisitsPanel` / `TimelinePanel`), `MobileBottomNav`, and `PhotoLightbox` (`inert` screen lock).
 - `src/components/Header.tsx` & `FontSizePopover.tsx`: Trip header + senior-friendly Normal (100%) / Large (118%) / XL (135%) font size adjuster.
-- `src/components/DaySelectorBar.tsx`: Desktop tabs + Sanzo Wada-themed mobile dropdown (`Overview`, `Bookings`, `Quick Info`, `All N Days`, `Day 1..N`).
+- `src/components/DaySelectorBar.tsx`: Desktop tabs + Sanzo Wada-themed mobile dropdown (`Overview`, `Bookings`, `Quick Info`, `Optional Visits`, `All N Days`, `Day 1..N`).
 - `src/components/IntroShowcase.tsx`: Full-screen dynamic scroll-driven photo & text intro loaded from `/Image/*` and `public/intro-*.txt`.
 - `src/components/InkWashBackground.tsx`: Suminagashi watercolor/ink animated canvas driven by `InkScrollBridge`; pauses while intro covers or lightbox is open.
 - `src/components/OverviewPanel.tsx`: Sanitized, orphan-protected trip overview + day jump cards.
 - `src/components/BookingsPanel.tsx`: Filterable (`All` / `Accommodation` / `Car Rental` / `Shinkansen`) booking cards with copyable confirmation numbers, pinned Google Maps links and booking-file galleries (`StopPhotoImg`, tap-to-zoom `PhotoLightbox`). When locked it shows `FamilyPasscodeCard` instead; when unlocked it shows "Lock bookings on this device" and an "App version <build time>" line (`src/utils/appVersion.ts`, `__APP_BUILD_TIME__` from `vite.config.ts`). Locked tiles show `LockedFileTileLoading` ("Opening private file…") / `LockedFileTileError`. No "Drive" link for locked files.
 - `src/components/QuickInfoPanel.tsx` & `QuickInfoRichText.tsx`: Rich text cards with one-tap `CopyChip` (from `<code>` or inline `` `backtick` ``) and `CopyableBlockquote` (from `<blockquote>`).
-- `src/components/TimelinePanel.tsx`: Day headers, optional `DayFlight` cards, automatic start/end-of-day accommodation cards (with `AccommodationBookingFilesButton`: opens files, or a 🔒 "Booking Files (n)" button → `onRequestBookingUnlock` when locked), stop cards (up to 8 swipeable photos with arrows, dots & lightbox), purpose badge, `VisitDayStatusBadge` (open/closed on the visit day), rich text description, opt-in start time, "Locate on Map", and between-stop transit legs with Google Maps directions links.
+- `src/components/OptionalVisitsPanel.tsx`: Keeps non-itinerary spots (dining, shopping, cafes, backup ideas) in mind with `By Purpose` / `By City / Town` grouping toggle, group filter chips, grouped section headers, shared `StopHeaderPhoto` carousels, Google Maps links, and live map pin sync (without route polylines).
+- `src/components/StopHeaderPhoto.tsx`: Shared swipeable multi-photo carousel (up to 8 photos) with arrows, dots, and lightbox trigger, used by `TimelinePanel` and `OptionalVisitsPanel`.
+- `src/components/TimelinePanel.tsx`: Day headers, optional `DayFlight` cards, automatic start/end-of-day accommodation cards (with `AccommodationBookingFilesButton`: opens files, or a 🔒 "Booking Files (n)" button → `onRequestBookingUnlock` when locked), stop cards (up to 8 swipeable photos via `StopHeaderPhoto`), purpose badge, `VisitDayStatusBadge` (open/closed on the visit day), rich text description, opt-in start time, "Locate on Map", and between-stop transit legs with Google Maps directions links.
 - `src/components/VisitDayStatusBadge.tsx`: "Opened / Closed during day of visit" badge + `VisitDayStatusDetails` (hours summary, notes, source, website) for a stop's `operatingHours`.
-- `src/components/ItineraryMap.tsx`: Leaflet map with Esri basemaps (`Esri Street`, `Esri Topo`, `Satellite`), numbered stop pins, square hotel pins, real transit-mode polylines (Google Routes / precomputed Shinkansen + Seikan Tunnel pill / BRouter rail / OSM foot / OSRM car / curved flight arcs), custom HTML popups with lightbox support, Prev/Next stepper, and `Fit Route`.
+- `src/components/ItineraryMap.tsx`: Leaflet map with Esri basemaps (`Esri Street`, `Esri Topo`, `Satellite`), numbered stop pins, square hotel pins, Optional Visits pin-only mode (no route lines), real transit-mode polylines (Google Routes / precomputed Shinkansen + Seikan Tunnel pill / BRouter rail / OSM foot / OSRM car / curved flight arcs), custom HTML popups with lightbox support, Prev/Next stepper, and `Fit Route` / `Fit Pins`.
 - `src/components/PhotoLightbox.tsx`: Portal-rendered full-screen viewer with double-rAF swipe crossfade, keyboard arrows/Esc, and tap-outside-photo dismissal. Locked images show "Opening private file…" then a `LockedFileError` box with **Try again** on failure (never preloaded as plain images). Items with `document` render `PdfDocumentViewer.tsx`; its `[data-lightbox-pan="true"]` scroll area is exempt from the lightbox's swipe/scroll-lock handlers.
 - `src/components/PdfDocumentViewer.tsx` (+ lazy `PdfNativeDocument.tsx`, `pdfTextLayer.css`): Native pdf.js rendering with a selectable text layer, falling back to page images, then the Drive `/preview` iframe (unlocked legacy files only). **No top bar / no file name.** A floating pill in the document's top-right corner (`data-testid="pdf-zoom-pill"`, clear of the close button) holds the zoom % and a 44px **Fit page to screen** button; the whole pill shows when the PDF opens and on every zoom, then fades out together after 1s (`ZOOM_LABEL_HIDE_MS`) and is not tappable while hidden. Mouse users also get −/+ while moving the mouse. Zoom 1 = page width (100%); "fit page" lets zoom go below 1 (whole page) and toggles back to width. Pinch, double-tap, Ctrl/⌘+wheel and +/−/0 keys still work.
 - `src/components/LockedFileError.tsx`: `LockedFileError` (big readable message + 44px Try again), `LockedFileTileError`, `LockedFileTileLoading`.
@@ -138,7 +140,7 @@
 - `src/components/MobileBottomNav.tsx`: Mobile `Timeline` / `Split` / `Map` switcher.
 
 ### Admin Studio (`src/admin/`)
-- `src/admin/AdminApp.tsx`: Sticky command bar (`View Main Site`, `Update Main Site & Publish`), 6-tab sidebar (`Overview`, `Quick Info`, `Bookings`, `Days & Stops`, `Theme Color`, `Publish & Sync`), `beforeunload` dirty guard, startup remote check, `GithubConflictError` resolution banner, preserved backup recovery banner, family-lock banners ("locked on this device" / "not protected yet"), auto-opening of sealed drafts once the device has the key, and re-opening the published (sealed) bundle after publish.
+- `src/admin/AdminApp.tsx`: Sticky command bar (`View Main Site`, `Update Main Site & Publish`), 7-tab sidebar (`Overview`, `Quick Info`, `Bookings`, `Days & Stops`, `Optional Visits`, `Theme Color`, `Publish & Sync`), `beforeunload` dirty guard, startup remote check, `GithubConflictError` resolution banner, preserved backup recovery banner, family-lock banners ("locked on this device" / "not protected yet"), auto-opening of sealed drafts once the device has the key, and re-opening the published (sealed) bundle after publish.
 - `src/admin/ui.ts`: Shared Tailwind classes (`CARD_CLS`, `INPUT_CLS`, `LABEL_CLS`, `TEXTAREA_CLS`, `DAY_ACCENT_SWATCHES`).
 - `src/admin/sections/OverviewSection.tsx`: `overviewTitle` + `RichTextEditor` for `overviewContent`.
 - `src/admin/sections/QuickInfoSection.tsx`: Quick Info card CRUD & reorder with `RichTextEditor` (`enableCopyQuote={true}`).
@@ -147,6 +149,7 @@
   - `CarRentalBookingsSubSection.tsx`: Rental bookings with `LocationAutocomplete` for pick-up & drop-off branches, company/extras chips, dates/times, and `BookingScreenshotUploader`.
   - `ShinkansenBookingsSubSection.tsx`: Train bookings with `LocationAutocomplete` for From/To stations, swap button, train/station/ticket-type chips, car/seat/confirmation #, and `BookingScreenshotUploader`.
 - `src/admin/sections/DaysStopsSection.tsx`: Whole-trip date shifting, day CRUD & reorder, `CityAutocomplete`, historical weather hints, per-day start/end accommodation overrides + transit times, stop add/edit dialog (`LocationAutocomplete`, `PurposeDropdown`, opt-in `showTime`, `RichTextEditor`, `StopPhotoPicker`, `StopOperatingHoursField`), and between-stop transit calculation.
+- `src/admin/sections/OptionalVisitsSection.tsx`: Optional Visits manager with Add/Edit dialog modeled after Add Stop (`LocationAutocomplete`, `CityAutocomplete` + one-tap trip city chips auto-inferred from location, `PurposeDropdown`, `StopPhotoPicker`, `RichTextEditor`) plus `By Purpose` / `By City / Town` grouping and group filter chips.
 - `src/admin/components/StopOperatingHoursField.tsx`: Checks a stop's opening hours for its visit date (Google Places `regularOpeningHours` + OpenStreetMap Overpass `opening_hours`), with manual open/closed override, closed-rule text, notes and source.
 - `src/admin/sections/ThemeSection.tsx`: Sanzo Wada seasonal palette selector (`auto` / `winter` / `spring` / `summer` / `autumn`).
 - `src/admin/sections/PublishSettingsSection.tsx`: **Family Passcode** card first (`src/admin/components/FamilyPasscodeCard.tsx`), then GitHub Direct Publish (PAT), Google Maps Engine (optional API key), Google Drive OAuth (Client ID + folder) with the published **Drive Viewer Key** (`#publish-drive-viewer-key`), and JSON Export / Import / Reset.
@@ -154,7 +157,7 @@
 - `src/admin/components/`: `LocationAutocomplete.tsx`, `StopPhotoPicker.tsx`, `BookingScreenshotUploader.tsx`, `ImageCropModal.tsx`, `FamilyPasscodeCard.tsx`, `StopOperatingHoursField.tsx`, `RichTextEditor.tsx`, `CityAutocomplete.tsx`, `PurposeDropdown.tsx`, `FormattedDatePicker.tsx`.
 
 ### Data, Types, Theme, Hooks & Utilities
-- `src/types/itinerary.ts`: All TypeScript interfaces.
+- `src/types/itinerary.ts`: All TypeScript interfaces (incl. `OptionalVisit`).
 - `src/data/itinerary-data.json` & `src/data/itinerary.ts`: Bundled itinerary JSON.
 - `src/data/store.ts`: `localStorage` override/backup/remote-timestamp store + `useItineraryBundle()` cross-tab hook.
 - `src/data/routes.ts`: ~9,832 lines of precomputed polyline coordinates (including Tohoku/Hokkaido Shinkansen + Seikan Undersea Tunnel `d8-s4->d8-s5`). **Avoid reading this file in full unless editing route geometry.**
@@ -163,15 +166,16 @@
 - `src/hooks/useTimelineSwipe.ts`: Horizontal touch swipe day/tab switcher.
 - `src/hooks/useFamilyBookingLock.ts`: Main-app family passcode unlock state + decrypted `viewBundle`.
 - `src/utils/`:
-  - `githubPublish.ts`: GitHub Contents API read/write, sequential `public/stop-photos/*` upload, booking seal + privacy guards, `GithubConflictError`.
+  - `githubPublish.ts`: GitHub Contents API read/write, sequential `public/stop-photos/*` upload (for stops, accommodations, and optional visits), booking seal + privacy guards, `GithubConflictError`.
   - `familyLock.ts`, `bookingSecrets.ts`, `encryptedFiles.ts`, `bookingFileLocking.ts`, `driveViewerKey.ts`: family passcode encryption (see rule 2).
   - `googleDrive.ts`: Google Identity Services (`accounts.google.com/gsi/client`) implicit OAuth2 (`drive.file` scope), folder lookup/creation (`Hokkaido 2027 — Booking Screenshots`), multipart/resumable upload, `anyone` reader permission, `downloadGoogleDriveFile`, `revokeGoogleDriveFilePublicAccess`, `deleteGoogleDriveFile`, URL builders/parsers. All upload/share/delete calls go through `fetchDriveWithRetry` (up to 5 tries with backoff on 5xx / 429 / rate-limit 403 — Drive often returns 500 when sharing right after upload); a failed share deletes the half-uploaded file.
   - `encryptedFiles.ts`: Registry of locked files by URL, Drive download (viewer key with explicit `referrerPolicy`, admin OAuth fallback, 30s timeout + one retry), in-browser decryption, `useDecryptedObjectUrl` (blob URLs revoked on unmount; re-renders when files get registered), plain-English errors (incl. Google's "Permission denied on the service" = missing Referer).
   - `pdfSource.ts`: PDF bytes for the native viewer (in-memory upload copy → decrypted locked file → Drive API with viewer key); `setPdfViewerApiKey` is an alias of `setDriveViewerApiKey` and is called during render in `App` / `AdminApp` so it is ready before any download starts.
   - `openingHours.ts`: Visit-day open/closed evaluation (`resolveStopVisitDayStatus`, `evaluateClosedRuleForDate` — weekdays, nth weekday e.g. "3rd Tue" / "第3火曜" / `Tu[3] off`, seasonal and date-range rules), `checkStopOperatingHours` (Google Places + OSM Overpass), `buildOfficialHoursSearchUrl`.
+  - `optionalVisits.ts`: `groupOptionalVisits` (by Purpose or City/Town in trip route order), `inferCityFromPlace`, `extractTripCities`, `optionalVisitToVirtualStop`.
   - `googleMaps.ts`: Google Maps URL/coordinate/share-snippet parser, Places API New (`autocomplete`, `searchText`, `placeDetails`, `placePhotos`), Routes API (`computeRoutes` + polyline decoder).
   - `routing.ts`: Mode-specific route fetcher & cache (Google Routes, precomputed Shinkansen, BRouter rail, OSM foot, OSRM driving), `FASTEST_RAIL_CORRIDORS`, Google Maps place & directions URL builders.
-  - `stopImages.ts`: `MAX_STOP_PHOTOS = 8`, `MAX_BOOKING_SCREENSHOTS = 6`, in-memory preview cache, fallback URLs, JPEG canvas compression.
+  - `stopImages.ts`: `MAX_STOP_PHOTOS = 8`, `MAX_BOOKING_SCREENSHOTS = 6`, in-memory preview cache, fallback URLs, JPEG canvas compression, `getOptionalVisitPhotos`.
   - `accommodations.ts`: Date bounds, night counts, virtual stop conversion, `resolveDayAccommodations()` (check-in/out day start/end logic + overrides).
   - `appVersion.ts` (build-time stamp), `quickInfo.ts`, `sanitizeHtml.ts`, `typography.ts`, `weatherAndCities.ts`, `wikimediaPhotos.ts`, `dates.ts`, `clipboard.ts`.
 
@@ -211,7 +215,7 @@
 
 ## 6. Key Development History & Subtle Watch-Outs
 
-- **Merged PRs #1–#53** (deploys on every push to `main`; "Update itinerary via Admin Studio" commits are data-only publishes from the Admin Studio):
+- **Merged PRs #1–#54** (deploys on every push to `main`; "Update itinerary via Admin Studio" commits are data-only publishes from the Admin Studio):
   - `#39–#40` Full-screen `PhotoLightbox` with swipe fade, `inert` lock, tap-outside close
   - `#41` Quick Info rich text cards & one-tap copy chips
   - `#42` Bookings hub (Accommodation, Car Rental, Shinkansen) + screenshots
@@ -226,6 +230,8 @@
   - `#51` PDF viewer: top bar removed, floating zoom % pill, fit-page-to-screen shortcut
   - `#52` Fit-page button fades in/out together with the zoom %
   - `#53` Stop operating hours checked against the visit day + `VisitDayStatusBadge`
+  - `#54` `AGENTS.md` as the shared source of truth for AI coding agents
+  - `feat/optional-visits` **Optional Visits** section in both Admin Studio and Main Site (Add Stop-style dialog, sort/filter by Purpose or City/Town under headers, pin-only map sync)
 - **Watch-outs:**
   - Newly committed `public/stop-photos/*.jpg` files take ~45–60s to propagate on GitHub Pages; `StopPhotoImg` masks this via `localStopPhotoPreviewCache` and `raw.githubusercontent.com` fallback.
   - Phones may keep showing a cached older copy of the site after a deploy: ask the person to refresh and check the "App version" line at the bottom of the Bookings tab.

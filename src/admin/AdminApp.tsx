@@ -1,6 +1,7 @@
 import {
   AlertCircle,
   AlertTriangle,
+  Bookmark,
   BookOpen,
   CheckCircle2,
   CloudDownload,
@@ -61,6 +62,7 @@ import { setPdfViewerApiKey } from '../utils/pdfSource'
 import { countBundlePhotos } from '../utils/stopImages'
 import { BookingsSection } from './sections/BookingsSection'
 import { DaysStopsSection } from './sections/DaysStopsSection'
+import { OptionalVisitsSection } from './sections/OptionalVisitsSection'
 import { OverviewSection } from './sections/OverviewSection'
 import { PublishSettingsSection } from './sections/PublishSettingsSection'
 import { QuickInfoSection } from './sections/QuickInfoSection'
@@ -71,6 +73,7 @@ type AdminSection =
   | 'quick-info'
   | 'bookings'
   | 'days'
+  | 'optional-visits'
   | 'theme'
   | 'publish'
 
@@ -96,8 +99,10 @@ function downloadBundleJson(bundle: ItineraryBundle, prefix: string): void {
 
 function summarizeBundleStats(bundle: ItineraryBundle): string {
   const stops = bundle.days.reduce((sum, d) => sum + d.stops.length, 0)
+  const optionalCount = (bundle.optionalVisits ?? []).length
   const photos = countBundlePhotos(bundle)
-  return `${bundle.days.length}d · ${stops} stops · ${photos} photo${photos === 1 ? '' : 's'}`
+  const optionalPart = optionalCount > 0 ? ` · ${optionalCount} optional` : ''
+  return `${bundle.days.length}d · ${stops} stops${optionalPart} · ${photos} photo${photos === 1 ? '' : 's'}`
 }
 
 function formatBundleTimestamp(iso: string | undefined): string {
@@ -539,6 +544,12 @@ export function AdminApp() {
       icon: MapPinned,
     },
     {
+      id: 'optional-visits',
+      label: 'Optional Visits',
+      badge: `${(draft.optionalVisits ?? []).length}`,
+      icon: Bookmark,
+    },
+    {
       id: 'theme',
       label: 'Theme Color',
       badge: themeBadge,
@@ -582,7 +593,7 @@ export function AdminApp() {
                 )}
               </div>
               <p className="hidden text-xs text-[#64748B] sm:block">
-                Edit overview, quick info, bookings, days, stops &amp; theme color — then click Update Main Site.
+                Edit overview, quick info, bookings, days, stops, optional visits &amp; theme color — then click Update Main Site.
               </p>
             </div>
           </div>
@@ -1035,6 +1046,14 @@ export function AdminApp() {
               bundle={draft}
               onChange={handleDraftChange}
               onOpenAccommodations={() => setActiveSection('bookings')}
+              onOpenPublish={() => setActiveSection('publish')}
+            />
+          )}
+
+          {activeSection === 'optional-visits' && (
+            <OptionalVisitsSection
+              bundle={draft}
+              onChange={handleDraftChange}
               onOpenPublish={() => setActiveSection('publish')}
             />
           )}

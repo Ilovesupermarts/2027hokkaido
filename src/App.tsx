@@ -14,6 +14,7 @@ import { InkWashBackground } from './components/InkWashBackground'
 import { IntroShowcase } from './components/IntroShowcase'
 import { ItineraryMap } from './components/ItineraryMap'
 import { MobileBottomNav } from './components/MobileBottomNav'
+import { OptionalVisitsPanel } from './components/OptionalVisitsPanel'
 import { OverviewPanel } from './components/OverviewPanel'
 import {
   PhotoLightbox,
@@ -46,6 +47,12 @@ import { setPdfViewerApiKey } from './utils/pdfSource'
 import { FamilyPasscodeDialog } from './components/FamilyPasscodeScreen'
 import { useFamilyBookingLock } from './hooks/useFamilyBookingLock'
 import { bookingAttachmentToLightboxPhoto } from './utils/bookingAttachments'
+import {
+  groupOptionalVisits,
+  hasOptionalVisitCoords,
+  optionalVisitToVirtualStop,
+  type OptionalVisitGroupBy,
+} from './utils/optionalVisits'
 import { getBookingScreenshots } from './utils/stopImages'
 
 type ViewportOrientation = 'portrait' | 'landscape'
@@ -344,10 +351,34 @@ export function App() {
     }
   }, [hasIntroPhotos])
 
+  const [optionalVisitGroupBy, setOptionalVisitGroupBy] =
+    useState<OptionalVisitGroupBy>('purpose')
+  const [optionalVisitFilterKey, setOptionalVisitFilterKey] =
+    useState<string>('all')
+
+  const optionalVisits = useMemo(
+    () => bundle.optionalVisits ?? [],
+    [bundle.optionalVisits],
+  )
+
+  const optionalVisitGroups = useMemo(
+    () =>
+      groupOptionalVisits(optionalVisits, optionalVisitGroupBy, itineraryDays),
+    [optionalVisits, optionalVisitGroupBy, itineraryDays],
+  )
+
+  const effectiveOptionalFilterKey = useMemo(() => {
+    if (optionalVisitFilterKey === 'all') return 'all'
+    return optionalVisitGroups.some((g) => g.key === optionalVisitFilterKey)
+      ? optionalVisitFilterKey
+      : 'all'
+  }, [optionalVisitFilterKey, optionalVisitGroups])
+
   const effectiveSelectedDayId = useMemo(() => {
     if (selectedDayId === 'overview') return 'overview'
     if (selectedDayId === 'bookings') return 'bookings'
     if (selectedDayId === 'quick-info') return 'quick-info'
+    if (selectedDayId === 'optional-visits') return 'optional-visits'
     if (selectedDayId === 'all') return 'all'
     if (itineraryDays.some((d) => d.id === selectedDayId)) return selectedDayId
     return 'overview'
@@ -357,6 +388,7 @@ export function App() {
     effectiveSelectedDayId === 'overview' ||
     effectiveSelectedDayId === 'bookings' ||
     effectiveSelectedDayId === 'quick-info' ||
+    effectiveSelectedDayId === 'optional-visits' ||
     effectiveSelectedDayId === 'all'
 
   const dayColorMap = useMemo(() => {
@@ -384,6 +416,85 @@ export function App() {
     }))
   }, [itineraryDays, isFullTripScope, effectiveSelectedDayId])
 
+  const {
+    optionalVisibleDays,
+    optionalPinNumberMap,
+    optionalPinColorMap,
+  } = useMemo(() => {
+    const groupAccentColors = [
+      activePalette.tokens.tertiaryDeep,
+      activePalette.tokens.primaryDeep,
+      activePalette.tokens.secondaryDeep,
+      activePalette.tokens.botanicalDeep,
+      activePalette.tokens.accent5,
+    ]
+    const visibleGroups =
+      effectiveOptionalFilterKey === 'all'
+        ? optionalVisitGroups
+        : optionalVisitGroups.filter((g) => g.key === effectiveOptionalFilterKey)
+
+    const stops: ItineraryStop[] = []
+    const numbers: Record<string, number> = {}
+    const colors: Record<string, string> = {}
+    let running = 1
+
+    visibleGroups.forEach((group, idx) => {
+      const originalIdx = optionalVisitGroups.findIndex(
+        (g) => g.key === group.key,
+      )
+      const fallbackAccent =
+        groupAccentColors[
+          (originalIdx >= 0 ? originalIdx : idx) % groupAccentColors.length
+        ]
+      const groupColor = group.purposeOption?.textColor ?? fallbackAccent
+
+      for (const visit of group.items) {
+        colors[visit.id] = groupColor
+        if (hasOptionalVisitCoords(visit)) {
+          numbers[visit.id] = running++
+          stops.push(optionalVisitToVirtualStop(visit))
+        }
+      }
+    })
+
+    const syntheticDays =
+      stops.length > 0
+        ? [
+            {
+              day: {
+                id: 'optional-visits',
+                dayNumber: 0,
+                date: '',
+                shortDate: '',
+                weekday: '',
+                region: 'Optional Visits',
+                title: 'Optional Visits',
+                subtitle: '',
+                accentColor: activePalette.tokens.tertiaryDeep,
+                weatherHint: '',
+                overnightBase: '',
+                stops,
+              },
+              stops,
+            },
+          ]
+        : null
+
+    return {
+      optionalVisibleDays: syntheticDays,
+      optionalPinNumberMap: numbers,
+      optionalPinColorMap: colors,
+    }
+  }, [
+    activePalette.tokens.accent5,
+    activePalette.tokens.botanicalDeep,
+    activePalette.tokens.primaryDeep,
+    activePalette.tokens.secondaryDeep,
+    activePalette.tokens.tertiaryDeep,
+    effectiveOptionalFilterKey,
+    optionalVisitGroups,
+  ])
+
   const { pinNumberMap, pinColorMap } = useMemo(() => {
     const numbers: Record<string, number> = {}
     const colors: Record<string, string> = {}
@@ -409,6 +520,18 @@ export function App() {
     return { pinNumberMap: numbers, pinColorMap: colors }
   }, [itineraryDays, isFullTripScope, dayColorMap])
 
+  const useOptionalVisitsMap =
+    effectiveSelectedDayId === 'optional-visits' && optionalVisibleDays !== null
+  const mapVisibleDays = useOptionalVisitsMap
+    ? optionalVisibleDays
+    : visibleDays
+  const mapPinNumberMap = useOptionalVisitsMap
+    ? optionalPinNumberMap
+    : pinNumberMap
+  const mapPinColorMap = useOptionalVisitsMap
+    ? optionalPinColorMap
+    : pinColorMap
+
   const timelineAsideRef = useRef<HTMLElement>(null)
   const [swipeTransition, setSwipeTransition] = useState<{
     direction: SwipeDirection
@@ -420,6 +543,7 @@ export function App() {
       'overview',
       'bookings',
       'quick-info',
+      'optional-visits',
       'all',
       ...itineraryDays.map((d) => d.id),
     ],
@@ -458,6 +582,12 @@ export function App() {
           color: activePalette.tokens.secondaryDeep,
         }
       }
+      if (dayId === 'optional-visits') {
+        return {
+          label: 'Optional Visits',
+          color: activePalette.tokens.tertiaryDeep,
+        }
+      }
       if (dayId === 'all') {
         return {
           label: `All ${itineraryDays.length} ${itineraryDays.length === 1 ? 'Day' : 'Days'}`,
@@ -477,6 +607,7 @@ export function App() {
       activePalette.tokens.ink,
       activePalette.tokens.primaryDeep,
       activePalette.tokens.secondaryDeep,
+      activePalette.tokens.tertiaryDeep,
       dayColorMap,
       itineraryDays,
     ],
@@ -489,7 +620,8 @@ export function App() {
       if (
         dayId === 'overview' ||
         dayId === 'bookings' ||
-        dayId === 'quick-info'
+        dayId === 'quick-info' ||
+        dayId === 'optional-visits'
       ) {
         setMobileView((prev) =>
           prev === 'map' ? getDefaultMobileView(orientationRef.current) : prev,
@@ -500,6 +632,22 @@ export function App() {
     },
     [scrollBridge],
   )
+
+  const handleChangeOptionalGroupBy = useCallback(
+    (next: OptionalVisitGroupBy) => {
+      setOptionalVisitGroupBy(next)
+      setOptionalVisitFilterKey('all')
+      setSelectedStopId(null)
+      setFitTrigger((n) => n + 1)
+    },
+    [],
+  )
+
+  const handleChangeOptionalFilterKey = useCallback((nextKey: string) => {
+    setOptionalVisitFilterKey(nextKey)
+    setSelectedStopId(null)
+    setFitTrigger((n) => n + 1)
+  }, [])
 
   const handleTimelineSwipe = useCallback(
     (direction: SwipeDirection) => {
@@ -632,6 +780,7 @@ export function App() {
             (bundle.carRentals ?? []).length +
             (bundle.shinkansenBookings ?? []).length
           }
+          optionalVisitsCount={optionalVisits.length}
         />
 
         <div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-hidden max-lg:landscape:flex-row lg:flex-row">
@@ -645,14 +794,14 @@ export function App() {
             }`}
           >
             <ItineraryMap
-              visibleDays={visibleDays}
+              visibleDays={mapVisibleDays}
               allDays={itineraryDays}
               accommodations={bundle.accommodations}
               selectedDayId={effectiveSelectedDayId}
               selectedStopId={selectedStopId}
               hoveredStopId={hoveredStopId}
-              pinNumberMap={pinNumberMap}
-              pinColorMap={pinColorMap}
+              pinNumberMap={mapPinNumberMap}
+              pinColorMap={mapPinColorMap}
               dayColorMap={dayColorMap}
               activePalette={activePalette}
               fitTrigger={fitTrigger}
@@ -764,6 +913,27 @@ export function App() {
                   cards={bundle.quickInfo ?? []}
                   activePalette={activePalette}
                   scrollBridge={scrollBridge}
+                  scrollLocked={!isItineraryDocked || isPhotoLightboxOpen}
+                />
+              ) : effectiveSelectedDayId === 'optional-visits' ? (
+                <OptionalVisitsPanel
+                  visits={optionalVisits}
+                  groups={optionalVisitGroups}
+                  groupBy={optionalVisitGroupBy}
+                  activeGroupKey={effectiveOptionalFilterKey}
+                  onChangeGroupBy={handleChangeOptionalGroupBy}
+                  onChangeActiveGroupKey={handleChangeOptionalFilterKey}
+                  selectedStopId={selectedStopId}
+                  hoveredStopId={hoveredStopId}
+                  selectionSource={selectionSource}
+                  pinNumberMap={optionalPinNumberMap}
+                  pinColorMap={optionalPinColorMap}
+                  activePalette={activePalette}
+                  scrollBridge={scrollBridge}
+                  onSelectStop={handleSelectStopFromTimeline}
+                  onLocateStopOnMap={handleLocateStopOnMap}
+                  onHoverStop={setHoveredStopId}
+                  onOpenPhotoLightbox={handleOpenPhotoLightbox}
                   scrollLocked={!isItineraryDocked || isPhotoLightboxOpen}
                 />
               ) : (

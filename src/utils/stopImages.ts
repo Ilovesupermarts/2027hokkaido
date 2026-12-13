@@ -2,6 +2,7 @@ import type {
   AccommodationInfo,
   ItineraryBundle,
   ItineraryStop,
+  OptionalVisit,
   StopPhoto,
 } from '../types/itinerary'
 import {
@@ -242,6 +243,22 @@ export function getAccommodationPhotos(
 }
 
 /**
+ * Returns the normalized list of up to 8 header photos for an optional visit.
+ */
+export function getOptionalVisitPhotos(
+  visit: Pick<
+    OptionalVisit,
+    | 'headerPhotos'
+    | 'headerImage'
+    | 'headerImageAlt'
+    | 'headerImageAttribution'
+    | 'title'
+  >,
+): StopPhoto[] {
+  return getStopPhotos(visit)
+}
+
+/**
  * Returns the normalized list of up to 6 booking confirmation screenshots.
  */
 export function getBookingScreenshots(
@@ -335,7 +352,17 @@ export function countBundlePhotos(bundle: ItineraryBundle): number {
       sum + getBookingScreenshots(train.screenshots, train.trainName).length,
     0,
   )
-  return stopPhotos + accPhotos + carScreenshots + shinkansenScreenshots
+  const optionalVisitPhotos = (bundle.optionalVisits ?? []).reduce(
+    (sum, visit) => sum + getOptionalVisitPhotos(visit).length,
+    0,
+  )
+  return (
+    stopPhotos +
+    accPhotos +
+    carScreenshots +
+    shinkansenScreenshots +
+    optionalVisitPhotos
+  )
 }
 
 /**

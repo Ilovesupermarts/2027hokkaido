@@ -126,6 +126,13 @@ function buildPopupHtml(
       ? `if(!this.dataset.fb){this.dataset.fb='1';this.src='${escapeHtml(fallbackImgUrl)}';}else{this.parentElement.style.display='none';}`
       : `this.parentElement.style.display='none'`
 
+  const badgeLabel =
+    dayNumber > 0
+      ? `Day ${dayNumber}`
+      : stop.neighborhood?.trim()
+        ? `Optional Visit · ${stop.neighborhood.trim()}`
+        : 'Optional Visit'
+
   return `
     <div style="padding: 12px 14px; font-family: Inter, sans-serif; border-top: 3px solid ${pinColor};">
       <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
@@ -133,7 +140,7 @@ function buildPopupHtml(
           ${pinNumber}
         </span>
         <span style="font-size:0.6875rem; font-weight:600; color:${t.inkMuted};">
-          Day ${dayNumber}
+          ${escapeHtml(badgeLabel)}
         </span>
       </div>
       <div style="font-weight:700; font-size:0.875rem; color:${t.ink}; line-height:1.3; text-wrap:balance; hyphens:none;">
@@ -477,9 +484,17 @@ export function ItineraryMap({
         )
         .map(({ stop }) => [stop.lat, stop.lng] as [number, number])
 
+      const isOptionalVisitsView =
+        selectedDayId === 'optional-visits' &&
+        visibleDays.length === 1 &&
+        visibleDays[0].day.id === 'optional-visits'
       const isOverview =
-        selectedDayId === 'all' || selectedDayId === 'overview' || selectedDayId === 'quick-info'
-      if (!isOverview) {
+        selectedDayId === 'all' ||
+        selectedDayId === 'overview' ||
+        selectedDayId === 'bookings' ||
+        selectedDayId === 'quick-info' ||
+        selectedDayId === 'optional-visits'
+      if (!isOverview && !isOptionalVisitsView) {
         for (const { day } of visibleDays) {
           const dayAcc = resolveDayAccommodations(day, accommodations, allDays)
           for (const acc of [
@@ -535,7 +550,11 @@ export function ItineraryMap({
     if (!map || !routeLayer) return
 
     routeLayer.clearLayers()
-    if (!showRoutes) return
+    const isOptionalVisitsView =
+      selectedDayId === 'optional-visits' &&
+      visibleDays.length === 1 &&
+      visibleDays[0].day.id === 'optional-visits'
+    if (!showRoutes || isOptionalVisitsView) return
 
     let cancelled = false
 
@@ -548,7 +567,12 @@ export function ItineraryMap({
     }
 
     const legs: LegSpec[] = []
-    const isOverview = (selectedDayId === 'all' || selectedDayId === 'overview' || selectedDayId === 'quick-info')
+    const isOverview =
+      selectedDayId === 'all' ||
+      selectedDayId === 'overview' ||
+      selectedDayId === 'bookings' ||
+      selectedDayId === 'quick-info' ||
+      selectedDayId === 'optional-visits'
     const nonEmptyDays = visibleDays.filter((entry) => entry.stops.length > 0)
 
     nonEmptyDays.forEach(({ day, stops }, dayIdx) => {
@@ -833,7 +857,12 @@ export function ItineraryMap({
     markerLayer.clearLayers()
     markersByIdRef.current = {}
 
-    const isOverview = (selectedDayId === 'all' || selectedDayId === 'overview' || selectedDayId === 'quick-info')
+    const isOverview =
+      selectedDayId === 'all' ||
+      selectedDayId === 'overview' ||
+      selectedDayId === 'bookings' ||
+      selectedDayId === 'quick-info' ||
+      selectedDayId === 'optional-visits'
     visibleDays.forEach(({ day, stops }) => {
       const dayColor = dayColorMap[day.id] ?? day.accentColor
       stops.forEach((stop, idx) => {
@@ -1046,7 +1075,14 @@ export function ItineraryMap({
 
     pendingFitRef.current = false
     const targetLatLng: [number, number] = [entry.stop.lat, entry.stop.lng]
-    const minZoom = (selectedDayId === 'all' || selectedDayId === 'overview' || selectedDayId === 'quick-info') ? 12 : 14
+    const minZoom =
+      selectedDayId === 'all' ||
+      selectedDayId === 'overview' ||
+      selectedDayId === 'bookings' ||
+      selectedDayId === 'quick-info' ||
+      selectedDayId === 'optional-visits'
+        ? 12
+        : 14
 
     const computePopupCenteredLatLng = (
       zoom: number,
@@ -1143,8 +1179,19 @@ export function ItineraryMap({
 
   const hasStops = flatVisibleStops.length > 0
   const { tokens } = activePalette
-  const activeDayColor =
-    (selectedDayId === 'all' || selectedDayId === 'overview' || selectedDayId === 'quick-info')
+  const isOptionalVisitsView =
+    selectedDayId === 'optional-visits' &&
+    visibleDays.length === 1 &&
+    visibleDays[0].day.id === 'optional-visits'
+  const isFullTripMapView =
+    selectedDayId === 'all' ||
+    selectedDayId === 'overview' ||
+    selectedDayId === 'bookings' ||
+    selectedDayId === 'quick-info' ||
+    (selectedDayId === 'optional-visits' && !isOptionalVisitsView)
+  const activeDayColor = isOptionalVisitsView
+    ? tokens.tertiaryDeep
+    : isFullTripMapView
       ? tokens.ink
       : (dayColorMap[selectedDayId] ?? tokens.ink)
 
@@ -1174,11 +1221,13 @@ export function ItineraryMap({
             className="truncate font-display text-[0.6875rem] font-bold sm:text-xs"
             style={{ color: tokens.ink }}
           >
-            {(selectedDayId === 'all' || selectedDayId === 'overview' || selectedDayId === 'quick-info')
-              ? 'Full Trip'
-              : visibleDays[0]?.day
-                ? `Day ${visibleDays[0].day.dayNumber} · ${visibleDays[0].day.region}`
-                : 'Map'}
+            {isOptionalVisitsView
+              ? 'Optional Visits'
+              : isFullTripMapView
+                ? 'Full Trip'
+                : visibleDays[0]?.day
+                  ? `Day ${visibleDays[0].day.dayNumber} · ${visibleDays[0].day.region}`
+                  : 'Map'}
           </span>
           <span className="text-[var(--wada-border-strong)]">|</span>
           <span className="shrink-0 font-mono-code text-[0.625rem] font-semibold text-[var(--wada-ink-muted)] sm:text-[0.6875rem]">
@@ -1202,30 +1251,32 @@ export function ItineraryMap({
         >
           <Maximize2 className="h-3.5 w-3.5" />
           <span className={compactMobile ? 'hidden' : 'hidden sm:inline'}>
-            Fit Route
+            {isOptionalVisitsView ? 'Fit Pins' : 'Fit Route'}
           </span>
         </button>
 
-        <button
-          id="map-toggle-routes-btn"
-          type="button"
-          onClick={() => setShowRoutes((v) => !v)}
-          className={`inline-flex items-center gap-1.5 rounded-xl border p-2 text-xs font-semibold shadow-sm backdrop-blur-md transition-all ${
-            compactMobile ? '' : 'sm:px-3 sm:py-2'
-          } ${
-            showRoutes
-              ? 'border-transparent text-white'
-              : 'washi-bar text-[var(--wada-ink-soft)] hover:bg-white'
-          }`}
-          style={showRoutes ? { backgroundColor: activeDayColor } : undefined}
-          title="Toggle route lines"
-          aria-label="Toggle route lines"
-        >
-          <Route className="h-3.5 w-3.5" />
-          <span className={compactMobile ? 'hidden' : 'hidden sm:inline'}>
-            Routes
-          </span>
-        </button>
+        {!isOptionalVisitsView && (
+          <button
+            id="map-toggle-routes-btn"
+            type="button"
+            onClick={() => setShowRoutes((v) => !v)}
+            className={`inline-flex items-center gap-1.5 rounded-xl border p-2 text-xs font-semibold shadow-sm backdrop-blur-md transition-all ${
+              compactMobile ? '' : 'sm:px-3 sm:py-2'
+            } ${
+              showRoutes
+                ? 'border-transparent text-white'
+                : 'washi-bar text-[var(--wada-ink-soft)] hover:bg-white'
+            }`}
+            style={showRoutes ? { backgroundColor: activeDayColor } : undefined}
+            title="Toggle route lines"
+            aria-label="Toggle route lines"
+          >
+            <Route className="h-3.5 w-3.5" />
+            <span className={compactMobile ? 'hidden' : 'hidden sm:inline'}>
+              Routes
+            </span>
+          </button>
+        )}
 
         <button
           id="map-tile-style-btn"
@@ -1279,7 +1330,9 @@ export function ItineraryMap({
                       {selectedEntry.stop.title}
                     </div>
                     <div className="truncate text-[0.625rem] text-[var(--wada-ink-muted)]">
-                      Day {selectedEntry.day.dayNumber}
+                      {selectedEntry.day.dayNumber > 0
+                        ? `Day ${selectedEntry.day.dayNumber}`
+                        : 'Optional Visit'}
                       {getStopLocationLabel(selectedEntry.stop)
                         ? ` · ${getStopLocationLabel(selectedEntry.stop)}`
                         : ''}
@@ -1299,7 +1352,8 @@ export function ItineraryMap({
                 </>
               ) : (
                 <span className="truncate px-1 text-xs font-medium text-[var(--wada-ink-soft)]">
-                  Tap a pin or step through {flatVisibleStops.length} stops
+                  Tap a pin or step through {flatVisibleStops.length}{' '}
+                  {isOptionalVisitsView ? 'places' : 'stops'}
                 </span>
               )}
             </div>
