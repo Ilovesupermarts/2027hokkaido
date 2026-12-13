@@ -323,6 +323,26 @@ export interface EncryptedBookingSecrets {
   openedJson?: string;
 }
 
+export interface OptionalVisit {
+  id: string;
+  title: string;
+  japaneseName?: string;
+  location: string;
+  /** City or town used for grouping/filtering by location (e.g. "Sapporo", "Hakodate", "Otaru"). */
+  city: string;
+  purpose?: string;
+  category: StopCategory;
+  neighborhood?: string;
+  googlePlaceId?: string;
+  lat?: number;
+  lng?: number;
+  headerImage?: string;
+  headerImageAlt?: string;
+  headerImageAttribution?: string;
+  headerPhotos?: StopPhoto[];
+  summary: string;
+}
+
 export interface ItineraryBundle {
   version: number;
   updatedAt: string;
@@ -341,6 +361,7 @@ export interface ItineraryBundle {
   overviewTitle?: string;
   overviewContent?: string;
   quickInfo?: QuickInfoCard[];
+  optionalVisits?: OptionalVisit[];
   tripMetadata: TripMetadata;
   days: ItineraryDay[];
   flights: FlightInfo[];

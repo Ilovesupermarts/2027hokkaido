@@ -1,4 +1,5 @@
 import {
+  Bookmark,
   BookOpen,
   Calendar,
   Check,
@@ -16,12 +17,13 @@ export type MobileViewMode = 'split' | 'timeline' | 'map'
 
 interface DaySelectorBarProps {
   days: ItineraryDay[]
-  selectedDayId: string // 'overview', 'bookings', 'quick-info', 'all', or day.id
+  selectedDayId: string // 'overview', 'bookings', 'quick-info', 'optional-visits', 'all', or day.id
   onSelectDay: (dayId: string) => void
   activePalette: SeasonalPalette
   dayColorMap: Record<string, string>
   quickInfoCount?: number
   bookingsCount?: number
+  optionalVisitsCount?: number
 }
 
 export function DaySelectorBar({
@@ -32,6 +34,7 @@ export function DaySelectorBar({
   dayColorMap,
   quickInfoCount = 0,
   bookingsCount = 0,
+  optionalVisitsCount = 0,
 }: DaySelectorBarProps) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const dropdownRef = useRef<HTMLDivElement>(null)
@@ -44,6 +47,7 @@ export function DaySelectorBar({
     'overview',
     'bookings',
     'quick-info',
+    'optional-visits',
     'all',
     ...days.map((d) => d.id),
   ]
@@ -55,13 +59,16 @@ export function DaySelectorBar({
         ? activePalette.tokens.botanicalDeep
         : selectedDayId === 'quick-info'
           ? activePalette.tokens.secondaryDeep
-          : selectedDayId === 'all'
-            ? activePalette.tokens.ink
-            : (dayColorMap[selectedDayId] ?? activePalette.tokens.ink)
+          : selectedDayId === 'optional-visits'
+            ? activePalette.tokens.tertiaryDeep
+            : selectedDayId === 'all'
+              ? activePalette.tokens.ink
+              : (dayColorMap[selectedDayId] ?? activePalette.tokens.ink)
   const selectedDay =
     selectedDayId === 'overview' ||
     selectedDayId === 'bookings' ||
     selectedDayId === 'quick-info' ||
+    selectedDayId === 'optional-visits' ||
     selectedDayId === 'all'
       ? null
       : (days.find((d) => d.id === selectedDayId) ?? null)
@@ -77,9 +84,13 @@ export function DaySelectorBar({
           ? quickInfoCount > 0
             ? `Quick Info (${quickInfoCount})`
             : 'Quick Info'
-          : selectedDay
-            ? `Day ${selectedDay.dayNumber} · ${selectedDay.shortDate} — ${selectedDay.region}`
-            : `All ${days.length} ${days.length === 1 ? 'Day' : 'Days'} (${totalStops} stops)`
+          : selectedDayId === 'optional-visits'
+            ? optionalVisitsCount > 0
+              ? `Optional Visits (${optionalVisitsCount})`
+              : 'Optional Visits'
+            : selectedDay
+              ? `Day ${selectedDay.dayNumber} · ${selectedDay.shortDate} — ${selectedDay.region}`
+              : `All ${days.length} ${days.length === 1 ? 'Day' : 'Days'} (${totalStops} stops)`
 
   const handleStepDay = (delta: number) => {
     const nextIdx = (currentIdx + delta + orderedIds.length) % orderedIds.length
@@ -312,6 +323,53 @@ export function DaySelectorBar({
                         </span>
                       )}
                       {selectedDayId === 'quick-info' && (
+                        <Check className="h-3.5 w-3.5 text-white" />
+                      )}
+                    </div>
+                  </button>
+
+                  <button
+                    id="mobile-day-option-optional-visits"
+                    type="button"
+                    role="option"
+                    aria-selected={selectedDayId === 'optional-visits'}
+                    onClick={() => handleChooseDay('optional-visits')}
+                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors ${
+                      selectedDayId === 'optional-visits'
+                        ? 'text-white shadow-xs'
+                        : 'text-[var(--wada-ink)] hover:bg-black/5'
+                    }`}
+                    style={
+                      selectedDayId === 'optional-visits'
+                        ? { backgroundColor: activePalette.tokens.tertiaryDeep }
+                        : undefined
+                    }
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <Bookmark
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          selectedDayId === 'optional-visits'
+                            ? 'text-white/90'
+                            : 'text-[var(--wada-tertiary-deep)]'
+                        }`}
+                      />
+                      <span className="truncate text-xs font-bold">
+                        Optional Visits
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {optionalVisitsCount > 0 && (
+                        <span
+                          className={`rounded-full px-1.5 py-0.5 font-mono-code text-[0.625rem] font-semibold ${
+                            selectedDayId === 'optional-visits'
+                              ? 'bg-white/20 text-white'
+                              : 'bg-black/6 text-[var(--wada-ink-muted)]'
+                          }`}
+                        >
+                          {optionalVisitsCount}
+                        </span>
+                      )}
+                      {selectedDayId === 'optional-visits' && (
                         <Check className="h-3.5 w-3.5 text-white" />
                       )}
                     </div>
@@ -574,6 +632,45 @@ export function DaySelectorBar({
                     }`}
                   >
                     {quickInfoCount}
+                  </span>
+                )}
+              </div>
+            </button>
+
+            <button
+              id="day-pill-optional-visits"
+              role="tab"
+              aria-selected={selectedDayId === 'optional-visits'}
+              type="button"
+              onClick={() => onSelectDay('optional-visits')}
+              className={`group flex shrink-0 items-center gap-2 rounded-xl border px-3.5 py-2 text-left transition-all ${
+                selectedDayId === 'optional-visits'
+                  ? 'border-transparent text-white shadow-sm'
+                  : 'border-[var(--wada-border)] bg-[var(--wada-surface)] text-[var(--wada-ink)] hover:border-[var(--wada-border-strong)] hover:bg-white/95'
+              }`}
+              style={
+                selectedDayId === 'optional-visits'
+                  ? {
+                      backgroundColor: activePalette.tokens.tertiaryDeep,
+                      boxShadow: `0 6px 16px -6px ${activePalette.tokens.tertiaryDeep}80`,
+                    }
+                  : undefined
+              }
+            >
+              <Bookmark className="h-3.5 w-3.5 shrink-0 opacity-90" />
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-xs font-bold tracking-tight">
+                  Optional Visits
+                </span>
+                {optionalVisitsCount > 0 && (
+                  <span
+                    className={`rounded-full px-1.5 py-0.2 font-mono-code text-[0.625rem] font-semibold ${
+                      selectedDayId === 'optional-visits'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-black/6 text-[var(--wada-ink-soft)]'
+                    }`}
+                  >
+                    {optionalVisitsCount}
                   </span>
                 )}
               </div>

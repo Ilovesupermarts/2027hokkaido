@@ -2,7 +2,7 @@ import {
   bundlesHaveSameContent,
   isValidItineraryBundle,
 } from '../data/store'
-import type { ItineraryBundle } from '../types/itinerary'
+import type { ItineraryBundle, OptionalVisit } from '../types/itinerary'
 import {
   assertBundleSafeToPublish,
   hasPlaintextBookingSecrets,
@@ -14,6 +14,7 @@ import {
   extractDataUrlBase64,
   getAccommodationPhotos,
   getBookingScreenshots,
+  getOptionalVisitPhotos,
   getStopPhotos,
   isDataImageUri,
   isLocalOnlyBookingAttachment,
@@ -531,12 +532,65 @@ export async function publishItineraryToGithub(
     }
   }
 
+  const preparedOptionalVisits: OptionalVisit[] | undefined =
+    bundle.optionalVisits ? [] : undefined
+  if (bundle.optionalVisits && preparedOptionalVisits) {
+    for (const visit of bundle.optionalVisits) {
+      const photos = getOptionalVisitPhotos(visit)
+      const hasEmbedded = photos.some((p) => isDataImageUri(p.url))
+      if (hasEmbedded) {
+        const nextPhotos = []
+        for (let idx = 0; idx < photos.length; idx += 1) {
+          const photo = photos[idx]
+          if (isDataImageUri(photo.url)) {
+            const existingRelPath = uploadedByDataUrl.get(photo.url)
+            if (existingRelPath) {
+              nextPhotos.push({ ...photo, url: existingRelPath })
+            } else {
+              const parsedData = extractDataUrlBase64(photo.url)
+              if (parsedData) {
+                const relPath = buildStopPhotoRelativePath(
+                  visit.id,
+                  visit.title,
+                  idx,
+                )
+                await uploadRepoBinaryFile(
+                  config,
+                  `public/${relPath}`,
+                  parsedData.base64,
+                  `Add optional visit photo ${idx + 1} for ${visit.title}`,
+                )
+                registerStopPhotoPreview(relPath, photo.url)
+                uploadedByDataUrl.set(photo.url, relPath)
+                uploadedPhotosCount += 1
+                nextPhotos.push({ ...photo, url: relPath })
+              } else {
+                nextPhotos.push(photo)
+              }
+            }
+          } else {
+            nextPhotos.push(photo)
+          }
+        }
+        preparedOptionalVisits.push({
+          ...visit,
+          ...buildStopPhotoFields(nextPhotos, visit.title),
+        })
+      } else {
+        preparedOptionalVisits.push(visit)
+      }
+    }
+  }
+
   const bundleToPublish: ItineraryBundle =
     uploadedPhotosCount > 0
       ? {
           ...bundle,
           days: preparedDays,
           accommodations: preparedAccommodations,
+          ...(preparedOptionalVisits
+            ? { optionalVisits: preparedOptionalVisits }
+            : {}),
         }
       : bundle
 
