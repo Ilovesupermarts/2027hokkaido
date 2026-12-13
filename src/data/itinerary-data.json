@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-12T12:02:13.423Z",
+  "updatedAt": "2026-12-13T04:29:47.475Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -3147,6 +3147,66 @@
     "organiserName": "yishun+postal code",
     "updatedAt": "2026-12-11T23:36:42.160Z"
   },
+  "optionalVisits": [
+    {
+      "id": "opt-1797135988378",
+      "title": "海鮮寿しトリトン 手稲店",
+      "location": "海鮮寿しトリトン 手稲店, 13-chōme-3-30 Maeda 2 Jō, Teine Ward, Sapporo, Hokkaido 006-0812",
+      "city": "Sapporo",
+      "purpose": "dinner",
+      "category": "food",
+      "neighborhood": "13-chōme-3-30 Maeda 2 Jō, Teine Ward, Sapporo, Hokkaido 006-0812",
+      "googlePlaceId": "ChIJpwbmZgknC18RfE2nsqcdtJs",
+      "lat": 43.12582,
+      "lng": 141.24251,
+      "headerPhotos": [
+        {
+          "url": "stop-photos/opt-1797135988378.jpg",
+          "alt": "海鮮寿しトリトン 手稲店",
+          "attribution": "Photo · HM Leong (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797135988378-2.jpg",
+          "alt": "海鮮寿しトリトン 手稲店",
+          "attribution": "Photo · TETSU JJ (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797135988378-3.jpg",
+          "alt": "海鮮寿しトリトン 手稲店",
+          "attribution": "Photo · rats packy (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797135988378-4.jpg",
+          "alt": "海鮮寿しトリトン 手稲店",
+          "attribution": "Photo · 2lo (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797135988378-5.jpg",
+          "alt": "海鮮寿しトリトン 手稲店",
+          "attribution": "Photo · Jo “JO” Yan (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797135988378-6.jpg",
+          "alt": "海鮮寿しトリトン 手稲店",
+          "attribution": "Photo · とうもころし (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797135988378-7.jpg",
+          "alt": "海鮮寿しトリトン 手稲店",
+          "attribution": "Photo · rats packy (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797135988378-8.jpg",
+          "alt": "海鮮寿しトリトン 手稲店",
+          "attribution": "Photo · ニーナ (Google Maps)"
+        }
+      ],
+      "headerImage": "stop-photos/opt-1797135988378.jpg",
+      "headerImageAlt": "海鮮寿しトリトン 手稲店",
+      "headerImageAttribution": "Photo · HM Leong (Google Maps)",
+      "summary": ""
+    }
+  ],
   "bookingSecrets": {
     "version": 1,
     "keyId": "b991cb9203243f20",
