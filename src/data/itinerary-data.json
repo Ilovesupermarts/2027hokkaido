@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-13T04:29:47.475Z",
+  "updatedAt": "2026-12-13T06:56:32.104Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -976,6 +976,172 @@
       "overnightBase": "GRAND PARK OTARU",
       "stops": [
         {
+          "id": "stop-1797144840444",
+          "dayId": "day-4",
+          "time": "",
+          "duration": "",
+          "title": "Roadside Rest Area \"You-Yū-Mori 道の駅 YOU・遊・もり",
+          "location": "Roadside Rest Area \"You-Yū-Mori\", 326-18 Uwadaichō, Mori, Kayabe District, Hokkaido 049-2311",
+          "purpose": "road-station",
+          "japaneseName": "",
+          "category": "transit",
+          "neighborhood": "326-18 Uwadaichō, Mori, Kayabe District, Hokkaido 049-2311",
+          "address": "Roadside Rest Area \"You-Yū-Mori\", 326-18 Uwadaichō, Mori, Kayabe District, Hokkaido 049-2311",
+          "googlePlaceId": "ChIJi8EHjMKun18ReCLRvelEMRc",
+          "lat": 42.09955,
+          "lng": 140.56805,
+          "headerPhotos": [
+            {
+              "url": "stop-photos/stop-1797144840444-roadside-rest-area-you-y-mori-yo.jpg",
+              "alt": "Roadside Rest Area \"You-Yū-Mori 道の駅 YOU・遊・もり",
+              "attribution": "Photo · 和（カムイ） (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797144840444-roadside-rest-area-you-y-mori-yo-2.jpg",
+              "alt": "Roadside Rest Area \"You-Yū-Mori 道の駅 YOU・遊・もり",
+              "attribution": "Photo · ふくちゃん (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797144840444-roadside-rest-area-you-y-mori-yo-3.jpg",
+              "alt": "Roadside Rest Area \"You-Yū-Mori 道の駅 YOU・遊・もり",
+              "attribution": "Photo · Ming Lili (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797144840444-roadside-rest-area-you-y-mori-yo-4.jpg",
+              "alt": "Roadside Rest Area \"You-Yū-Mori 道の駅 YOU・遊・もり",
+              "attribution": "Photo · Ming Lili (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797144840444-roadside-rest-area-you-y-mori-yo-5.jpg",
+              "alt": "Roadside Rest Area \"You-Yū-Mori 道の駅 YOU・遊・もり",
+              "attribution": "Photo · 遊輝 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797144840444-roadside-rest-area-you-y-mori-yo-6.jpg",
+              "alt": "Roadside Rest Area \"You-Yū-Mori 道の駅 YOU・遊・もり",
+              "attribution": "Photo · YOSINORI SUZUKI (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797144840444-roadside-rest-area-you-y-mori-yo-7.jpg",
+              "alt": "Roadside Rest Area \"You-Yū-Mori 道の駅 YOU・遊・もり",
+              "attribution": "Photo · JR V. (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/stop-1797144840444-roadside-rest-area-you-y-mori-yo.jpg",
+          "headerImageAlt": "Roadside Rest Area \"You-Yū-Mori 道の駅 YOU・遊・もり",
+          "headerImageAttribution": "Photo · 和（カムイ） (Google Maps)",
+          "summary": "Pick up Mori Town's local snacks at the market shop, or head up to the observation area for clear views of Mt. Komagatake.",
+          "familyTip": "",
+          "bookingStatus": "walk-in",
+          "tags": [],
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "9:00 am – 5:30 pm daily",
+            "closedRule": "Open daily",
+            "weekdayDescriptions": [
+              "Monday: 9:00 am – 5:30 pm",
+              "Tuesday: 9:00 am – 5:30 pm",
+              "Wednesday: 9:00 am – 5:30 pm",
+              "Thursday: 9:00 am – 5:30 pm",
+              "Friday: 9:00 am – 5:30 pm",
+              "Saturday: 9:00 am – 5:30 pm",
+              "Sunday: 9:00 am – 5:30 pm"
+            ],
+            "websiteUrl": "http://www.hokkaido-michinoeki.jp/michinoeki/641/",
+            "source": "Google Maps",
+            "verifiedAt": "2026-12-13"
+          },
+          "transitToNext": {
+            "mode": "drive",
+            "duration": "32 min",
+            "distanceKm": 28.5,
+            "label": "Car · 29 km"
+          }
+        },
+        {
+          "id": "stop-1797144960317",
+          "dayId": "day-4",
+          "time": "",
+          "duration": "",
+          "title": "Harvester Yakumo",
+          "location": "Harvester Yakumo, 365 Hamamatsu, Yakumo, Futami District, Hokkaido 049-3124",
+          "purpose": "lunch",
+          "japaneseName": "",
+          "category": "food",
+          "neighborhood": "365 Hamamatsu, Yakumo, Futami District, Hokkaido 049-3124",
+          "address": "Harvester Yakumo, 365 Hamamatsu, Yakumo, Futami District, Hokkaido 049-3124",
+          "googlePlaceId": "ChIJeQiwzkyfn18RheMzldiRxdM",
+          "lat": 42.22759,
+          "lng": 140.3167,
+          "headerPhotos": [
+            {
+              "url": "stop-photos/stop-1797144960317-harvester-yakumo.jpg",
+              "alt": "Harvester Yakumo",
+              "attribution": "Photo · ファブル (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797144960317-harvester-yakumo-2.jpg",
+              "alt": "Harvester Yakumo",
+              "attribution": "Photo · ハーベスター八雲 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797144960317-harvester-yakumo-3.jpg",
+              "alt": "Harvester Yakumo",
+              "attribution": "Photo · NA NA (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797144960317-harvester-yakumo-4.jpg",
+              "alt": "Harvester Yakumo",
+              "attribution": "Photo · ハーベスター八雲 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797144960317-harvester-yakumo-5.jpg",
+              "alt": "Harvester Yakumo",
+              "attribution": "Photo · ぞぉたぐりっぱ (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797144960317-harvester-yakumo-6.jpg",
+              "alt": "Harvester Yakumo",
+              "attribution": "Photo · ハーベスター八雲 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797144960317-harvester-yakumo-7.jpg",
+              "alt": "Harvester Yakumo",
+              "attribution": "Photo · shi (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/stop-1797144960317-harvester-yakumo.jpg",
+          "headerImageAlt": "Harvester Yakumo",
+          "headerImageAttribution": "Photo · ファブル (Google Maps)",
+          "summary": "​A hilltop restaurant overlooking Uchiura (Funka) Bay, sitting about 72 minutes out of Hakodate (route).&nbsp;<p>Known for its herb-fed fried/grilled chicken (originally developed as a KFC experimental farm) and wood-fired pizzas served in a bright dining room with sweeping coastal views.</p>",
+          "familyTip": "",
+          "bookingStatus": "walk-in",
+          "tags": [],
+          "operatingHours": {
+            "status": "closed",
+            "hoursSummary": "Closed",
+            "closedRule": "Closed Mon",
+            "weekdayDescriptions": [
+              "Monday: Closed",
+              "Tuesday: 11:00 am – 5:00 pm",
+              "Wednesday: 11:00 am – 5:00 pm",
+              "Thursday: 11:00 am – 5:00 pm",
+              "Friday: 11:00 am – 5:00 pm",
+              "Saturday: 11:00 am – 7:00 pm",
+              "Sunday: 11:00 am – 7:00 pm"
+            ],
+            "websiteUrl": "http://harvester-yakumo.com/?utm_source=google&utm_medium=map",
+            "source": "Google Maps",
+            "verifiedAt": "2026-12-13"
+          },
+          "transitToNext": {
+            "mode": "drive",
+            "duration": "1 hr 10 min",
+            "distanceKm": 84.3,
+            "label": "Car · 84 km"
+          }
+        },
+        {
           "id": "d4-s1",
           "dayId": "day-4",
           "time": "",
@@ -1363,14 +1529,14 @@
       ],
       "startAccommodationTransit": {
         "mode": "drive",
-        "duration": "2 hr 8 min",
-        "distanceKm": 152.7,
-        "label": "Car · 153 km"
+        "duration": "51 min",
+        "distanceKm": 42.9,
+        "label": "Car · 43 km"
       },
       "endAccommodationTransit": {
         "mode": "drive",
         "duration": "1 hr 28 min",
-        "distanceKm": 76.1,
+        "distanceKm": 76.2,
         "label": "Car · 76 km"
       }
     },
