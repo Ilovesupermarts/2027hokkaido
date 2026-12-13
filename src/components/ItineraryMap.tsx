@@ -1,11 +1,13 @@
 import L from 'leaflet'
 import {
+  BedDouble,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
   Layers,
   Maximize2,
   Route,
+  X,
 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { TRANSIT_MODE_LABEL } from '../data/categories'
@@ -37,12 +39,12 @@ import {
 import { isRichTextEmpty } from '../utils/sanitizeHtml'
 import {
   getAccommodationPhotos,
-  getStopImageFallbackUrl,
   getStopPhotos,
   resolveStopImageUrl,
 } from '../utils/stopImages'
 import { formatNoOrphans, formatRichTextForDisplay } from '../utils/typography'
 import type { LightboxPhoto } from './PhotoLightbox'
+import { StopPhotoImg } from './StopPhotoImg'
 
 type TileStyleId = 'esri-street' | 'esri-topo' | 'esri-imagery'
 
@@ -94,6 +96,15 @@ interface ItineraryMapProps {
   compactMobile?: boolean
 }
 
+interface SelectedAccommodationEntry {
+  dayId: string
+  forSelectionKey: string | null
+  acc: AccommodationInfo
+  accStop: ItineraryStop
+  roleLabel: string
+  color: string
+}
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
@@ -103,131 +114,46 @@ function escapeHtml(text: string): string {
     .replace(/'/g, '&#039;')
 }
 
-function buildPopupHtml(
-  stop: ItineraryStop,
-  dayNumber: number,
-  pinNumber: number,
-  pinColor: string,
-  palette: SeasonalPalette,
-): string {
-  const t = palette.tokens
-  const mapsUrl = buildGoogleMapsPlaceUrl(stop)
-  const loc = getStopLocationLabel(stop)
-  const stopPhotos = getStopPhotos(stop)
-  const coverPhoto = stopPhotos[0]
-  const headerImgUrl = resolveStopImageUrl(coverPhoto?.url)
-  const fallbackImgUrl = getStopImageFallbackUrl(coverPhoto?.url)
-  const photoCount = stopPhotos.length
-  const summaryHtml = !isRichTextEmpty(stop.summary)
-    ? formatRichTextForDisplay(stop.summary)
-    : ''
-  const imgErrorHandler =
-    fallbackImgUrl && fallbackImgUrl !== headerImgUrl
-      ? `if(!this.dataset.fb){this.dataset.fb='1';this.src='${escapeHtml(fallbackImgUrl)}';}else{this.parentElement.style.display='none';}`
-      : `this.parentElement.style.display='none'`
-
-  const badgeLabel =
-    dayNumber > 0
-      ? `Day ${dayNumber}`
-      : stop.neighborhood?.trim()
-        ? `Optional Visit · ${stop.neighborhood.trim()}`
-        : 'Optional Visit'
-
-  return `
-    <div style="padding: 12px 14px; font-family: Inter, sans-serif; border-top: 3px solid ${pinColor};">
-      <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
-        <span style="display:inline-flex; align-items:center; justify-content:center; width:1.375rem; height:1.375rem; border-radius:9999px; background:${pinColor}; color:#fff; font-weight:700; font-size:0.6875rem; flex-shrink:0;">
-          ${pinNumber}
-        </span>
-        <span style="font-size:0.6875rem; font-weight:600; color:${t.inkMuted};">
-          ${escapeHtml(badgeLabel)}
-        </span>
-      </div>
-      <div style="font-weight:700; font-size:0.875rem; color:${t.ink}; line-height:1.3; text-wrap:balance; hyphens:none;">
-        ${escapeHtml(formatNoOrphans(stop.title, { mode: 'title' }))}
-      </div>
-      ${
-        loc
-          ? `<div style="font-size:0.6875rem; color:${t.inkMuted}; margin-top:2px; text-wrap:pretty; hyphens:none;">${escapeHtml(formatNoOrphans(loc, { mode: 'body' }))}</div>`
-          : ''
-      }
-      ${
-        headerImgUrl
-          ? `<div data-lightbox-stop-id="${escapeHtml(stop.id)}" role="button" tabindex="0" aria-label="View full size photo of ${escapeHtml(stop.title)}" style="position:relative; margin-top:8px; cursor:zoom-in;"><img src="${escapeHtml(headerImgUrl)}" alt="${escapeHtml(coverPhoto?.alt?.trim() || stop.title)}" loading="lazy" referrerpolicy="no-referrer" onerror="${imgErrorHandler}" style="width:100%; height:92px; object-fit:cover; border-radius:8px; display:block; border:1px solid ${t.border};" />${
-              photoCount > 1
-                ? `<span style="position:absolute; right:6px; bottom:6px; background:rgba(0,0,0,0.58); color:#fff; font-size:0.625rem; font-weight:600; padding:1px 6px; border-radius:9999px;">1 / ${photoCount}</span>`
-                : ''
-            }</div>`
-          : ''
-      }
-      ${
-        summaryHtml
-          ? `<div class="overview-richtext popup-richtext thin-scrollbar" style="margin:8px 0 10px 0;">${summaryHtml}</div>`
-          : ''
-      }
-      <div style="display:flex; align-items:center; justify-content:flex-end; border-top:1px solid ${t.border}; padding-top:8px; margin-top:8px;">
-        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="font-size:0.6875rem; font-weight:700; color:${t.secondaryDeep}; text-decoration:none;">
-          Open Google Maps ↗
-        </a>
-      </div>
-    </div>
-  `
+function supportsFineHover(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false
+  }
+  return window.matchMedia('(hover: hover) and (pointer: fine)').matches
 }
 
-function buildAccommodationPopupHtml(
-  acc: AccommodationInfo,
-  accStop: ItineraryStop,
-  roleLabel: string,
-  pinColor: string,
-  palette: SeasonalPalette,
-): string {
-  const t = palette.tokens
-  const mapsUrl = buildGoogleMapsPlaceUrl(accStop)
-  const loc = getAccommodationLocationLabel(acc)
-  const accPhotos = getAccommodationPhotos(acc)
-  const coverPhoto = accPhotos[0]
-  const headerImgUrl = resolveStopImageUrl(coverPhoto?.url)
-  const fallbackImgUrl = getStopImageFallbackUrl(coverPhoto?.url)
-  const photoCount = accPhotos.length
-  const imgErrorHandler =
-    fallbackImgUrl && fallbackImgUrl !== headerImgUrl
-      ? `if(!this.dataset.fb){this.dataset.fb='1';this.src='${escapeHtml(fallbackImgUrl)}';}else{this.parentElement.style.display='none';}`
-      : `this.parentElement.style.display='none'`
+/**
+ * Computes a map center shifted slightly south of `targetLatLng` so the selected
+ * map pin sits cleanly centered in the unobstructed upper map area above the
+ * floating bottom info card and below the top controls.
+ */
+function computeUnobstructedPinCenter(
+  map: L.Map,
+  targetLatLng: [number, number],
+  zoom: number,
+  viewportHeight: number,
+  cardHeight: number,
+  isCompact: boolean,
+): [number, number] {
+  const topReserved = isCompact ? 46 : 58
+  const bottomReserved =
+    cardHeight > 0
+      ? cardHeight + (isCompact ? 16 : 20)
+      : isCompact
+        ? 56
+        : Math.min(260, Math.round(viewportHeight * 0.48))
 
-  return `
-    <div style="padding: 12px 14px; font-family: Inter, sans-serif; border-top: 3px solid ${pinColor};">
-      <div style="font-size:0.65rem; font-weight:700; letter-spacing:0.04em; text-transform:uppercase; color:${pinColor}; margin-bottom:4px;">
-        ${escapeHtml(roleLabel)}
-      </div>
-      <div style="font-weight:700; font-size:0.875rem; color:${t.ink}; line-height:1.3; text-wrap:balance; hyphens:none;">
-        ${escapeHtml(formatNoOrphans(acc.name, { mode: 'title' }))}
-      </div>
-      ${
-        acc.dates
-          ? `<div style="font-size:0.6875rem; font-weight:600; color:${t.inkSoft}; margin-top:3px;">${escapeHtml(formatNoOrphans(acc.dates, { mode: 'body' }))}${acc.nights ? ` · ${escapeHtml(acc.nights)}` : ''}</div>`
-          : ''
-      }
-      ${
-        loc
-          ? `<div style="font-size:0.6875rem; color:${t.inkMuted}; margin-top:2px; text-wrap:pretty; hyphens:none;">${escapeHtml(formatNoOrphans(loc, { mode: 'body' }))}</div>`
-          : ''
-      }
-      ${
-        headerImgUrl
-          ? `<div data-lightbox-acc-id="${escapeHtml(acc.id)}" role="button" tabindex="0" aria-label="View full size photo of ${escapeHtml(acc.name)}" style="position:relative; margin-top:8px; cursor:zoom-in;"><img src="${escapeHtml(headerImgUrl)}" alt="${escapeHtml(coverPhoto?.alt?.trim() || acc.name)}" loading="lazy" referrerpolicy="no-referrer" onerror="${imgErrorHandler}" style="width:100%; height:92px; object-fit:cover; border-radius:8px; display:block; border:1px solid ${t.border};" />${
-              photoCount > 1
-                ? `<span style="position:absolute; right:6px; bottom:6px; background:rgba(0,0,0,0.58); color:#fff; font-size:0.625rem; font-weight:600; padding:1px 6px; border-radius:9999px;">1 / ${photoCount}</span>`
-                : ''
-            }</div>`
-          : ''
-      }
-      <div style="display:flex; align-items:center; justify-content:flex-end; border-top:1px solid ${t.border}; padding-top:8px; margin-top:8px;">
-        <a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" style="font-size:0.6875rem; font-weight:700; color:${t.secondaryDeep}; text-decoration:none;">
-          Open Google Maps ↗
-        </a>
-      </div>
-    </div>
-  `
+  // Keep room for the 38px pin above its anchor tip
+  const availableTop = topReserved + 38
+  const availableBottom = Math.max(
+    availableTop + 16,
+    viewportHeight - bottomReserved - 12,
+  )
+  const desiredPinTipY = Math.round((availableTop + availableBottom) / 2)
+  const offsetY = Math.max(0, Math.round(viewportHeight / 2 - desiredPinTipY))
+
+  const projected = map.project(targetLatLng, zoom)
+  const shifted = map.unproject(L.point(projected.x, projected.y + offsetY), zoom)
+  return [shifted.lat, shifted.lng]
 }
 
 export function ItineraryMap({
@@ -250,29 +176,27 @@ export function ItineraryMap({
   compactMobile = false,
 }: ItineraryMapProps) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const infoCardRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
   const tileLayerRef = useRef<L.TileLayer | null>(null)
   const routeLayerRef = useRef<L.LayerGroup | null>(null)
   const markerLayerRef = useRef<L.LayerGroup | null>(null)
   const markersByIdRef = useRef<Record<string, L.Marker>>({})
+  const accMarkersByIdRef = useRef<Record<string, L.Marker>>({})
   const wasVisibleRef = useRef<boolean>(isVisible)
   const prevCompactMobileRef = useRef<boolean>(compactMobile)
   const pendingFitRef = useRef<boolean>(false)
-  const onOpenPhotoLightboxRef = useRef(onOpenPhotoLightbox)
-  const flatVisibleStopsRef = useRef<{ day: ItineraryDay; stop: ItineraryStop }[]>([])
-  const accommodationsRef = useRef<AccommodationInfo[]>(accommodations)
+  const onMapBackgroundClickRef = useRef<() => void>(() => {})
 
   const [tileStyle, setTileStyle] = useState<TileStyleId>('esri-street')
   const [showRoutes, setShowRoutes] = useState(true)
   const [gmapsKeyRev, setGmapsKeyRev] = useState(0)
-
-  useEffect(() => {
-    onOpenPhotoLightboxRef.current = onOpenPhotoLightbox
-  }, [onOpenPhotoLightbox])
-
-  useEffect(() => {
-    accommodationsRef.current = accommodations
-  }, [accommodations])
+  const [dismissedSelectionKey, setDismissedSelectionKey] = useState<
+    string | null
+  >(null)
+  const [selectedAccommodation, setSelectedAccommodation] =
+    useState<SelectedAccommodationEntry | null>(null)
+  const [failedPhotoUrl, setFailedPhotoUrl] = useState<string | null>(null)
 
   useEffect(() => {
     return subscribeGoogleMapsKeyChange(() => {
@@ -289,10 +213,6 @@ export function ItineraryMap({
     [visibleDays],
   )
 
-  useEffect(() => {
-    flatVisibleStopsRef.current = flatVisibleStops
-  }, [flatVisibleStops])
-
   const selectedIndex = useMemo(
     () => flatVisibleStops.findIndex((entry) => entry.stop.id === selectedStopId),
     [flatVisibleStops, selectedStopId],
@@ -300,6 +220,39 @@ export function ItineraryMap({
 
   const selectedEntry =
     selectedIndex >= 0 ? flatVisibleStops[selectedIndex] : null
+
+  const selectionKey = selectedStopId
+    ? `${selectedDayId}:${selectedStopId}:${locateTrigger}`
+    : null
+  const selectionKeyRef = useRef<string | null>(selectionKey)
+  useEffect(() => {
+    selectionKeyRef.current = selectionKey
+  }, [selectionKey])
+
+  const activeAccommodation =
+    selectedAccommodation &&
+    selectedAccommodation.dayId === selectedDayId &&
+    selectedAccommodation.forSelectionKey === selectionKey
+      ? selectedAccommodation
+      : null
+
+  const isStopCardOpen =
+    Boolean(selectedEntry) &&
+    !activeAccommodation &&
+    dismissedSelectionKey !== selectionKey
+
+  const isAnyInfoCardOpen = isStopCardOpen || Boolean(activeAccommodation)
+
+  const dismissInfoCard = useCallback(() => {
+    setSelectedAccommodation(null)
+    if (selectionKeyRef.current) {
+      setDismissedSelectionKey(selectionKeyRef.current)
+    }
+  }, [])
+
+  useEffect(() => {
+    onMapBackgroundClickRef.current = dismissInfoCard
+  }, [dismissInfoCard])
 
   // Initialize Leaflet map once
   useEffect(() => {
@@ -316,8 +269,6 @@ export function ItineraryMap({
       '<a href="https://leafletjs.com" title="A JavaScript library for interactive maps">Leaflet</a>',
     )
 
-    L.control.zoom({ position: 'bottomright' }).addTo(map)
-
     const defaultCfg = TILE_STYLES['esri-street']
     const initialTile = L.tileLayer(defaultCfg.url, {
       attribution: defaultCfg.attribution,
@@ -330,84 +281,10 @@ export function ItineraryMap({
     markerLayerRef.current = L.layerGroup().addTo(map)
     mapRef.current = map
 
-    let popupListenerController: AbortController | null = null
-
-    const handlePopupOpen = (e: L.PopupEvent) => {
-      popupListenerController?.abort()
-      popupListenerController = new AbortController()
-      const { signal } = popupListenerController
-
-      const popupEl = e.popup.getElement()
-      const trigger = popupEl?.querySelector<HTMLElement>(
-        '[data-lightbox-stop-id], [data-lightbox-acc-id]',
-      )
-      if (!trigger) return
-
-      const openForTrigger = (ev: Event) => {
-        ev.preventDefault()
-        ev.stopPropagation()
-
-        const stopId = trigger.dataset.lightboxStopId
-        if (stopId) {
-          const entry = flatVisibleStopsRef.current.find(
-            (item) => item.stop.id === stopId,
-          )
-          if (!entry) return
-          const photos: LightboxPhoto[] = getStopPhotos(entry.stop)
-            .map((photo): LightboxPhoto | null => {
-              if (!resolveStopImageUrl(photo.url)) return null
-              return {
-                rawUrl: photo.url,
-                alt: photo.alt?.trim() || entry.stop.title,
-                attribution: photo.attribution?.trim() || undefined,
-              }
-            })
-            .filter((item): item is LightboxPhoto => item !== null)
-          if (photos.length > 0) {
-            onOpenPhotoLightboxRef.current?.(photos, 0, entry.stop.title)
-          }
-          return
-        }
-
-        const accId = trigger.dataset.lightboxAccId
-        if (accId) {
-          const acc = accommodationsRef.current.find((item) => item.id === accId)
-          if (!acc) return
-          const photos: LightboxPhoto[] = getAccommodationPhotos(acc)
-            .map((photo): LightboxPhoto | null => {
-              if (!resolveStopImageUrl(photo.url)) return null
-              return {
-                rawUrl: photo.url,
-                alt: photo.alt?.trim() || acc.name,
-                attribution: photo.attribution?.trim() || undefined,
-              }
-            })
-            .filter((item): item is LightboxPhoto => item !== null)
-          if (photos.length > 0) {
-            onOpenPhotoLightboxRef.current?.(photos, 0, acc.name)
-          }
-        }
-      }
-
-      trigger.addEventListener('click', openForTrigger, { signal })
-      trigger.addEventListener(
-        'keydown',
-        (ev: KeyboardEvent) => {
-          if (ev.key === 'Enter' || ev.key === ' ') {
-            openForTrigger(ev)
-          }
-        },
-        { signal },
-      )
+    const handleMapClick = () => {
+      onMapBackgroundClickRef.current()
     }
-
-    const handlePopupClose = () => {
-      popupListenerController?.abort()
-      popupListenerController = null
-    }
-
-    map.on('popupopen', handlePopupOpen)
-    map.on('popupclose', handlePopupClose)
+    map.on('click', handleMapClick)
 
     const resizeObserver = new ResizeObserver(() => {
       const el = containerRef.current
@@ -417,9 +294,7 @@ export function ItineraryMap({
     resizeObserver.observe(containerRef.current)
 
     return () => {
-      popupListenerController?.abort()
-      map.off('popupopen', handlePopupOpen)
-      map.off('popupclose', handlePopupClose)
+      map.off('click', handleMapClick)
       resizeObserver.disconnect()
       map.remove()
       mapRef.current = null
@@ -427,6 +302,7 @@ export function ItineraryMap({
       routeLayerRef.current = null
       markerLayerRef.current = null
       markersByIdRef.current = {}
+      accMarkersByIdRef.current = {}
     }
   }, [])
 
@@ -527,20 +403,41 @@ export function ItineraryMap({
         Number.isFinite(center.lat) &&
         Number.isFinite(center.lng)
 
+      const cardHeight = infoCardRef.current?.offsetHeight ?? 0
+      const bottomPad =
+        cardHeight > 0
+          ? Math.min(Math.round(el.clientHeight * 0.56), cardHeight + 28)
+          : 76
+
       if (pts.length === 1) {
-        map.setView(pts[0], 14, { animate: canAnimate })
+        const focus = computeUnobstructedPinCenter(
+          map,
+          pts[0],
+          14,
+          el.clientHeight,
+          cardHeight,
+          compactMobile,
+        )
+        map.setView(focus, 14, { animate: canAnimate })
         return
       }
 
       const bounds = L.latLngBounds(pts)
       map.fitBounds(bounds, {
-        paddingTopLeft: [48, 68],
-        paddingBottomRight: [48, 86],
+        paddingTopLeft: [36, 62],
+        paddingBottomRight: [36, bottomPad],
         maxZoom: 14,
         animate: canAnimate,
       })
     },
-    [flatVisibleStops, visibleDays, accommodations, allDays, selectedDayId],
+    [
+      flatVisibleStops,
+      visibleDays,
+      accommodations,
+      allDays,
+      selectedDayId,
+      compactMobile,
+    ],
   )
 
   // Draw transit-mode route polylines between consecutive stops
@@ -741,24 +638,26 @@ export function ItineraryMap({
         layers.push(railTies)
       }
 
-      line.bindTooltip(buildTooltipHtml(leg, distanceKm, options.segmentLabel), {
-        sticky: true,
-        opacity: 0.96,
-      })
-
-      line.on('mouseover', () => {
-        line.setStyle({ weight: baseWeight + 1.4, opacity: 1 })
-        halo.setStyle({ weight: haloWeight + 1.5 })
-        railTies?.setStyle({ weight: 2.1, opacity: 0.92 })
-      })
-      line.on('mouseout', () => {
-        line.setStyle({
-          weight: baseWeight,
-          opacity: options.loading ? 0.45 : 0.94,
+      if (supportsFineHover()) {
+        line.bindTooltip(buildTooltipHtml(leg, distanceKm, options.segmentLabel), {
+          sticky: true,
+          opacity: 0.96,
         })
-        halo.setStyle({ weight: haloWeight })
-        railTies?.setStyle({ weight: 1.6, opacity: 0.78 })
-      })
+
+        line.on('mouseover', () => {
+          line.setStyle({ weight: baseWeight + 1.4, opacity: 1 })
+          halo.setStyle({ weight: haloWeight + 1.5 })
+          railTies?.setStyle({ weight: 2.1, opacity: 0.92 })
+        })
+        line.on('mouseout', () => {
+          line.setStyle({
+            weight: baseWeight,
+            opacity: options.loading ? 0.45 : 0.94,
+          })
+          halo.setStyle({ weight: haloWeight })
+          railTies?.setStyle({ weight: 1.6, opacity: 0.78 })
+        })
+      }
 
       return layers
     }
@@ -786,18 +685,20 @@ export function ItineraryMap({
               lineJoin: 'round',
             }).addTo(routeLayer)
 
-            tunnelLine.bindTooltip(
-              buildTooltipHtml(leg, resolved.distanceKm, seg.label),
-              { sticky: true, opacity: 0.96 },
-            )
-            tunnelLine.on('mouseover', () => {
-              tunnelLine.setStyle({ weight: 5, opacity: 1 })
-              glow.setStyle({ weight: 11, opacity: 0.4 })
-            })
-            tunnelLine.on('mouseout', () => {
-              tunnelLine.setStyle({ weight: 3.8, opacity: 0.95 })
-              glow.setStyle({ weight: 9, opacity: 0.28 })
-            })
+            if (supportsFineHover()) {
+              tunnelLine.bindTooltip(
+                buildTooltipHtml(leg, resolved.distanceKm, seg.label),
+                { sticky: true, opacity: 0.96 },
+              )
+              tunnelLine.on('mouseover', () => {
+                tunnelLine.setStyle({ weight: 5, opacity: 1 })
+                glow.setStyle({ weight: 11, opacity: 0.4 })
+              })
+              tunnelLine.on('mouseout', () => {
+                tunnelLine.setStyle({ weight: 3.8, opacity: 0.95 })
+                glow.setStyle({ weight: 9, opacity: 0.28 })
+              })
+            }
             return
           }
 
@@ -856,7 +757,9 @@ export function ItineraryMap({
 
     markerLayer.clearLayers()
     markersByIdRef.current = {}
+    accMarkersByIdRef.current = {}
 
+    const canHover = supportsFineHover()
     const isOverview =
       selectedDayId === 'all' ||
       selectedDayId === 'overview' ||
@@ -884,7 +787,6 @@ export function ItineraryMap({
           html: `<div class="${classes}" style="background:${pinColor}; --pin-color:${pinColor};">${pinNum}</div>`,
           iconSize,
           iconAnchor,
-          popupAnchor: [0, isOverview ? -32 : -36],
         })
 
         const marker = L.marker([stop.lat, stop.lng], {
@@ -892,30 +794,31 @@ export function ItineraryMap({
           zIndexOffset: pinNum,
         })
 
-        marker.bindTooltip(`<strong>#${pinNum} ${escapeHtml(stop.title)}</strong>`, {
-          direction: 'top',
-          offset: [0, isOverview ? -30 : -34],
-          opacity: 0.96,
-        })
-
-        marker.bindPopup(
-          buildPopupHtml(stop, day.dayNumber, pinNum, pinColor, activePalette),
-          {
-            closeButton: true,
-            autoPanPaddingTopLeft: L.point(24, 68),
-            autoPanPaddingBottomRight: L.point(24, 90),
-          },
-        )
+        if (canHover) {
+          marker.bindTooltip(
+            `<strong>#${pinNum} ${escapeHtml(stop.title)}</strong>`,
+            {
+              direction: 'top',
+              offset: [0, isOverview ? -30 : -34],
+              opacity: 0.96,
+            },
+          )
+        }
 
         marker.on('click', () => {
+          marker.closeTooltip()
+          setSelectedAccommodation(null)
+          setDismissedSelectionKey(null)
           onSelectStopFromMap(stop)
         })
-        marker.on('mouseover', () => {
-          onHoverStop(stop.id)
-        })
-        marker.on('mouseout', () => {
-          onHoverStop(null)
-        })
+        if (canHover) {
+          marker.on('mouseover', () => {
+            onHoverStop(stop.id)
+          })
+          marker.on('mouseout', () => {
+            onHoverStop(null)
+          })
+        }
 
         marker.addTo(markerLayer)
         markersByIdRef.current[stop.id] = marker
@@ -975,36 +878,35 @@ export function ItineraryMap({
             html: `<div class="hokkaido-hotel-pin" style="background:${entry.color}; --pin-color:${entry.color};">${bedSvg}</div>`,
             iconSize: [32, 38],
             iconAnchor: [16, 38],
-            popupAnchor: [0, -36],
           })
 
           const marker = L.marker([coords.lat, coords.lng], {
             icon,
             zIndexOffset: 50,
           })
-          marker.bindTooltip(
-            `<strong>Stay: ${escapeHtml(entry.acc.name)}</strong>`,
-            {
-              direction: 'top',
-              offset: [0, -34],
-              opacity: 0.96,
-            },
-          )
-          marker.bindPopup(
-            buildAccommodationPopupHtml(
-              entry.acc,
+          if (canHover) {
+            marker.bindTooltip(
+              `<strong>Stay: ${escapeHtml(entry.acc.name)}</strong>`,
+              {
+                direction: 'top',
+                offset: [0, -34],
+                opacity: 0.96,
+              },
+            )
+          }
+          marker.on('click', () => {
+            marker.closeTooltip()
+            setSelectedAccommodation({
+              dayId: selectedDayId,
+              forSelectionKey: selectionKeyRef.current,
+              acc: entry.acc,
               accStop,
-              entry.roleLabel,
-              entry.color,
-              activePalette,
-            ),
-            {
-              closeButton: true,
-              autoPanPaddingTopLeft: L.point(24, 68),
-              autoPanPaddingBottomRight: L.point(24, 90),
-            },
-          )
+              roleLabel: entry.roleLabel,
+              color: entry.color,
+            })
+          })
           marker.addTo(markerLayer)
+          accMarkersByIdRef.current[entry.acc.id] = marker
         }
       }
     })
@@ -1021,11 +923,12 @@ export function ItineraryMap({
     onHoverStop,
   ])
 
-  // Sync active/hovered pin visual elevation in-place without closing popups
+  // Sync active/hovered pin visual elevation in-place
   useEffect(() => {
+    const activeAccId = activeAccommodation?.acc.id ?? null
     for (const [stopId, marker] of Object.entries(markersByIdRef.current)) {
       const pinEl = marker.getElement()?.querySelector('.hokkaido-pin')
-      const isSelected = stopId === selectedStopId
+      const isSelected = !activeAccId && stopId === selectedStopId
       const isHovered = stopId === hoveredStopId
       const baseZ = pinNumberMap[stopId] ?? 1
 
@@ -1035,14 +938,29 @@ export function ItineraryMap({
       }
       marker.setZIndexOffset(isSelected ? 1000 : isHovered ? 500 : baseZ)
     }
-  }, [selectedStopId, hoveredStopId, visibleDays, pinNumberMap])
+
+    for (const [accId, marker] of Object.entries(accMarkersByIdRef.current)) {
+      const pinEl = marker.getElement()?.querySelector('.hokkaido-hotel-pin')
+      const isSelected = accId === activeAccId
+      if (pinEl) {
+        pinEl.classList.toggle('hokkaido-hotel-pin--active', isSelected)
+      }
+      marker.setZIndexOffset(isSelected ? 1000 : 50)
+    }
+  }, [
+    selectedStopId,
+    hoveredStopId,
+    activeAccommodation,
+    visibleDays,
+    pinNumberMap,
+  ])
 
   // Fit bounds when day changes or user clicks Fit Route
   useEffect(() => {
     fitToVisibleStops(true)
   }, [selectedDayId, fitTrigger, fitToVisibleStops])
 
-  // Focus selected stop & open its popup safely (guards against Leaflet flyTo() NaN on 0x0 hidden containers)
+  // Focus selected stop or accommodation pin cleanly in the unobstructed upper map area
   useEffect(() => {
     const map = mapRef.current
     const el = containerRef.current
@@ -1053,9 +971,20 @@ export function ItineraryMap({
 
     if (!map || !el || !isVisible) return
 
-    // If map just became visible with no selected stop and a fit was deferred, apply it now
-    if (!selectedStopId) {
-      if (!wasVisible && pendingFitRef.current) {
+    const focusCoords: [number, number] | null = activeAccommodation
+      ? Number.isFinite(activeAccommodation.accStop.lat) &&
+        Number.isFinite(activeAccommodation.accStop.lng)
+        ? [activeAccommodation.accStop.lat, activeAccommodation.accStop.lng]
+        : null
+      : isStopCardOpen &&
+          selectedEntry &&
+          Number.isFinite(selectedEntry.stop.lat) &&
+          Number.isFinite(selectedEntry.stop.lng)
+        ? [selectedEntry.stop.lat, selectedEntry.stop.lng]
+        : null
+
+    if (!focusCoords) {
+      if (!selectedStopId && !wasVisible && pendingFitRef.current) {
         const rafId = window.requestAnimationFrame(() => {
           fitToVisibleStops(false)
         })
@@ -1064,17 +993,7 @@ export function ItineraryMap({
       return
     }
 
-    const entry = flatVisibleStops.find((e) => e.stop.id === selectedStopId)
-    if (
-      !entry ||
-      !Number.isFinite(entry.stop.lat) ||
-      !Number.isFinite(entry.stop.lng)
-    ) {
-      return
-    }
-
     pendingFitRef.current = false
-    const targetLatLng: [number, number] = [entry.stop.lat, entry.stop.lng]
     const minZoom =
       selectedDayId === 'all' ||
       selectedDayId === 'overview' ||
@@ -1084,32 +1003,21 @@ export function ItineraryMap({
         ? 12
         : 14
 
-    const computePopupCenteredLatLng = (
-      zoom: number,
-      viewportHeight: number,
-    ): [number, number] => {
-      // Shift map center slightly north so the pin sits in the lower-middle and the
-      // popup (with header thumbnail) has ample room below the top floating controls.
-      const offsetY = Math.min(135, Math.max(48, Math.round(viewportHeight * 0.24)))
-      const projected = map.project(targetLatLng, zoom)
-      const shifted = map.unproject(
-        L.point(projected.x, projected.y - offsetY),
-        zoom,
-      )
-      return [shifted.lat, shifted.lng]
-    }
-
     const applyInstantFocus = () => {
       if (el.clientWidth <= 0 || el.clientHeight <= 0) return
       map.invalidateSize({ animate: false })
       const curZoom = Number.isFinite(map.getZoom()) ? map.getZoom() : minZoom
       const targetZoom = Math.min(18, Math.max(curZoom, minZoom))
-      const focusLatLng = computePopupCenteredLatLng(targetZoom, el.clientHeight)
+      const cardHeight = infoCardRef.current?.offsetHeight ?? 0
+      const focusLatLng = computeUnobstructedPinCenter(
+        map,
+        focusCoords,
+        targetZoom,
+        el.clientHeight,
+        cardHeight,
+        compactMobile,
+      )
       map.setView(focusLatLng, targetZoom, { animate: false })
-      const marker = markersByIdRef.current[selectedStopId]
-      if (marker && !marker.isPopupOpen()) {
-        marker.openPopup()
-      }
     }
 
     if (el.clientWidth > 0 && el.clientHeight > 0) {
@@ -1128,15 +1036,19 @@ export function ItineraryMap({
 
     if (wasVisible && !compactChanged && hasValidView) {
       const targetZoom = Math.min(18, Math.max(curZoom, minZoom))
-      const focusLatLng = computePopupCenteredLatLng(targetZoom, size.y)
+      const cardHeight = infoCardRef.current?.offsetHeight ?? 0
+      const focusLatLng = computeUnobstructedPinCenter(
+        map,
+        focusCoords,
+        targetZoom,
+        size.y,
+        cardHeight,
+        compactMobile,
+      )
       map.flyTo(focusLatLng, targetZoom, {
-        duration: 0.65,
+        duration: 0.55,
         easeLinearity: 0.25,
       })
-      const marker = markersByIdRef.current[selectedStopId]
-      if (marker && !marker.isPopupOpen()) {
-        marker.openPopup()
-      }
       return
     }
 
@@ -1151,8 +1063,10 @@ export function ItineraryMap({
     }
   }, [
     selectedStopId,
+    selectedEntry,
+    activeAccommodation,
+    isStopCardOpen,
     locateTrigger,
-    flatVisibleStops,
     selectedDayId,
     isVisible,
     compactMobile,
@@ -1168,6 +1082,8 @@ export function ItineraryMap({
           : flatVisibleStops.length - 1
         : (selectedIndex + delta + flatVisibleStops.length) %
           flatVisibleStops.length
+    setSelectedAccommodation(null)
+    setDismissedSelectionKey(null)
     onSelectStopFromMap(flatVisibleStops[nextIdx].stop)
   }
 
@@ -1176,6 +1092,49 @@ export function ItineraryMap({
     const next = order[(order.indexOf(tileStyle) + 1) % order.length]
     setTileStyle(next)
   }
+
+  const openStopPhotosLightbox = useCallback(
+    (stop: ItineraryStop) => {
+      const photos: LightboxPhoto[] = getStopPhotos(stop)
+        .map((photo): LightboxPhoto | null => {
+          if (!resolveStopImageUrl(photo.url)) return null
+          return {
+            rawUrl: photo.url,
+            alt: photo.alt?.trim() || stop.title,
+            attribution: photo.attribution?.trim() || undefined,
+          }
+        })
+        .filter((item): item is LightboxPhoto => item !== null)
+      if (photos.length > 0) {
+        onOpenPhotoLightbox?.(photos, 0, stop.title)
+      }
+    },
+    [onOpenPhotoLightbox],
+  )
+
+  const openAccommodationPhotosLightbox = useCallback(
+    (acc: AccommodationInfo) => {
+      const photos: LightboxPhoto[] = getAccommodationPhotos(acc)
+        .map((photo): LightboxPhoto | null => {
+          if (!resolveStopImageUrl(photo.url)) return null
+          return {
+            rawUrl: photo.url,
+            alt: photo.alt?.trim() || acc.name,
+            attribution: photo.attribution?.trim() || undefined,
+          }
+        })
+        .filter((item): item is LightboxPhoto => item !== null)
+      if (photos.length > 0) {
+        onOpenPhotoLightbox?.(photos, 0, acc.name)
+      }
+    },
+    [onOpenPhotoLightbox],
+  )
+
+  const selectedStopSummaryHtml = useMemo(() => {
+    if (!selectedEntry || isRichTextEmpty(selectedEntry.stop.summary)) return ''
+    return formatRichTextForDisplay(selectedEntry.stop.summary)
+  }, [selectedEntry])
 
   const hasStops = flatVisibleStops.length > 0
   const { tokens } = activePalette
@@ -1195,12 +1154,71 @@ export function ItineraryMap({
       ? tokens.ink
       : (dayColorMap[selectedDayId] ?? tokens.ink)
 
+  // Prepare data for the active floating info card (Stop or Accommodation)
+  const stopCardMeta = useMemo(() => {
+    if (!isStopCardOpen || !selectedEntry) return null
+    const { day, stop } = selectedEntry
+    const pinNum = pinNumberMap[stop.id] ?? selectedIndex + 1
+    const pinColor =
+      pinColorMap[stop.id] ?? dayColorMap[day.id] ?? day.accentColor
+    const photos = getStopPhotos(stop)
+    const coverPhoto = photos[0]
+    const hasCoverPhoto = Boolean(
+      coverPhoto?.url &&
+        resolveStopImageUrl(coverPhoto.url) &&
+        failedPhotoUrl !== coverPhoto.url,
+    )
+    const badgeLabel =
+      day.dayNumber > 0
+        ? `Day ${day.dayNumber}`
+        : stop.neighborhood?.trim()
+          ? `Optional Visit · ${stop.neighborhood.trim()}`
+          : 'Optional Visit'
+    return {
+      stop,
+      pinNum,
+      pinColor,
+      badgeLabel,
+      locationLabel: getStopLocationLabel(stop),
+      mapsUrl: buildGoogleMapsPlaceUrl(stop),
+      coverPhoto,
+      photoCount: photos.length,
+      hasCoverPhoto,
+    }
+  }, [
+    isStopCardOpen,
+    selectedEntry,
+    pinNumberMap,
+    selectedIndex,
+    pinColorMap,
+    dayColorMap,
+    failedPhotoUrl,
+  ])
+
+  const accCardMeta = useMemo(() => {
+    if (!activeAccommodation) return null
+    const { acc, accStop, roleLabel, color } = activeAccommodation
+    const photos = getAccommodationPhotos(acc)
+    const coverPhoto = photos[0]
+    const hasCoverPhoto = Boolean(
+      coverPhoto?.url &&
+        resolveStopImageUrl(coverPhoto.url) &&
+        failedPhotoUrl !== coverPhoto.url,
+    )
+    return {
+      acc,
+      roleLabel,
+      color,
+      locationLabel: getAccommodationLocationLabel(acc),
+      mapsUrl: buildGoogleMapsPlaceUrl(accStop),
+      coverPhoto,
+      photoCount: photos.length,
+      hasCoverPhoto,
+    }
+  }, [activeAccommodation, failedPhotoUrl])
+
   return (
-    <div
-      className={`relative h-full w-full overflow-hidden bg-[#EAE5DC] ${
-        compactMobile ? 'map-compact-mobile' : ''
-      } ${hasStops && !compactMobile ? 'map-has-stepper' : ''}`}
-    >
+    <div className="relative h-full w-full overflow-hidden bg-[#EAE5DC]">
       {/* Leaflet Container */}
       <div
         ref={containerRef}
@@ -1209,16 +1227,16 @@ export function ItineraryMap({
         aria-label="Interactive itinerary map"
       />
 
-      {/* Top-Left Compact Map Status */}
-      <div className="pointer-events-none absolute top-2.5 left-2.5 z-[400] flex max-w-[calc(100%-132px)] flex-col gap-1.5 sm:top-3 sm:left-3 sm:gap-2">
-        <div className="washi-bar pointer-events-auto inline-flex flex-wrap items-center gap-1.5 rounded-xl border px-2.5 py-1 shadow-sm sm:gap-2 sm:px-3 sm:py-1.5">
+      {/* Top-Left Compact Map Status — desktop/tablet-landscape only (mobile DaySelectorBar already shows active day) */}
+      <div className="pointer-events-none absolute top-3 left-3 z-[420] hidden lg:flex">
+        <div className="washi-bar pointer-events-auto inline-flex items-center gap-2 rounded-2xl border px-3 py-2 shadow-sm">
           <span
             className="h-2.5 w-2.5 shrink-0 rounded-full"
             style={{ backgroundColor: activeDayColor }}
             aria-hidden="true"
           />
           <span
-            className="truncate font-display text-[0.6875rem] font-bold sm:text-xs"
+            className="max-w-[200px] truncate font-display text-xs font-bold"
             style={{ color: tokens.ink }}
           >
             {isOptionalVisitsView
@@ -1229,143 +1247,448 @@ export function ItineraryMap({
                   ? `Day ${visibleDays[0].day.dayNumber} · ${visibleDays[0].day.region}`
                   : 'Map'}
           </span>
-          <span className="text-[var(--wada-border-strong)]">|</span>
-          <span className="shrink-0 font-mono-code text-[0.625rem] font-semibold text-[var(--wada-ink-muted)] sm:text-[0.6875rem]">
+          <span className="text-[var(--wada-border-strong)]" aria-hidden="true">
+            ·
+          </span>
+          <span className="shrink-0 font-mono-code text-[0.6875rem] font-semibold text-[var(--wada-ink-muted)]">
             {flatVisibleStops.length}{' '}
             {flatVisibleStops.length === 1 ? 'pin' : 'pins'}
           </span>
         </div>
       </div>
 
-      {/* Top-Right Floating Map Controls */}
-      <div className="absolute top-2.5 right-2.5 z-[400] flex flex-row gap-1 sm:top-3 sm:right-3 sm:gap-1.5">
-        <button
-          id="map-fit-route-btn"
-          type="button"
-          onClick={() => fitToVisibleStops(true)}
-          className={`washi-bar inline-flex items-center gap-1.5 rounded-xl border p-2 text-xs font-semibold text-[var(--wada-ink)] shadow-sm transition-all hover:bg-white ${
-            compactMobile ? '' : 'sm:px-3 sm:py-2'
-          }`}
-          title="Fit map to visible pins"
-          aria-label="Fit map to route"
-        >
-          <Maximize2 className="h-3.5 w-3.5" />
-          <span className={compactMobile ? 'hidden' : 'hidden sm:inline'}>
-            {isOptionalVisitsView ? 'Fit Pins' : 'Fit Route'}
-          </span>
-        </button>
-
-        {!isOptionalVisitsView && (
+      {/* Top-Right Unified Floating Map Toolbar */}
+      <div className="absolute top-2.5 right-2.5 z-[420] sm:top-3 sm:right-3">
+        <div className="washi-bar inline-flex items-center divide-x divide-[var(--wada-border)] overflow-hidden rounded-2xl border shadow-sm">
           <button
-            id="map-toggle-routes-btn"
+            id="map-fit-route-btn"
             type="button"
-            onClick={() => setShowRoutes((v) => !v)}
-            className={`inline-flex items-center gap-1.5 rounded-xl border p-2 text-xs font-semibold shadow-sm backdrop-blur-md transition-all ${
-              compactMobile ? '' : 'sm:px-3 sm:py-2'
-            } ${
-              showRoutes
-                ? 'border-transparent text-white'
-                : 'washi-bar text-[var(--wada-ink-soft)] hover:bg-white'
+            onClick={() => fitToVisibleStops(true)}
+            className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[var(--wada-ink)] transition-colors hover:bg-white/80 active:bg-black/5 ${
+              compactMobile
+                ? 'h-9 min-w-[38px] px-2.5'
+                : 'h-11 min-w-[44px] px-3 sm:px-3.5'
             }`}
-            style={showRoutes ? { backgroundColor: activeDayColor } : undefined}
-            title="Toggle route lines"
-            aria-label="Toggle route lines"
+            title="Fit map to visible pins"
+            aria-label={isOptionalVisitsView ? 'Fit pins' : 'Fit route'}
           >
-            <Route className="h-3.5 w-3.5" />
+            <Maximize2 className="h-4 w-4 shrink-0" />
             <span className={compactMobile ? 'hidden' : 'hidden sm:inline'}>
-              Routes
+              {isOptionalVisitsView ? 'Fit Pins' : 'Fit Route'}
             </span>
           </button>
-        )}
 
-        <button
-          id="map-tile-style-btn"
-          type="button"
-          onClick={cycleTileStyle}
-          className={`washi-bar inline-flex items-center gap-1.5 rounded-xl border p-2 text-xs font-semibold text-[var(--wada-ink)] shadow-sm transition-all hover:bg-white ${
-            compactMobile ? '' : 'sm:px-3 sm:py-2'
-          }`}
-          title="Switch map tile theme"
-          aria-label="Switch map style"
-        >
-          <Layers className="h-3.5 w-3.5" />
-          <span className={compactMobile ? 'hidden' : 'hidden sm:inline'}>
-            {TILE_STYLES[tileStyle].label}
-          </span>
-        </button>
+          {!isOptionalVisitsView && (
+            <button
+              id="map-toggle-routes-btn"
+              type="button"
+              aria-pressed={showRoutes}
+              onClick={() => setShowRoutes((v) => !v)}
+              className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors hover:bg-white/80 active:bg-black/5 ${
+                compactMobile
+                  ? 'h-9 min-w-[38px] px-2.5'
+                  : 'h-11 min-w-[44px] px-3 sm:px-3.5'
+              } ${showRoutes ? 'font-bold' : 'text-[var(--wada-ink-muted)]'}`}
+              style={
+                showRoutes
+                  ? {
+                      color: activeDayColor,
+                      backgroundColor: `color-mix(in srgb, ${activeDayColor} 12%, transparent)`,
+                    }
+                  : undefined
+              }
+              title={showRoutes ? 'Hide route lines' : 'Show route lines'}
+              aria-label="Toggle route lines"
+            >
+              <Route className="h-4 w-4 shrink-0" />
+              <span className={compactMobile ? 'hidden' : 'hidden sm:inline'}>
+                Routes
+              </span>
+            </button>
+          )}
+
+          <button
+            id="map-tile-style-btn"
+            type="button"
+            onClick={cycleTileStyle}
+            className={`inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-[var(--wada-ink)] transition-colors hover:bg-white/80 active:bg-black/5 ${
+              compactMobile
+                ? 'h-9 min-w-[38px] px-2.5'
+                : 'h-11 min-w-[44px] px-3 sm:px-3.5'
+            }`}
+            title={`Map style: ${TILE_STYLES[tileStyle].label}`}
+            aria-label="Switch map style"
+          >
+            <Layers className="h-4 w-4 shrink-0" />
+            <span className={compactMobile ? 'hidden' : 'hidden sm:inline'}>
+              {TILE_STYLES[tileStyle].label}
+            </span>
+          </button>
+        </div>
       </div>
 
-      {/* Bottom-Center Stop Stepper Pill (full Map view & desktop) */}
-      {hasStops && (
-        <div
-          className={`pointer-events-none absolute right-2.5 bottom-3 left-2.5 z-[400] justify-center sm:right-auto sm:bottom-4 sm:left-1/2 sm:-translate-x-1/2 ${
-            compactMobile ? 'hidden lg:flex' : 'flex'
-          }`}
-        >
-          <div className="washi-bar pointer-events-auto flex w-full max-w-md items-center justify-between gap-1 rounded-2xl border p-1.5 shadow-lg sm:w-auto sm:max-w-full">
+      {/* Bottom Floating Info Card (wide, unblocked, unified with stepper) */}
+      {isAnyInfoCardOpen && (
+        <div className="pointer-events-none absolute inset-x-2.5 bottom-4 z-[450] flex max-h-[56%] justify-center sm:inset-x-3 sm:bottom-5">
+          {compactMobile ? (
+            /* Compact single-row pill in phone portrait Split view (full details already visible in Timeline below) */
+            <div
+              ref={infoCardRef}
+              data-testid="map-info-card-compact"
+              className="washi-bar pointer-events-auto flex w-full items-center gap-2 rounded-2xl border px-2.5 py-1.5 shadow-lg"
+            >
+              {stopCardMeta ? (
+                <>
+                  <span
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-display text-[0.6875rem] font-bold text-white"
+                    style={{ backgroundColor: stopCardMeta.pinColor }}
+                  >
+                    {stopCardMeta.pinNum}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-display text-xs font-bold text-[var(--wada-ink)]">
+                    {stopCardMeta.stop.title}
+                  </span>
+                  <a
+                    href={stopCardMeta.mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-black/6"
+                    style={{ color: tokens.secondaryDeep }}
+                    aria-label="Open in Google Maps"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                  </a>
+                </>
+              ) : accCardMeta ? (
+                <>
+                  <span
+                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-white"
+                    style={{ backgroundColor: accCardMeta.color }}
+                  >
+                    <BedDouble className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="min-w-0 flex-1 truncate font-display text-xs font-bold text-[var(--wada-ink)]">
+                    {accCardMeta.acc.name}
+                  </span>
+                  <a
+                    href={accCardMeta.mapsUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors hover:bg-black/6"
+                    style={{ color: tokens.secondaryDeep }}
+                    aria-label="Open in Google Maps"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                  </a>
+                </>
+              ) : null}
+              <button
+                type="button"
+                onClick={dismissInfoCard}
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[var(--wada-ink-muted)] transition-colors hover:bg-black/6 hover:text-[var(--wada-ink)]"
+                aria-label="Close place details"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          ) : stopCardMeta ? (
+            /* Full-width Stop Info Card */
+            <div
+              ref={infoCardRef}
+              data-testid="map-info-card"
+              onWheel={(e) => e.stopPropagation()}
+              className="pointer-events-auto flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-[var(--wada-border-strong)] bg-[rgba(255,253,249,0.97)] shadow-[0_14px_34px_-8px_rgba(var(--wada-ink-rgb),0.26)] backdrop-blur-xl lg:max-w-[500px]"
+            >
+              <div
+                className="h-[3px] w-full shrink-0"
+                style={{ backgroundColor: stopCardMeta.pinColor }}
+                aria-hidden="true"
+              />
+
+              {/* Card Header: Stop #, Day, Full Place Name, Address & Close */}
+              <div className="flex shrink-0 items-start gap-2.5 px-3.5 pt-3 pb-2">
+                <span
+                  className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold text-white shadow-2xs"
+                  style={{ backgroundColor: stopCardMeta.pinColor }}
+                  aria-label={`Stop ${stopCardMeta.pinNum}`}
+                >
+                  {stopCardMeta.pinNum}
+                </span>
+
+                <div className="min-w-0 flex-1">
+                  <div className="text-[0.6875rem] font-semibold text-[var(--wada-ink-muted)]">
+                    {stopCardMeta.badgeLabel}
+                  </div>
+                  <h3 className="font-display text-[0.9375rem] leading-snug font-bold text-[var(--wada-ink)]">
+                    {formatNoOrphans(stopCardMeta.stop.title, {
+                      mode: 'title',
+                    })}
+                  </h3>
+                  {stopCardMeta.locationLabel && (
+                    <p className="mt-0.5 line-clamp-1 text-xs leading-snug text-[var(--wada-ink-muted)]">
+                      {formatNoOrphans(stopCardMeta.locationLabel, {
+                        mode: 'body',
+                      })}
+                    </p>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={dismissInfoCard}
+                  className="-mt-1 -mr-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--wada-ink-muted)] transition-colors hover:bg-black/6 hover:text-[var(--wada-ink)] active:bg-black/10"
+                  aria-label="Close place details"
+                >
+                  <X className="h-4.5 w-4.5" />
+                </button>
+              </div>
+
+              {/* Card Body: Photo + Scrollable Description (side-by-side when both exist) */}
+              {(stopCardMeta.hasCoverPhoto || selectedStopSummaryHtml) && (
+                <div className="min-h-0 flex-1 overflow-hidden px-3.5 pb-2.5">
+                  <div
+                    className={
+                      stopCardMeta.hasCoverPhoto && selectedStopSummaryHtml
+                        ? 'flex items-start gap-3'
+                        : ''
+                    }
+                  >
+                    {stopCardMeta.hasCoverPhoto && stopCardMeta.coverPhoto && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          openStopPhotosLightbox(stopCardMeta.stop)
+                        }
+                        aria-label={`View full size photo of ${stopCardMeta.stop.title}`}
+                        className={`group relative block shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-[var(--wada-border)] bg-black/5 ${
+                          selectedStopSummaryHtml
+                            ? 'h-[88px] w-[108px] sm:h-[96px] sm:w-[126px]'
+                            : 'h-[108px] w-full'
+                        }`}
+                      >
+                        <StopPhotoImg
+                          rawUrl={stopCardMeta.coverPhoto.url}
+                          alt={
+                            stopCardMeta.coverPhoto.alt?.trim() ||
+                            stopCardMeta.stop.title
+                          }
+                          loading="lazy"
+                          onFinalError={() =>
+                            setFailedPhotoUrl(
+                              stopCardMeta.coverPhoto?.url ?? null,
+                            )
+                          }
+                          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                        />
+                        {stopCardMeta.photoCount > 1 && (
+                          <span className="absolute right-1.5 bottom-1.5 rounded-full bg-black/60 px-1.5 py-0.5 font-mono-code text-[0.625rem] font-semibold text-white">
+                            1 / {stopCardMeta.photoCount}
+                          </span>
+                        )}
+                      </button>
+                    )}
+
+                    {selectedStopSummaryHtml && (
+                      <div
+                        className="overview-richtext popup-richtext thin-scrollbar min-w-0 flex-1 overflow-y-auto overscroll-contain pr-1 pb-1"
+                        dangerouslySetInnerHTML={{
+                          __html: selectedStopSummaryHtml,
+                        }}
+                      />
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* Card Footer: Unified Stop Stepper + Open Google Maps */}
+              <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--wada-border)] bg-[var(--wada-surface-subtle)]/70 px-2.5 py-1.5">
+                {flatVisibleStops.length > 1 ? (
+                  <div className="flex shrink-0 items-center gap-0.5">
+                    <button
+                      id="map-prev-stop-btn"
+                      type="button"
+                      onClick={() => handleStep(-1)}
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--wada-ink)] transition-colors hover:bg-black/6 active:bg-black/10"
+                      aria-label="Previous stop"
+                    >
+                      <ChevronLeft className="h-4.5 w-4.5" />
+                    </button>
+                    <span className="shrink-0 px-1 text-center font-mono-code text-xs font-semibold whitespace-nowrap text-[var(--wada-ink-soft)]">
+                      {selectedIndex + 1} / {flatVisibleStops.length}
+                    </span>
+                    <button
+                      id="map-next-stop-btn"
+                      type="button"
+                      onClick={() => handleStep(1)}
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--wada-ink)] transition-colors hover:bg-black/6 active:bg-black/10"
+                      aria-label="Next stop"
+                    >
+                      <ChevronRight className="h-4.5 w-4.5" />
+                    </button>
+                  </div>
+                ) : (
+                  <div />
+                )}
+
+                <a
+                  href={stopCardMeta.mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold whitespace-nowrap transition-all hover:brightness-95 active:scale-[0.98]"
+                  style={{
+                    backgroundColor: tokens.secondarySoft,
+                    color: tokens.secondaryDeep,
+                  }}
+                >
+                  <span>Google Maps</span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                </a>
+              </div>
+            </div>
+          ) : accCardMeta ? (
+            /* Full-width Accommodation Info Card */
+            <div
+              ref={infoCardRef}
+              data-testid="map-info-card-accommodation"
+              onWheel={(e) => e.stopPropagation()}
+              className="pointer-events-auto flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-[var(--wada-border-strong)] bg-[rgba(255,253,249,0.97)] shadow-[0_14px_34px_-8px_rgba(var(--wada-ink-rgb),0.26)] backdrop-blur-xl lg:max-w-[500px]"
+            >
+              <div
+                className="h-[3px] w-full shrink-0"
+                style={{ backgroundColor: accCardMeta.color }}
+                aria-hidden="true"
+              />
+
+              <div className="flex shrink-0 items-start gap-2.5 px-3.5 pt-3 pb-2">
+                <span
+                  className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white shadow-2xs"
+                  style={{ backgroundColor: accCardMeta.color }}
+                  aria-hidden="true"
+                >
+                  <BedDouble className="h-4 w-4" />
+                </span>
+
+                <div className="min-w-0 flex-1">
+                  <div
+                    className="text-[0.6875rem] font-bold tracking-wide uppercase"
+                    style={{ color: accCardMeta.color }}
+                  >
+                    {accCardMeta.roleLabel}
+                  </div>
+                  <h3 className="font-display text-[0.9375rem] leading-snug font-bold text-[var(--wada-ink)]">
+                    {formatNoOrphans(accCardMeta.acc.name, { mode: 'title' })}
+                  </h3>
+                  {accCardMeta.acc.dates && (
+                    <div className="mt-0.5 text-xs font-semibold text-[var(--wada-ink-soft)]">
+                      {formatNoOrphans(accCardMeta.acc.dates, { mode: 'body' })}
+                      {accCardMeta.acc.nights
+                        ? ` · ${accCardMeta.acc.nights}`
+                        : ''}
+                    </div>
+                  )}
+                  {accCardMeta.locationLabel && (
+                    <p className="mt-0.5 line-clamp-1 text-xs leading-snug text-[var(--wada-ink-muted)]">
+                      {formatNoOrphans(accCardMeta.locationLabel, {
+                        mode: 'body',
+                      })}
+                    </p>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={dismissInfoCard}
+                  className="-mt-1 -mr-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--wada-ink-muted)] transition-colors hover:bg-black/6 hover:text-[var(--wada-ink)] active:bg-black/10"
+                  aria-label="Close accommodation details"
+                >
+                  <X className="h-4.5 w-4.5" />
+                </button>
+              </div>
+
+              {accCardMeta.hasCoverPhoto && accCardMeta.coverPhoto && (
+                <div className="px-3.5 pb-2.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openAccommodationPhotosLightbox(accCardMeta.acc)
+                    }
+                    aria-label={`View full size photo of ${accCardMeta.acc.name}`}
+                    className="group relative block h-[104px] w-full cursor-zoom-in overflow-hidden rounded-xl border border-[var(--wada-border)] bg-black/5"
+                  >
+                    <StopPhotoImg
+                      rawUrl={accCardMeta.coverPhoto.url}
+                      alt={
+                        accCardMeta.coverPhoto.alt?.trim() ||
+                        accCardMeta.acc.name
+                      }
+                      loading="lazy"
+                      onFinalError={() =>
+                        setFailedPhotoUrl(accCardMeta.coverPhoto?.url ?? null)
+                      }
+                      className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                    />
+                    {accCardMeta.photoCount > 1 && (
+                      <span className="absolute right-1.5 bottom-1.5 rounded-full bg-black/60 px-1.5 py-0.5 font-mono-code text-[0.625rem] font-semibold text-white">
+                        1 / {accCardMeta.photoCount}
+                      </span>
+                    )}
+                  </button>
+                </div>
+              )}
+
+              <div className="flex shrink-0 items-center justify-end border-t border-[var(--wada-border)] bg-[var(--wada-surface-subtle)]/70 px-3 py-1.5">
+                <a
+                  href={accCardMeta.mapsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold whitespace-nowrap transition-all hover:brightness-95 active:scale-[0.98]"
+                  style={{
+                    backgroundColor: tokens.secondarySoft,
+                    color: tokens.secondaryDeep,
+                  }}
+                >
+                  <span>Google Maps</span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                </a>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      )}
+
+      {/* Minimal Bottom Stepper Pill when no info card is open (full Map view & desktop) */}
+      {hasStops && !isAnyInfoCardOpen && !compactMobile && (
+        <div className="pointer-events-none absolute inset-x-3 bottom-4 z-[420] flex justify-center sm:bottom-5">
+          <div className="washi-bar pointer-events-auto flex w-full max-w-[320px] items-center justify-between gap-1 rounded-2xl border p-1 shadow-md">
             <button
               id="map-prev-stop-btn"
               type="button"
               onClick={() => handleStep(-1)}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[var(--wada-ink)] transition-colors hover:bg-black/6 sm:h-8 sm:w-8"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--wada-ink)] transition-colors hover:bg-black/6 active:bg-black/10"
               aria-label="Previous stop"
             >
-              <ChevronLeft className="h-4 w-4" />
+              <ChevronLeft className="h-4.5 w-4.5" />
             </button>
 
-            <div className="flex min-w-0 flex-1 items-center justify-center gap-2 px-1.5 sm:flex-none sm:px-2">
-              {selectedEntry ? (
-                <>
-                  <span
-                    className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-display text-[0.6875rem] font-bold text-white shadow-2xs"
-                    style={{
-                      backgroundColor:
-                        pinColorMap[selectedEntry.stop.id] ?? tokens.ink,
-                    }}
-                  >
-                    {pinNumberMap[selectedEntry.stop.id]}
-                  </span>
-                  <div className="min-w-0 flex-1 sm:max-w-[240px]">
-                    <div className="truncate text-xs font-bold text-[var(--wada-ink)]">
-                      {selectedEntry.stop.title}
-                    </div>
-                    <div className="truncate text-[0.625rem] text-[var(--wada-ink-muted)]">
-                      {selectedEntry.day.dayNumber > 0
-                        ? `Day ${selectedEntry.day.dayNumber}`
-                        : 'Optional Visit'}
-                      {getStopLocationLabel(selectedEntry.stop)
-                        ? ` · ${getStopLocationLabel(selectedEntry.stop)}`
-                        : ''}
-                    </div>
-                  </div>
-                  <a
-                    href={buildGoogleMapsPlaceUrl(selectedEntry.stop)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-black/6 sm:h-7 sm:w-7"
-                    style={{ color: tokens.secondaryDeep }}
-                    title="Open in Google Maps"
-                    aria-label="Open in Google Maps"
-                  >
-                    <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                </>
-              ) : (
-                <span className="truncate px-1 text-xs font-medium text-[var(--wada-ink-soft)]">
-                  Tap a pin or step through {flatVisibleStops.length}{' '}
-                  {isOptionalVisitsView ? 'places' : 'stops'}
-                </span>
-              )}
-            </div>
+            <span className="truncate px-1.5 text-xs font-semibold text-[var(--wada-ink-soft)]">
+              Tap a pin · {flatVisibleStops.length}{' '}
+              {isOptionalVisitsView
+                ? flatVisibleStops.length === 1
+                  ? 'place'
+                  : 'places'
+                : flatVisibleStops.length === 1
+                  ? 'stop'
+                  : 'stops'}
+            </span>
 
             <button
               id="map-next-stop-btn"
               type="button"
               onClick={() => handleStep(1)}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-[var(--wada-ink)] transition-colors hover:bg-black/6 sm:h-8 sm:w-8"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--wada-ink)] transition-colors hover:bg-black/6 active:bg-black/10"
               aria-label="Next stop"
             >
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4.5 w-4.5" />
             </button>
           </div>
         </div>
