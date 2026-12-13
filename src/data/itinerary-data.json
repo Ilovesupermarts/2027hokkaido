@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-13T13:34:00.455Z",
+  "updatedAt": "2026-12-13T23:37:42.503Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -3500,6 +3500,77 @@
       "headerImage": "stop-photos/opt-1797168832546-library-cafe-blossom-coffee.jpg",
       "headerImageAlt": "Library＆Cafe BLOSSOM COFFEE",
       "headerImageAttribution": "Photo · Libraly＆Cafe BLOSSOM COFFEE (Google Maps)",
+      "summary": ""
+    },
+    {
+      "id": "opt-1797204915761",
+      "title": "Flower Land Kamifurano フラワーランドかみふらの",
+      "location": "Flower Land Kamifurano, 27 Go Nishi 5 Senkita, Kamifurano, Sorachi District, Hokkaido 071-0505",
+      "city": "Sorachi",
+      "purpose": "photo-spot",
+      "category": "sightseeing",
+      "neighborhood": "27 Go Nishi 5 Senkita, Kamifurano, Sorachi District, Hokkaido 071-0505",
+      "googlePlaceId": "ChIJgdGKHAa2DF8R-hXWbANQtjQ",
+      "lat": 43.48179,
+      "lng": 142.44543,
+      "headerPhotos": [
+        {
+          "url": "stop-photos/opt-1797204915761-flower-land-kamifurano.jpg",
+          "alt": "Flower Land Kamifurano フラワーランドかみふらの",
+          "attribution": "Photo · kenji Abe (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797204915761-flower-land-kamifurano-2.jpg",
+          "alt": "Flower Land Kamifurano フラワーランドかみふらの",
+          "attribution": "Photo · Fumika K (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797204915761-flower-land-kamifurano-3.jpg",
+          "alt": "Flower Land Kamifurano フラワーランドかみふらの",
+          "attribution": "Photo · Masahiro Tanaka (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797204915761-flower-land-kamifurano-4.jpg",
+          "alt": "Flower Land Kamifurano フラワーランドかみふらの",
+          "attribution": "Photo · Joe Joe (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797204915761-flower-land-kamifurano-5.jpg",
+          "alt": "Flower Land Kamifurano フラワーランドかみふらの",
+          "attribution": "Photo · 田中浩和 (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797204915761-flower-land-kamifurano-6.jpg",
+          "alt": "Flower Land Kamifurano フラワーランドかみふらの",
+          "attribution": "Photo · T. GARSON (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797204915761-flower-land-kamifurano-7.jpg",
+          "alt": "Flower Land Kamifurano フラワーランドかみふらの",
+          "attribution": "Photo · Tochinai Hiroyuki (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797204915761-flower-land-kamifurano-8.jpg",
+          "alt": "Flower Land Kamifurano フラワーランドかみふらの",
+          "attribution": "Photo · 琮銘謝 (Google Maps)"
+        }
+      ],
+      "headerImage": "stop-photos/opt-1797204915761-flower-land-kamifurano.jpg",
+      "headerImageAlt": "Flower Land Kamifurano フラワーランドかみふらの",
+      "headerImageAttribution": "Photo · kenji Abe (Google Maps)",
+      "summary": ""
+    },
+    {
+      "id": "opt-1797205039422",
+      "title": "Zerubu Hill ぜるぶの丘",
+      "location": "Zerubu Hill, 〒071-0200 北海道上川郡美瑛町大三",
+      "city": "Biei",
+      "purpose": "photo-spot",
+      "category": "sightseeing",
+      "neighborhood": "〒071-0200 北海道上川郡美瑛町大三",
+      "googlePlaceId": "ChIJvy-MPLDFDF8RUarYlP6lpi8",
+      "lat": 43.60618,
+      "lng": 142.46969,
       "summary": ""
     }
   ],
