@@ -797,6 +797,7 @@ export function App() {
               visibleDays={mapVisibleDays}
               allDays={itineraryDays}
               accommodations={bundle.accommodations}
+              optionalVisits={optionalVisits}
               selectedDayId={effectiveSelectedDayId}
               selectedStopId={selectedStopId}
               hoveredStopId={hoveredStopId}
