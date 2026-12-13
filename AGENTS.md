@@ -150,14 +150,14 @@
   - `ShinkansenBookingsSubSection.tsx`: Train bookings with `LocationAutocomplete` for From/To stations, swap button, train/station/ticket-type chips, car/seat/confirmation #, and `BookingScreenshotUploader`.
 - `src/admin/sections/DaysStopsSection.tsx`: Whole-trip date shifting, day CRUD & reorder, `CityAutocomplete`, historical weather hints, per-day start/end accommodation overrides + transit times, stop add/edit dialog (`LocationAutocomplete`, `PurposeDropdown`, opt-in `showTime`, `RichTextEditor`, `StopPhotoPicker`, `StopOperatingHoursField`), and between-stop transit calculation.
 - `src/admin/sections/OptionalVisitsSection.tsx`: Optional Visits manager with Add/Edit dialog modeled after Add Stop (`LocationAutocomplete`, `CityAutocomplete` + one-tap trip city chips auto-inferred from location, `PurposeDropdown`, `StopPhotoPicker`, `RichTextEditor`) plus `By Purpose` / `By City / Town` grouping and group filter chips.
-- `src/admin/components/StopOperatingHoursField.tsx`: Checks a stop's opening hours for its visit date (Google Places `regularOpeningHours` + OpenStreetMap Overpass `opening_hours`), with manual open/closed override, closed-rule text, notes and source.
+- `src/admin/components/StopOperatingHoursField.tsx`: Checks a stop's opening hours for its visit date (Google Places `regularOpeningHours` + OpenStreetMap Overpass `opening_hours` + official website schedule parsing), with cross-season "Seasonal check needed" warning instead of false Closed flags, manual open/closed override, closed-rule text, notes and source.
 - `src/admin/sections/ThemeSection.tsx`: Sanzo Wada seasonal palette selector (`auto` / `winter` / `spring` / `summer` / `autumn`).
 - `src/admin/sections/PublishSettingsSection.tsx`: **Family Passcode** card first (`src/admin/components/FamilyPasscodeCard.tsx`), then GitHub Direct Publish (PAT), Google Maps Engine (optional API key), Google Drive OAuth (Client ID + folder) with the published **Drive Viewer Key** (`#publish-drive-viewer-key`), and JSON Export / Import / Reset.
 - `src/admin/components/BookingScreenshotUploader.tsx`: "Lock & Upload" (requires the passcode to be set and unlocked on the device; images go through `ImageCropModal`, PDFs are rendered to fallback pages), Paste, Drive Link (legacy, unlocked until migrated), Locked / Not locked badges, and a 44px **Delete** per file (confirm → removed from the booking and deleted from Drive, incl. PDF page images; publish afterwards).
 - `src/admin/components/`: `LocationAutocomplete.tsx`, `StopPhotoPicker.tsx`, `BookingScreenshotUploader.tsx`, `ImageCropModal.tsx`, `FamilyPasscodeCard.tsx`, `StopOperatingHoursField.tsx`, `RichTextEditor.tsx`, `CityAutocomplete.tsx`, `PurposeDropdown.tsx`, `FormattedDatePicker.tsx`.
 
 ### Data, Types, Theme, Hooks & Utilities
-- `src/types/itinerary.ts`: All TypeScript interfaces (incl. `OptionalVisit`).
+- `src/types/itinerary.ts`: All TypeScript interfaces (incl. `OptionalVisit`, `StopOperatingHours` with `googleScheduleCapturedMonth` & `seasonalWarning`).
 - `src/data/itinerary-data.json` & `src/data/itinerary.ts`: Bundled itinerary JSON.
 - `src/data/store.ts`: `localStorage` override/backup/remote-timestamp store + `useItineraryBundle()` cross-tab hook.
 - `src/data/routes.ts`: ~9,832 lines of precomputed polyline coordinates (including Tohoku/Hokkaido Shinkansen + Seikan Undersea Tunnel `d8-s4->d8-s5`). **Avoid reading this file in full unless editing route geometry.**
@@ -171,7 +171,7 @@
   - `googleDrive.ts`: Google Identity Services (`accounts.google.com/gsi/client`) implicit OAuth2 (`drive.file` scope), folder lookup/creation (`Hokkaido 2027 — Booking Screenshots`), multipart/resumable upload, `anyone` reader permission, `downloadGoogleDriveFile`, `revokeGoogleDriveFilePublicAccess`, `deleteGoogleDriveFile`, URL builders/parsers. All upload/share/delete calls go through `fetchDriveWithRetry` (up to 5 tries with backoff on 5xx / 429 / rate-limit 403 — Drive often returns 500 when sharing right after upload); a failed share deletes the half-uploaded file.
   - `encryptedFiles.ts`: Registry of locked files by URL, Drive download (viewer key with explicit `referrerPolicy`, admin OAuth fallback, 30s timeout + one retry), in-browser decryption, `useDecryptedObjectUrl` (blob URLs revoked on unmount; re-renders when files get registered), plain-English errors (incl. Google's "Permission denied on the service" = missing Referer).
   - `pdfSource.ts`: PDF bytes for the native viewer (in-memory upload copy → decrypted locked file → Drive API with viewer key); `setPdfViewerApiKey` is an alias of `setDriveViewerApiKey` and is called during render in `App` / `AdminApp` so it is ready before any download starts.
-  - `openingHours.ts`: Visit-day open/closed evaluation (`resolveStopVisitDayStatus`, `evaluateClosedRuleForDate` — weekdays, nth weekday e.g. "3rd Tue" / "第3火曜" / `Tu[3] off`, seasonal and date-range rules), `checkStopOperatingHours` (Google Places + OSM Overpass), `buildOfficialHoursSearchUrl`.
+  - `openingHours.ts`: Visit-day open/closed evaluation (`resolveStopVisitDayStatus`, `evaluateClosedRuleForDate` — weekdays, nth weekday e.g. "3rd Tue" / "第3火曜" / `Tu[3] off`, seasonal parenthetical & prefix rules e.g. `3月～11月：無休` / `Closed Mon (Dec-Feb)`, date-range rules, holiday-substitution caveat stripping, strict `closedRule` precedence over `weekdayDescriptions`), official-site schedule parser/fetcher (`parseOfficialWebsiteSchedule`, `fetchOfficialWebsiteSchedule`), cross-season guard (`areMonthsDifferentSeason`), `checkStopOperatingHours` (Google Places + OSM Overpass + official site), `buildOfficialHoursSearchUrl`.
   - `optionalVisits.ts`: `groupOptionalVisits` (by Purpose or City/Town in trip route order), `inferCityFromPlace`, `extractTripCities`, `optionalVisitToVirtualStop`.
   - `googleMaps.ts`: Google Maps URL/coordinate/share-snippet parser, Places API New (`autocomplete`, `searchText`, `placeDetails`, `placePhotos`), Routes API (`computeRoutes` + polyline decoder).
   - `routing.ts`: Mode-specific route fetcher & cache (Google Routes, precomputed Shinkansen, BRouter rail, OSM foot, OSRM driving), `FASTEST_RAIL_CORRIDORS`, Google Maps place & directions URL builders.
@@ -206,6 +206,7 @@
 - **Google Maps Places API (New) & Routes API** (`places.googleapis.com/v1/...` incl. `regularOpeningHours`, `routes.googleapis.com/directions/v2:computeRoutes`) — Optional API key
 - **Drive viewer key** (published `pdfViewerApiKey`): browser key restricted to **Google Drive API** + website `https://ilovesupermarts.github.io/*`. GitHub secret scanning flags it ("Google API Key"); that alert is expected — close it as "Won't fix" once the key's restrictions are confirmed. Never reuse the Maps key here.
 - **OpenStreetMap Overpass** (opening hours lookups in `openingHours.ts`) — Free, no key
+- **Official website schedule readers** (`r.jina.ai` with fallback to `api.allorigins.win/raw` in `openingHours.ts`) — Free, no key, best-effort 7s timeout for seasonal/monthly `定休日` parsing
 - **Esri ArcGIS** (`geocode.arcgis.com`, `server.arcgisonline.com` basemap tiles) — Free, no key
 - **OpenStreetMap / Routing** (`photon.komoot.io`, `nominatim.openstreetmap.org`, `router.project-osrm.org`, `routing.openstreetmap.de/routed-foot`, `brouter.de/brouter`) — Free, no key
 - **Open-Meteo** (`geocoding-api.open-meteo.com`, `archive-api.open-meteo.com`) — Free, no key
@@ -232,14 +233,16 @@
   - `#53` Stop operating hours checked against the visit day + `VisitDayStatusBadge`
   - `#54` `AGENTS.md` as the shared source of truth for AI coding agents
   - `feat/optional-visits` **Optional Visits** section in both Admin Studio and Main Site (Add Stop-style dialog, sort/filter by Purpose or City/Town under headers, pin-only map sync)
+  - Cross-season operating-hours fix: official-website seasonal schedule parsing (`定休日` / `営業時間`), strict `closedRule` precedence over Google `weekdayDescriptions`, and cross-season guard (`googleScheduleCapturedMonth` / `seasonalWarning`) so winter Google Maps closures never falsely mark June visits as Closed
 - **Watch-outs:**
+  - Google Places `regularOpeningHours` only reflects **today's** season (e.g. December winter Monday closures or `CLOSED_TEMPORARILY`), not the future trip month (June 2027). Always let `closedRule` take strict precedence over `weekdayDescriptions`, and never flag `Closed` solely from a cross-season Google snapshot.
   - Newly committed `public/stop-photos/*.jpg` files take ~45–60s to propagate on GitHub Pages; `StopPhotoImg` masks this via `localStopPhotoPreviewCache` and `raw.githubusercontent.com` fallback.
   - Phones may keep showing a cached older copy of the site after a deploy: ask the person to refresh and check the "App version" line at the bottom of the Bookings tab.
   - Legacy (unlocked) Google Drive thumbnails use `https://drive.google.com/thumbnail?id=<ID>&sz=w1600` with `referrerPolicy="no-referrer"` and fallback to `https://lh3.googleusercontent.com/d/<ID>=w1600`. Locked files never use these URLs; they are downloaded via the Drive API and decrypted.
   - Locked files must be **registered** (`registerBundleEncryptedAttachments`) before components render them — `useFamilyBookingLock` does this inside its `useMemo`; `StopPhotoImg` also re-renders on registry changes. Don't move registration back into a post-render effect.
   - Leaflet map relies on `isVisible`, `fitTrigger`, `locateTrigger`, and window `resize` events to avoid blank tiles when switching mobile views or changing font size.
   - While `IntroShowcase` is above `#itinerary`, all left-hand panels receive `scrollLocked={!isItineraryDocked || isPhotoLightboxOpen}` so upward swipes smoothly dock the itinerary at the top of the viewport.
-  - The sandbox used by AI agents usually can't reach Google or the live site: test Drive/GitHub flows with Playwright `page.route` mocks and say clearly what could not be tested for real.
+  - The sandbox used by AI agents usually can't reach Google or the live site: test Drive/GitHub/opening-hours flows with Playwright `page.route` mocks and say clearly what could not be tested for real.
 
 ---
 
