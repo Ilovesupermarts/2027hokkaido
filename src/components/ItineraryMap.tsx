@@ -1711,9 +1711,59 @@ export function ItineraryMap({
         </div>
       </div>
 
-      {/* Top-Right Floating Map Controls: Unified Toolbar + Dedicated My Location Button */}
+      {/* Top-Right Unified Floating Map Toolbar */}
       <div className="pointer-events-none absolute top-2.5 right-2.5 z-[420] flex flex-col items-end gap-2 sm:top-3 sm:right-3">
         <div className="washi-bar pointer-events-auto inline-flex items-center divide-x divide-[var(--wada-border)] overflow-hidden rounded-2xl border shadow-sm">
+          <button
+            id="map-my-location-btn"
+            type="button"
+            onClick={handleLocateMe}
+            aria-pressed={geoStatus === 'active'}
+            className={`inline-flex cursor-pointer items-center justify-center transition-colors hover:bg-white/80 active:bg-black/5 ${
+              compactMobile ? 'h-9 min-w-[38px] px-2.5' : 'h-11 min-w-[44px] px-3'
+            } ${geoStatus === 'active' ? '' : 'text-[var(--wada-ink)]'}`}
+            style={
+              geoStatus === 'active'
+                ? {
+                    color: USER_LOC_COLOR,
+                    backgroundColor: USER_LOC_SOFT,
+                  }
+                : undefined
+            }
+            title={
+              geoStatus === 'locating'
+                ? 'Finding your location...'
+                : 'Show my current location on the map'
+            }
+            aria-label="Show my current location"
+          >
+            {geoStatus === 'locating' ? (
+              <Loader2
+                className="h-4 w-4 shrink-0 animate-spin"
+                style={{ color: USER_LOC_COLOR }}
+              />
+            ) : geoStatus === 'active' ? (
+              <LocateFixed className="h-4 w-4 shrink-0" />
+            ) : (
+              <Locate className="h-4 w-4 shrink-0" />
+            )}
+          </button>
+
+          {geoStatus === 'active' && (
+            <button
+              id="map-clear-location-btn"
+              type="button"
+              onClick={handleStopLocation}
+              className={`inline-flex cursor-pointer items-center justify-center text-[var(--wada-ink-muted)] transition-colors hover:bg-white/80 hover:text-[var(--wada-ink)] active:bg-black/5 ${
+                compactMobile ? 'h-9 w-9' : 'h-11 w-10'
+              }`}
+              title="Hide my location"
+              aria-label="Hide my location"
+            >
+              <X className="h-4 w-4 shrink-0" />
+            </button>
+          )}
+
           <button
             id="map-fit-route-btn"
             type="button"
@@ -1834,64 +1884,6 @@ export function ItineraryMap({
               {TILE_STYLES[tileStyle].label}
             </span>
           </button>
-        </div>
-
-        {/* Dedicated My Location Button (clearly labeled & easy to tap) */}
-        <div className="washi-bar pointer-events-auto inline-flex items-center divide-x divide-[var(--wada-border)] overflow-hidden rounded-2xl border shadow-sm">
-          <button
-            id="map-my-location-btn"
-            type="button"
-            onClick={handleLocateMe}
-            aria-pressed={geoStatus === 'active'}
-            className={`inline-flex cursor-pointer items-center justify-center gap-1.5 text-xs font-bold transition-colors hover:bg-white/85 active:bg-black/5 ${
-              compactMobile
-                ? 'h-9 px-2.5'
-                : 'h-11 min-w-[44px] px-3.5'
-            } ${geoStatus === 'active' ? '' : 'text-[var(--wada-ink)]'}`}
-            style={
-              geoStatus === 'active'
-                ? {
-                    color: USER_LOC_COLOR,
-                    backgroundColor: USER_LOC_SOFT,
-                  }
-                : undefined
-            }
-            title="Show my current location on the map"
-            aria-label="Show my current location"
-          >
-            {geoStatus === 'locating' ? (
-              <Loader2
-                className="h-4 w-4 shrink-0 animate-spin"
-                style={{ color: USER_LOC_COLOR }}
-              />
-            ) : geoStatus === 'active' ? (
-              <LocateFixed className="h-4 w-4 shrink-0" />
-            ) : (
-              <Locate className="h-4 w-4 shrink-0" />
-            )}
-            <span>
-              {geoStatus === 'locating'
-                ? 'Locating...'
-                : compactMobile
-                  ? 'Locate'
-                  : 'My Location'}
-            </span>
-          </button>
-
-          {geoStatus === 'active' && (
-            <button
-              id="map-clear-location-btn"
-              type="button"
-              onClick={handleStopLocation}
-              className={`inline-flex cursor-pointer items-center justify-center text-[var(--wada-ink-muted)] transition-colors hover:bg-white/85 hover:text-[var(--wada-ink)] active:bg-black/5 ${
-                compactMobile ? 'h-9 w-9' : 'h-11 w-11'
-              }`}
-              title="Hide my location"
-              aria-label="Hide my location"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
         </div>
 
         {/* Plain-English Geolocation Error Notice */}
