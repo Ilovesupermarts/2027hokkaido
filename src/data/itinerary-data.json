@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-13T12:56:27.813Z",
+  "updatedAt": "2026-12-13T13:34:00.455Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -3447,6 +3447,59 @@
       "headerImage": "stop-photos/opt-1797166555822-machikado-crepe.jpg",
       "headerImageAlt": "machikado crepe",
       "headerImageAttribution": "Photo · 華少 (Google Maps)",
+      "summary": ""
+    },
+    {
+      "id": "opt-1797168832546",
+      "title": "Library＆Cafe BLOSSOM COFFEE",
+      "location": "Library＆Cafe BLOSSOM COFFEE, 21 Tōyakoonsen, Toyako, Abuta District, Hokkaido 049-5721",
+      "city": "Lake Toya",
+      "purpose": "cafe-dessert",
+      "category": "food",
+      "neighborhood": "21 Tōyakoonsen, Toyako, Abuta District, Hokkaido 049-5721",
+      "googlePlaceId": "ChIJXeo8XdPjn18RzBeNDKHOjvw",
+      "lat": 42.56588,
+      "lng": 140.82455,
+      "headerPhotos": [
+        {
+          "url": "stop-photos/opt-1797168832546-library-cafe-blossom-coffee.jpg",
+          "alt": "Library＆Cafe BLOSSOM COFFEE",
+          "attribution": "Photo · Libraly＆Cafe BLOSSOM COFFEE (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797168832546-library-cafe-blossom-coffee-2.jpg",
+          "alt": "Library＆Cafe BLOSSOM COFFEE",
+          "attribution": "Photo · Charley Yu (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797168832546-library-cafe-blossom-coffee-3.jpg",
+          "alt": "Library＆Cafe BLOSSOM COFFEE",
+          "attribution": "Photo · Sean Edwards (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797168832546-library-cafe-blossom-coffee-4.jpg",
+          "alt": "Library＆Cafe BLOSSOM COFFEE",
+          "attribution": "Photo · Adam (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797168832546-library-cafe-blossom-coffee-5.jpg",
+          "alt": "Library＆Cafe BLOSSOM COFFEE",
+          "attribution": "Photo · Libraly＆Cafe BLOSSOM COFFEE (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797168832546-library-cafe-blossom-coffee-6.jpg",
+          "alt": "Library＆Cafe BLOSSOM COFFEE",
+          "attribution": "Photo · Karis Chang (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797168832546-library-cafe-blossom-coffee-7.jpg",
+          "alt": "Library＆Cafe BLOSSOM COFFEE",
+          "attribution": "Photo · Genesis NΞO (Google Maps)"
+        }
+      ],
+      "headerImage": "stop-photos/opt-1797168832546-library-cafe-blossom-coffee.jpg",
+      "headerImageAlt": "Library＆Cafe BLOSSOM COFFEE",
+      "headerImageAttribution": "Photo · Libraly＆Cafe BLOSSOM COFFEE (Google Maps)",
       "summary": ""
     }
   ],
