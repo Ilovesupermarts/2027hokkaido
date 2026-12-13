@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-13T08:57:52.046Z",
+  "updatedAt": "2026-12-13T09:01:56.938Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -1340,9 +1340,9 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "6 min",
-            "distanceKm": 4.1,
-            "label": "Car · 4.1 km"
+            "duration": "10 min",
+            "distanceKm": 6.7,
+            "label": "Car · 6.7 km"
           },
           "googlePlaceId": "ChIJO-7UnWOuCl8RdIzbwhhfH2c",
           "headerPhotos": [
@@ -1380,76 +1380,6 @@
             "hoursSummary": "Info Plaza 09:00–17:30; Farmers Market 08:30–17:00 (late Apr–Oct)",
             "closedRule": "Closed Dec 31-Jan 3",
             "websiteUrl": "https://www.niseko-ta.jp/about/michinoeki/",
-            "source": "Official website",
-            "verifiedAt": "2026-12-12"
-          }
-        },
-        {
-          "id": "stop-1796488766154",
-          "dayId": "day-4",
-          "time": "",
-          "duration": "",
-          "title": "Ostrich Arishima 2nd farm Niseko",
-          "location": "Ostrich Arishima 2nd farm Niseko, 239-2 Toyosato, Niseko, Abuta District, Hokkaido 048-1543",
-          "purpose": "zoo-farm-wildlife",
-          "japaneseName": "",
-          "category": "family",
-          "neighborhood": "239-2 Toyosato, Niseko, Abuta District, Hokkaido 048-1543",
-          "address": "Ostrich Arishima 2nd farm Niseko, 239-2 Toyosato, Niseko, Abuta District, Hokkaido 048-1543",
-          "googlePlaceId": "ChIJp6ulGsutCl8R5OXGtUvFX6g",
-          "lat": 42.78086,
-          "lng": 140.73113,
-          "summary": "Make a cheerful, unhurried roadside stop at one of Niseko’s most charmingly authentic local gems! Set across breezy open pastures framed by majestic Mt. Yotei on clear days, this family-run working ranch welcomes visitors with free admission and free parking (open daily 8:00 AM – 6:00 PM). Step up to the paddock fence just metres from the car to watch dozens of curious ostriches—and occasionally cattle and horses further back—strolling freely, with optional ¥100 honesty-box feed bags for a fun close-up encounter. Since we arrive on a Monday, drop into the cosy on-site café Dachou-ya (open Fri–Mon 10:00 AM – 4:00 PM, cash only) to try their famous oversized, fluffy ostrich-egg dorayaki (red bean, lemon, or pumpkin), rich milkshakes, creamy soft serve, and savoury ostrich sausages! <em>(Quick tips: Please use the restrooms at Niseko View Plaza 5 minutes before arriving as there are none on site; if feeding, drop corn gently rather than hand-feeding and keep shiny rings or watches tucked away, as ostriches peck with plenty of enthusiasm!)</em>",
-          "familyTip": "",
-          "bookingStatus": "walk-in",
-          "tags": [],
-          "transitToNext": {
-            "mode": "drive",
-            "duration": "14 min",
-            "distanceKm": 10.4,
-            "label": "Car · 10 km"
-          },
-          "headerPhotos": [
-            {
-              "url": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko.jpg",
-              "alt": "Ostrich Arishima 2nd farm Niseko",
-              "attribution": "Photo · たかえりさん（えり） (Google Maps)"
-            },
-            {
-              "url": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko-2.jpg",
-              "alt": "Ostrich Arishima 2nd farm Niseko",
-              "attribution": "Photo · はるか (Google Maps)"
-            },
-            {
-              "url": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko-3.jpg",
-              "alt": "Ostrich Arishima 2nd farm Niseko",
-              "attribution": "Photo · HT (Google Maps)"
-            },
-            {
-              "url": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko-4.jpg",
-              "alt": "Ostrich Arishima 2nd farm Niseko",
-              "attribution": "Photo · 水水 (Google Maps)"
-            },
-            {
-              "url": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko-5.jpg",
-              "alt": "Ostrich Arishima 2nd farm Niseko",
-              "attribution": "Photo · 中村昌太郎 (Google Maps)"
-            },
-            {
-              "url": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko-6.jpg",
-              "alt": "Ostrich Arishima 2nd farm Niseko",
-              "attribution": "Photo · ニセコ 第二有島だちょう牧場 (Google Maps)"
-            }
-          ],
-          "headerImage": "stop-photos/stop-1796488766154-ostrich-arishima-2nd-farm-niseko.jpg",
-          "headerImageAlt": "Ostrich Arishima 2nd farm Niseko",
-          "headerImageAttribution": "Photo · たかえりさん（えり） (Google Maps)",
-          "operatingHours": {
-            "status": "open",
-            "hoursSummary": "Pasture open daily (late Apr–mid-Nov); Cafe 10:00–16:00 (Mon, Fri–Sun & holidays)",
-            "closedRule": "Open Apr 24-Nov 20",
-            "notes": "Cafe & dorayaki shop (Dachou-ya) is closed Tue–Thu — both pasture and cafe are open on Mon 21 Jun",
-            "websiteUrl": "http://ostrichfarm.strikingly.com",
             "source": "Official website",
             "verifiedAt": "2026-12-12"
           }
@@ -3374,6 +3304,59 @@
       "headerImageAlt": "海鮮寿しトリトン 手稲店",
       "headerImageAttribution": "Photo · HM Leong (Google Maps)",
       "summary": ""
+    },
+    {
+      "id": "opt-1797152507743",
+      "title": "Ostrich Arishima 2nd farm Niseko",
+      "location": "Ostrich Arishima 2nd farm Niseko, 239-2 Toyosato, Niseko, Abuta District, Hokkaido 048-1543",
+      "city": "Niseko",
+      "purpose": "zoo-farm-wildlife",
+      "category": "family",
+      "neighborhood": "239-2 Toyosato, Niseko, Abuta District, Hokkaido 048-1543",
+      "googlePlaceId": "ChIJp6ulGsutCl8R5OXGtUvFX6g",
+      "lat": 42.78086,
+      "lng": 140.73113,
+      "headerPhotos": [
+        {
+          "url": "stop-photos/opt-1797152507743-ostrich-arishima-2nd-farm-niseko.jpg",
+          "alt": "Ostrich Arishima 2nd farm Niseko",
+          "attribution": "Photo · たかえりさん（えり） (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797152507743-ostrich-arishima-2nd-farm-niseko-2.jpg",
+          "alt": "Ostrich Arishima 2nd farm Niseko",
+          "attribution": "Photo · HT (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797152507743-ostrich-arishima-2nd-farm-niseko-3.jpg",
+          "alt": "Ostrich Arishima 2nd farm Niseko",
+          "attribution": "Photo · はるか (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797152507743-ostrich-arishima-2nd-farm-niseko-4.jpg",
+          "alt": "Ostrich Arishima 2nd farm Niseko",
+          "attribution": "Photo · 水水 (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797152507743-ostrich-arishima-2nd-farm-niseko-5.jpg",
+          "alt": "Ostrich Arishima 2nd farm Niseko",
+          "attribution": "Photo · Katharine Chun (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797152507743-ostrich-arishima-2nd-farm-niseko-6.jpg",
+          "alt": "Ostrich Arishima 2nd farm Niseko",
+          "attribution": "Photo · ニセコ 第二有島だちょう牧場 (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797152507743-ostrich-arishima-2nd-farm-niseko-7.jpg",
+          "alt": "Ostrich Arishima 2nd farm Niseko",
+          "attribution": "Photo · とーる (Google Maps)"
+        }
+      ],
+      "headerImage": "stop-photos/opt-1797152507743-ostrich-arishima-2nd-farm-niseko.jpg",
+      "headerImageAlt": "Ostrich Arishima 2nd farm Niseko",
+      "headerImageAttribution": "Photo · たかえりさん（えり） (Google Maps)",
+      "summary": "Make a cheerful, unhurried roadside stop at one of Niseko’s most charmingly authentic local gems! Set across breezy open pastures framed by majestic Mt. Yotei on clear days, this family-run working ranch welcomes visitors with free admission and free parking (open daily 8:00 AM – 6:00 PM). Step up to the paddock fence just metres from the car to watch dozens of curious ostriches—and occasionally cattle and horses further back—strolling freely, with optional ¥100 honesty-box feed bags for a fun close-up encounter. Since we arrive on a Monday, drop into the cosy on-site café Dachou-ya (open Fri–Mon 10:00 AM – 4:00 PM, cash only) to try their famous oversized, fluffy ostrich-egg dorayaki (red bean, lemon, or pumpkin), rich milkshakes, creamy soft serve, and savoury ostrich sausages! (Quick tips: Please use the restrooms at Niseko View Plaza 5 minutes before arriving as there are none on site; if feeding, drop corn gently rather than hand-feeding and keep shiny rings or watches tucked away, as ostriches peck with plenty of enthusiasm!)"
     }
   ],
   "bookingSecrets": {
