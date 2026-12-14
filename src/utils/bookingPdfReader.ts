@@ -2,9 +2,9 @@
  * Admin-only booking PDF text reader (ONLY import lazily via dynamic `import()`
  * so pdf.js never ships in the initial main-app or admin bundles).
  *
- * Extracts visual reading lines from uploaded (or encrypted Google Drive) PDFs
- * and runs `bookingPdfParser` to detect room types and total cost across 1 or
- * more PDFs.
+ * Extracts column-aware visual reading lines from uploaded (or encrypted Google
+ * Drive) PDFs and runs `bookingPdfParser` to detect room types and total cost
+ * across 1 or more PDFs.
  */
 import type { StopPhoto } from '../types/itinerary'
 import {
@@ -12,6 +12,8 @@ import {
   parseHotelBookingPdfLines,
   type CombinedPdfBookingResult,
   type ParsedSinglePdfBooking,
+  type PdfTextCell,
+  type PdfTextLine,
 } from './bookingPdfParser'
 import { extractGoogleDriveFileId } from './googleDrive'
 import { getDocument } from './pdfjs'
@@ -21,6 +23,7 @@ interface PositionedTextSpan {
   x: number
   y: number
   width: number
+  fontSize: number
   str: string
 }
 
@@ -30,11 +33,11 @@ interface TextLineBucket {
 }
 
 const MAX_READ_PAGES = 15
-const LINE_Y_TOLERANCE = 3
+const LINE_Y_TOLERANCE = 5
 
-function groupTextItemsIntoLines(
+function groupTextItemsIntoLayoutLines(
   items: readonly unknown[],
-): string[] {
+): PdfTextLine[] {
   const buckets: TextLineBucket[] = []
 
   for (const raw of items) {
@@ -43,6 +46,7 @@ function groupTextItemsIntoLines(
       str?: unknown
       transform?: unknown
       width?: unknown
+      height?: unknown
     }
     if (typeof item.str !== 'string') continue
     const text = item.str
@@ -51,44 +55,89 @@ function groupTextItemsIntoLines(
     const x = tr && typeof tr[4] === 'number' ? tr[4] : 0
     const y = tr && typeof tr[5] === 'number' ? tr[5] : 0
     const width = typeof item.width === 'number' ? item.width : 0
+    const scaleY = tr && typeof tr[3] === 'number' ? Math.abs(tr[3]) : 0
+    const height = typeof item.height === 'number' ? Math.abs(item.height) : 0
+    const fontSize = Math.max(8, height || scaleY || 11)
 
     let bucket = buckets.find((b) => Math.abs(b.y - y) <= LINE_Y_TOLERANCE)
     if (!bucket) {
       bucket = { y, spans: [] }
       buckets.push(bucket)
     }
-    bucket.spans.push({ x, y, width, str: text })
+    bucket.spans.push({ x, y, width, fontSize, str: text })
   }
 
   // PDF Y increases upward, so sort lines top-to-bottom (descending Y)
   buckets.sort((a, b) => b.y - a.y)
 
-  const lines: string[] = []
+  const lines: PdfTextLine[] = []
   for (const bucket of buckets) {
     bucket.spans.sort((a, b) => a.x - b.x)
-    let line = ''
-    let prevEnd = -Infinity
-    for (const span of bucket.spans) {
-      const gap = span.x - prevEnd
-      if (line.length > 0) {
-        const needsSpace =
-          gap > 2 && !line.endsWith(' ') && !span.str.startsWith(' ')
-        if (needsSpace) line += ' '
+    const cells: PdfTextCell[] = []
+    let currentText = ''
+    let cellStartX = 0
+    let prevEndX = -Infinity
+    let prevFontSize = 11
+
+    const flushCell = () => {
+      const trimmed = currentText.trim()
+      if (trimmed) {
+        cells.push({
+          text: trimmed,
+          x: cellStartX,
+          endX: Math.max(cellStartX, prevEndX),
+        })
       }
-      line += span.str
-      prevEnd = span.x + Math.max(0, span.width)
+      currentText = ''
     }
-    const trimmed = line.trim()
-    if (trimmed) lines.push(trimmed)
+
+    for (const span of bucket.spans) {
+      const spanEndX = span.x + Math.max(0, span.width)
+      if (currentText.length === 0) {
+        cellStartX = span.x
+        currentText = span.str
+        prevEndX = spanEndX
+        prevFontSize = span.fontSize
+        continue
+      }
+
+      const gap = span.x - prevEndX
+      const avgFont = (prevFontSize + span.fontSize) / 2
+      const columnGapThreshold = Math.max(12, avgFont * 1.15)
+
+      if (gap >= columnGapThreshold) {
+        flushCell()
+        cellStartX = span.x
+        currentText = span.str
+      } else {
+        const needsSpace =
+          gap > Math.max(1.5, avgFont * 0.14) &&
+          !currentText.endsWith(' ') &&
+          !span.str.startsWith(' ')
+        if (needsSpace) currentText += ' '
+        currentText += span.str
+      }
+      prevEndX = Math.max(prevEndX, spanEndX)
+      prevFontSize = span.fontSize
+    }
+
+    flushCell()
+
+    if (cells.length > 0) {
+      lines.push({
+        text: cells.map((c) => c.text).join(' '),
+        cells,
+      })
+    }
   }
 
   return lines
 }
 
-export async function extractTextLinesFromPdfBytes(
+export async function extractLayoutLinesFromPdfBytes(
   bytes: ArrayBuffer | Uint8Array,
   maxPages = MAX_READ_PAGES,
-): Promise<string[]> {
+): Promise<PdfTextLine[]> {
   const copy =
     bytes instanceof Uint8Array
       ? new Uint8Array(bytes)
@@ -109,11 +158,11 @@ export async function extractTextLinesFromPdfBytes(
 
   try {
     const pageLimit = Math.min(pdf.numPages, Math.max(1, maxPages))
-    const allLines: string[] = []
+    const allLines: PdfTextLine[] = []
     for (let pageNum = 1; pageNum <= pageLimit; pageNum += 1) {
       const page = await pdf.getPage(pageNum)
       const content = await page.getTextContent()
-      allLines.push(...groupTextItemsIntoLines(content.items))
+      allLines.push(...groupTextItemsIntoLayoutLines(content.items))
       page.cleanup()
     }
     return allLines
@@ -154,6 +203,7 @@ async function resolvePdfAttachmentBytes(
 export async function readHotelBookingFromPdfAttachments(
   attachments: readonly StopPhoto[],
   options: {
+    hotelName?: string
     localFilesByUrl?: ReadonlyMap<string, Blob>
     onProgress?: (message: string) => void
   } = {},
@@ -182,8 +232,10 @@ export async function readHotelBookingFromPdfAttachments(
       shot,
       options.localFilesByUrl,
     )
-    const lines = await extractTextLinesFromPdfBytes(bytes)
-    parsedList.push(parseHotelBookingPdfLines(lines))
+    const lines = await extractLayoutLinesFromPdfBytes(bytes)
+    parsedList.push(
+      parseHotelBookingPdfLines(lines, { hotelName: options.hotelName }),
+    )
   }
 
   return combineParsedHotelPdfs(parsedList)
