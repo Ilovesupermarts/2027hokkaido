@@ -135,6 +135,10 @@ export function PhotoLightbox({
     w: 0,
     h: 0,
   })
+  const [stageSize, setStageSize] = useState<{ w: number; h: number }>({
+    w: 0,
+    h: 0,
+  })
   const [viewportSize, setViewportSize] = useState<{ w: number; h: number }>(
     () => ({
       w: typeof window !== 'undefined' ? window.innerWidth : 1280,
@@ -143,6 +147,7 @@ export function PhotoLightbox({
   )
 
   const overlayRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
   const frameRef = useRef<HTMLDivElement>(null)
   const imageViewportRef = useRef<HTMLDivElement>(null)
   const closeBtnRef = useRef<HTMLButtonElement>(null)
@@ -232,7 +237,7 @@ export function PhotoLightbox({
     [applyZoom, resetZoom],
   )
 
-  // Track viewport size for maximized aspect-ratio calculation & pan clamping
+  // Track center stage & viewport size for aspect-ratio sizing & pan clamping
   useEffect(() => {
     const onResize = () => {
       setViewportSize({ w: window.innerWidth, h: window.innerHeight })
@@ -242,26 +247,46 @@ export function PhotoLightbox({
       }
     }
     window.addEventListener('resize', onResize)
-    return () => window.removeEventListener('resize', onResize)
+
+    const stageEl = stageRef.current
+    if (!stageEl || typeof ResizeObserver === 'undefined') {
+      return () => window.removeEventListener('resize', onResize)
+    }
+
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0]
+      if (!entry) return
+      const nextW = Math.floor(entry.contentRect.width)
+      const nextH = Math.floor(entry.contentRect.height)
+      setStageSize((prev) =>
+        prev.w === nextW && prev.h === nextH ? prev : { w: nextW, h: nextH },
+      )
+    })
+    observer.observe(stageEl)
+
+    return () => {
+      window.removeEventListener('resize', onResize)
+      observer.disconnect()
+    }
   }, [applyZoom])
 
   // Compute exact maximized frame dimensions preserving image aspect ratio
-  // (just slightly smaller than the screen width or height)
+  // so small booking screenshots scale up crisply to fill the center stage
   const maximizedSize = useMemo(() => {
     if (!isMaximized || naturalDims.w <= 0 || naturalDims.h <= 0) return null
     const isDesktop = viewportSize.w >= 640
-    const horizontalMargin = isDesktop ? 44 : 20
-    // Touch screens get 44px controls below the frame, so reserve more room
-    const isCoarsePointer =
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(pointer: coarse)').matches
-    const footerReserve =
-      (isMulti || currentPhoto?.attribution ? 76 : 52) +
-      (isCoarsePointer ? 20 : 0)
-    const verticalMargin = (isDesktop ? 36 : 24) + footerReserve
-    const availW = Math.max(180, viewportSize.w - horizontalMargin)
-    const availH = Math.max(180, viewportSize.h - verticalMargin)
+    const availW = Math.max(
+      180,
+      stageSize.w > 0
+        ? stageSize.w
+        : viewportSize.w - (isDesktop ? 112 : 16),
+    )
+    const availH = Math.max(
+      180,
+      stageSize.h > 0
+        ? stageSize.h
+        : viewportSize.h - (currentPhoto?.attribution ? 172 : 144),
+    )
     const fitScale = Math.min(availW / naturalDims.w, availH / naturalDims.h)
     return {
       width: Math.max(1, Math.round(naturalDims.w * fitScale)),
@@ -270,9 +295,10 @@ export function PhotoLightbox({
   }, [
     currentPhoto?.attribution,
     isMaximized,
-    isMulti,
     naturalDims.h,
     naturalDims.w,
+    stageSize.h,
+    stageSize.w,
     viewportSize.h,
     viewportSize.w,
   ])
@@ -1088,6 +1114,17 @@ export function PhotoLightbox({
         : '220ms'
 
   const zoomPercent = Math.round(zoom.scale * 100)
+  const showZoomControls = !isCurrentFailed && !isDocument
+  const showBottomPill = showZoomControls || isMulti
+  const hasBottomBar = showBottomPill || Boolean(currentPhoto.attribution)
+  const bottomBarHiddenOnSm = !showZoomControls && !currentPhoto.attribution
+  const stageMaxStyle =
+    !maximizedSize && stageSize.w > 0 && stageSize.h > 0
+      ? {
+          maxWidth: `${stageSize.w}px`,
+          maxHeight: `${stageSize.h}px`,
+        }
+      : undefined
 
   return createPortal(
     <div
@@ -1109,296 +1146,333 @@ export function PhotoLightbox({
       onMouseMove={handleMouseMove}
       onMouseUp={finishMouseDrag}
       onMouseLeave={finishMouseDrag}
-      className={`fixed inset-0 z-[9999] flex touch-none flex-col items-center justify-center overscroll-none bg-black/78 backdrop-blur-[4px] select-none transition-opacity duration-200 ease-out ${
-        isMaximized
-          ? 'px-2 py-2.5 sm:px-4 sm:py-3.5'
-          : 'px-5 py-6 sm:px-10 sm:py-8'
-      } ${isOpenVisible ? 'opacity-100' : 'opacity-0'}`}
+      className={`fixed inset-0 z-[9999] flex touch-none flex-col overscroll-none bg-[#0a0f14]/92 backdrop-blur-md select-none transition-opacity duration-200 ease-out ${
+        isOpenVisible ? 'opacity-100' : 'opacity-0'
+      }`}
     >
-      {/* Top-Right Close Button (viewport-pinned in maximized mode so it never overflows) */}
-      {isMaximized && (
+      {/* Clean Top Bar: subtle photo counter (left) + Close button (right) */}
+      <div className="pointer-events-none flex w-full shrink-0 items-center justify-between px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 sm:px-5 sm:pt-4">
+        <div className="flex min-w-0 items-center">
+          {isMulti && (
+            <span
+              aria-live="polite"
+              className="px-2 font-mono-code text-sm font-medium tabular-nums text-white/80"
+            >
+              {activeIndex + 1} / {photos.length}
+            </span>
+          )}
+        </div>
+
         <button
           ref={closeBtnRef}
           type="button"
+          data-lightbox-controls="true"
           onClick={(e) => {
             e.stopPropagation()
             handleClose()
           }}
           aria-label={isDocument ? 'Close document' : 'Close photo'}
-          className="fixed top-3 right-3 z-30 flex h-10 w-10 cursor-pointer before:absolute before:-inset-1.5 before:rounded-full before:content-[''] items-center justify-center rounded-full border-2 border-white bg-[#12354e]/95 text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition-transform duration-150 hover:scale-105 hover:bg-[#12354e] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:top-4 sm:right-4"
+          className="pointer-events-auto flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/12 text-white shadow-[0_4px_16px_rgba(0,0,0,0.35)] backdrop-blur-md transition-all duration-150 hover:bg-white/22 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
         >
-          <X className="h-5 w-5" strokeWidth={2.5} />
+          <X className="h-5 w-5" strokeWidth={2.25} />
         </button>
-      )}
+      </div>
 
-      {/* Subtle Desktop Left / Right Navigation Arrows */}
-      {isMulti && canPrev && !isZoomed && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            navigateTo(activeIndex - 1)
-          }}
-          aria-label="Previous photo"
-          className="fixed top-1/2 left-3 z-20 hidden h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-black/45 text-white shadow-lg backdrop-blur-xs transition-all hover:scale-105 hover:bg-black/65 active:scale-95 sm:flex"
-        >
-          <ChevronLeft className="h-5 w-5" />
-        </button>
-      )}
-
-      {isMulti && canNext && !isZoomed && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation()
-            navigateTo(activeIndex + 1)
-          }}
-          aria-label="Next photo"
-          className="fixed top-1/2 right-3 z-20 hidden h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/30 bg-black/45 text-white shadow-lg backdrop-blur-xs transition-all hover:scale-105 hover:bg-black/65 active:scale-95 sm:flex"
-        >
-          <ChevronRight className="h-5 w-5" />
-        </button>
-      )}
-
-      {/* White-Bordered Photo Frame with Clipped Zoomable Image Viewport */}
+      {/* Center Stage: borderless photo / PDF with tablet & desktop side arrows */}
       <div
-        ref={frameRef}
-        className={`relative inline-block bg-white shadow-[0_24px_64px_rgba(0,0,0,0.58),0_8px_22px_rgba(0,0,0,0.34)] transition-all ease-out ${
+        ref={stageRef}
+        className={`relative flex min-h-0 w-full flex-1 items-center justify-center ${
           isMaximized
-            ? 'rounded-lg p-1.5 sm:rounded-xl sm:p-2'
-            : 'rounded-[10px] p-2 sm:rounded-xl sm:p-2.5'
+            ? 'px-2 py-1 sm:px-16 sm:py-1.5'
+            : 'px-3 py-1 sm:px-16 sm:py-2'
+        } ${
+          !hasBottomBar
+            ? 'pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-4'
+            : bottomBarHiddenOnSm
+              ? 'sm:pb-4'
+              : ''
         }`}
-        style={{
-          opacity: cardOpacity,
-          transform: isOpenVisible ? 'scale(1)' : 'scale(0.96)',
-          transitionProperty: 'opacity, transform',
-          transitionDuration: cardTransitionDuration,
-        }}
       >
-        {!isMaximized && (
+        {/* Tablet & Desktop Left / Right Navigation Arrows */}
+        {isMulti && canPrev && !isZoomed && (
           <button
-            ref={closeBtnRef}
             type="button"
+            data-lightbox-controls="true"
             onClick={(e) => {
               e.stopPropagation()
-              handleClose()
+              navigateTo(activeIndex - 1)
             }}
-            aria-label={isDocument ? 'Close document' : 'Close photo'}
-            className="absolute -top-3.5 -right-3.5 z-30 flex h-9 w-9 cursor-pointer before:absolute before:-inset-1.5 before:rounded-full before:content-[''] items-center justify-center rounded-full border-2 border-white bg-[#12354e]/95 text-white shadow-[0_4px_14px_rgba(0,0,0,0.45)] transition-transform duration-150 hover:scale-105 hover:bg-[#12354e] active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:-top-4 sm:-right-4 sm:h-10 sm:w-10"
+            aria-label="Previous photo"
+            className="absolute top-1/2 left-3 z-20 hidden h-[44px] w-[44px] -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/12 text-white shadow-[0_4px_16px_rgba(0,0,0,0.35)] backdrop-blur-md transition-all hover:bg-white/22 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 sm:left-4 sm:flex"
           >
-            <X className="h-4 w-4 sm:h-5 sm:w-5" strokeWidth={2.5} />
+            <ChevronLeft className="h-5 w-5" />
           </button>
         )}
 
-        {currentPhoto.document ? (
-          <PdfDocumentViewer
-            key={`${currentPhoto.rawUrl}-${activeIndex}`}
-            document={currentPhoto.document}
-            title={currentPhoto.alt}
-            maximized={isMaximized}
-          />
-        ) : isCurrentFailed ? (
-          failedMessages[currentPhoto.rawUrl] ? (
-            <LockedFileError
-              message={failedMessages[currentPhoto.rawUrl]}
-              onRetry={() => {
-                const url = currentPhoto.rawUrl
-                setFailedMessages((prev) => {
-                  const next = { ...prev }
-                  delete next[url]
-                  return next
-                })
-                setFailedUrls((prev) => prev.filter((u) => u !== url))
-              }}
-            />
-          ) : (
-            <div className="flex min-h-40 w-72 max-w-[calc(100vw-32px)] items-center justify-center rounded-[4px] bg-[#f4f1ea] px-4 py-4 text-center text-sm font-medium text-[#334155]">
-              Photo unavailable
-            </div>
-          )
-        ) : (
-          <div
-            ref={imageViewportRef}
-            data-testid="lightbox-image-viewport"
-            onDoubleClick={handleImageDoubleClick}
-            style={
-              maximizedSize
-                ? {
-                    width: `${maximizedSize.width}px`,
-                    height: `${maximizedSize.height}px`,
-                  }
-                : undefined
-            }
-            className={`relative overflow-hidden rounded-[4px] sm:rounded-[5px] ${
-              isZoomed ? 'cursor-grab active:cursor-grabbing' : 'cursor-zoom-in'
-            }`}
+        {isMulti && canNext && !isZoomed && (
+          <button
+            type="button"
+            data-lightbox-controls="true"
+            onClick={(e) => {
+              e.stopPropagation()
+              navigateTo(activeIndex + 1)
+            }}
+            aria-label="Next photo"
+            className="absolute top-1/2 right-3 z-20 hidden h-[44px] w-[44px] -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/12 text-white shadow-[0_4px_16px_rgba(0,0,0,0.35)] backdrop-blur-md transition-all hover:bg-white/22 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 sm:right-4 sm:flex"
           >
-            <StopPhotoImg
-              key={`${currentPhoto.rawUrl}-${activeIndex}`}
-              ref={imgRef}
-              rawUrl={currentPhoto.rawUrl}
-              alt={
-                isMulti
-                  ? `${currentPhoto.alt} (${activeIndex + 1} of ${photos.length})`
-                  : currentPhoto.alt
-              }
-              draggable={false}
-              decoding="async"
-              onLoad={(e) => {
-                const img = e.currentTarget
-                if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-                  setNaturalDims({
-                    w: img.naturalWidth,
-                    h: img.naturalHeight,
-                  })
-                }
-                if (phaseRef.current === 'fading-in') {
-                  finishFadeIn()
-                }
-              }}
-              loadingFallback={
-                <div className="flex h-40 w-64 max-w-full items-center justify-center gap-2 rounded-[4px] bg-[#f4f1ea] px-4 text-center text-sm font-semibold text-[#334155]">
-                  <span
-                    className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
-                    aria-hidden="true"
-                  />
-                  <span>Opening private file…</span>
-                </div>
-              }
-              onFinalError={(message) => {
-                if (message) {
-                  setFailedMessages((prev) => ({
-                    ...prev,
-                    [currentPhoto.rawUrl]: message,
-                  }))
-                }
-                setFailedUrls((prev) =>
-                  prev.includes(currentPhoto.rawUrl)
-                    ? prev
-                    : [...prev, currentPhoto.rawUrl],
-                )
-                if (phaseRef.current === 'fading-in') {
-                  finishFadeIn()
-                }
-              }}
-              style={{
-                transform: `translate3d(${zoom.panX}px, ${zoom.panY}px, 0) scale(${zoom.scale})`,
-                transformOrigin: 'center center',
-                transition: isZoomInteracting
-                  ? 'none'
-                  : 'transform 160ms ease-out',
-                willChange: isZoomed ? 'transform' : undefined,
-              }}
-              className={
-                maximizedSize
-                  ? 'block h-full w-full object-contain select-none'
-                  : isMaximized
-                    ? 'block h-auto w-auto max-h-[calc(100dvh-76px)] max-w-[calc(100vw-24px)] select-none sm:max-h-[calc(100dvh-96px)] sm:max-w-[calc(100vw-48px)]'
-                    : 'block h-auto w-auto max-h-[calc(100dvh-136px)] max-w-[calc(100vw-56px)] select-none sm:max-h-[calc(100dvh-156px)] sm:max-w-[calc(100vw-112px)]'
-              }
-            />
-          </div>
+            <ChevronRight className="h-5 w-5" />
+          </button>
         )}
+
+        {/* Photo / Document Frame (shrink-wraps content so tapping backdrop around it closes) */}
+        <div
+          ref={frameRef}
+          className={`relative inline-flex items-center justify-center transition-all ease-out ${
+            isDocument ? 'h-full' : ''
+          }`}
+          style={{
+            opacity: cardOpacity,
+            transform: isOpenVisible ? 'scale(1)' : 'scale(0.97)',
+            transitionProperty: 'opacity, transform',
+            transitionDuration: cardTransitionDuration,
+          }}
+        >
+          {currentPhoto.document ? (
+            <PdfDocumentViewer
+              key={`${currentPhoto.rawUrl}-${activeIndex}`}
+              document={currentPhoto.document}
+              title={currentPhoto.alt}
+              maximized={isMaximized}
+            />
+          ) : isCurrentFailed ? (
+            failedMessages[currentPhoto.rawUrl] ? (
+              <div className="rounded-xl bg-[#faf8f4] p-3 shadow-[0_20px_50px_rgba(0,0,0,0.55)]">
+                <LockedFileError
+                  message={failedMessages[currentPhoto.rawUrl]}
+                  onRetry={() => {
+                    const url = currentPhoto.rawUrl
+                    setFailedMessages((prev) => {
+                      const next = { ...prev }
+                      delete next[url]
+                      return next
+                    })
+                    setFailedUrls((prev) => prev.filter((u) => u !== url))
+                  }}
+                />
+              </div>
+            ) : (
+              <div className="flex min-h-40 w-72 max-w-[calc(100vw-32px)] items-center justify-center rounded-xl bg-[#faf8f4] px-4 py-4 text-center text-sm font-medium text-[#334155] shadow-[0_20px_50px_rgba(0,0,0,0.55)]">
+                Photo unavailable
+              </div>
+            )
+          ) : (
+            <div
+              ref={imageViewportRef}
+              data-testid="lightbox-image-viewport"
+              onDoubleClick={handleImageDoubleClick}
+              style={
+                maximizedSize
+                  ? {
+                      width: `${maximizedSize.width}px`,
+                      height: `${maximizedSize.height}px`,
+                    }
+                  : undefined
+              }
+              className={`relative overflow-hidden rounded-lg shadow-[0_20px_60px_rgba(0,0,0,0.65)] ring-1 ring-white/10 sm:rounded-xl ${
+                isZoomed
+                  ? 'cursor-grab active:cursor-grabbing'
+                  : 'cursor-zoom-in'
+              }`}
+            >
+              <StopPhotoImg
+                key={`${currentPhoto.rawUrl}-${activeIndex}`}
+                ref={imgRef}
+                rawUrl={currentPhoto.rawUrl}
+                alt={
+                  isMulti
+                    ? `${currentPhoto.alt} (${activeIndex + 1} of ${photos.length})`
+                    : currentPhoto.alt
+                }
+                draggable={false}
+                decoding="async"
+                onLoad={(e) => {
+                  const img = e.currentTarget
+                  if (img.naturalWidth > 0 && img.naturalHeight > 0) {
+                    setNaturalDims({
+                      w: img.naturalWidth,
+                      h: img.naturalHeight,
+                    })
+                  }
+                  if (phaseRef.current === 'fading-in') {
+                    finishFadeIn()
+                  }
+                }}
+                loadingFallback={
+                  <div className="flex h-40 w-64 max-w-full items-center justify-center gap-2 rounded-xl bg-[#faf8f4] px-4 text-center text-sm font-semibold text-[#334155]">
+                    <span
+                      className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+                      aria-hidden="true"
+                    />
+                    <span>Opening private file…</span>
+                  </div>
+                }
+                onFinalError={(message) => {
+                  if (message) {
+                    setFailedMessages((prev) => ({
+                      ...prev,
+                      [currentPhoto.rawUrl]: message,
+                    }))
+                  }
+                  setFailedUrls((prev) =>
+                    prev.includes(currentPhoto.rawUrl)
+                      ? prev
+                      : [...prev, currentPhoto.rawUrl],
+                  )
+                  if (phaseRef.current === 'fading-in') {
+                    finishFadeIn()
+                  }
+                }}
+                style={{
+                  ...stageMaxStyle,
+                  transform: `translate3d(${zoom.panX}px, ${zoom.panY}px, 0) scale(${zoom.scale})`,
+                  transformOrigin: 'center center',
+                  transition: isZoomInteracting
+                    ? 'none'
+                    : 'transform 160ms ease-out',
+                  willChange: isZoomed ? 'transform' : undefined,
+                }}
+                className={
+                  maximizedSize
+                    ? 'block h-full w-full object-contain select-none'
+                    : 'block h-auto w-auto max-h-[calc(100dvh-160px)] max-w-[calc(100vw-24px)] select-none sm:max-h-[calc(100dvh-168px)] sm:max-w-[calc(100vw-128px)]'
+                }
+              />
+            </div>
+          )}
+        </div>
       </div>
 
-      {/* Bottom Controls Bar: Zoom Controls + Multi-Photo Dots + Attribution */}
-      <div className="mt-2.5 flex max-w-[calc(100vw-24px)] flex-wrap items-center justify-center gap-2 sm:mt-3">
-        {/* Zoom Controls Pill (Pinch / Wheel / Tap) */}
-        {!isCurrentFailed && !isDocument && (
-          <div
-            data-lightbox-controls="true"
-            className="flex items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-white backdrop-blur-xs"
-          >
-            <button
-              type="button"
-              disabled={zoom.scale <= 1.01}
-              onClick={(e) => {
-                e.stopPropagation()
-                applyZoom(zoom.scale / 1.4, zoom.panX, zoom.panY)
-              }}
-              aria-label="Zoom out"
-              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-35 pointer-fine:h-6 pointer-fine:w-6"
-            >
-              <ZoomOut className="h-3.5 w-3.5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation()
-                if (isZoomed) resetZoom()
-                else applyZoom(2, 0, 0)
-              }}
-              title={isZoomed ? 'Tap to reset zoom' : 'Tap to zoom 2x'}
-              className="inline-flex h-11 min-w-[3.25rem] cursor-pointer items-center justify-center gap-1 rounded-full px-1.5 py-0.5 font-mono-code pointer-fine:h-auto text-[0.6875rem] font-bold hover:bg-white/15"
-            >
-              <span>{zoomPercent}%</span>
-              {isZoomed && <RotateCcw className="h-2.5 w-2.5 opacity-80" />}
-            </button>
-
-            <button
-              type="button"
-              disabled={zoom.scale >= MAX_ZOOM - 0.05}
-              onClick={(e) => {
-                e.stopPropagation()
-                applyZoom(zoom.scale * 1.4, zoom.panX, zoom.panY)
-              }}
-              aria-label="Zoom in"
-              className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-35 pointer-fine:h-6 pointer-fine:w-6"
-            >
-              <ZoomIn className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        )}
-
-        {isMulti && (
-          <div
-            data-lightbox-controls="true"
-            className="flex items-center gap-2.5 rounded-full bg-black/55 px-3 py-1.5 backdrop-blur-xs"
-          >
+      {/* Clean Bottom Dock: one unified control pill + quiet borderless attribution */}
+      {hasBottomBar && (
+        <div
+          className={`pointer-events-none flex w-full shrink-0 flex-col items-center gap-2 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 sm:pb-4 ${
+            bottomBarHiddenOnSm ? 'sm:hidden' : ''
+          }`}
+        >
+          {showBottomPill && (
             <div
-              className="flex items-center gap-1.5"
-              role="tablist"
-              aria-label="Photo selector"
+              data-lightbox-controls="true"
+              className={`pointer-events-auto inline-flex items-center rounded-full border border-white/15 bg-white/12 px-0.5 text-white shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-md ${
+                !showZoomControls ? 'sm:hidden' : ''
+              }`}
             >
-              {photos.map((photo, idx) => {
-                const isCurrent = idx === activeIndex
-                return (
+              {isMulti && (
+                <>
                   <button
-                    key={`lb-dot-${photo.rawUrl}-${idx}`}
                     type="button"
-                    role="tab"
-                    aria-selected={isCurrent}
-                    aria-label={`Photo ${idx + 1} of ${photos.length}`}
+                    disabled={!canPrev}
                     onClick={(e) => {
                       e.stopPropagation()
-                      navigateTo(idx)
+                      navigateTo(activeIndex - 1)
                     }}
-                    className="flex h-9 min-w-7 cursor-pointer items-center justify-center rounded-full px-1 focus:outline-none pointer-fine:h-auto pointer-fine:min-w-0 pointer-fine:p-0.5"
+                    aria-label="Previous photo"
+                    className="flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-white/15 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent sm:hidden"
                   >
-                    <span
-                      className={`block h-1.5 rounded-full transition-all duration-200 ${
-                        isCurrent
-                          ? 'w-4 bg-white'
-                          : 'w-1.5 bg-white/40 hover:bg-white/70'
-                      }`}
-                    />
+                    <ChevronLeft className="h-[18px] w-[18px]" />
                   </button>
-                )
-              })}
-            </div>
-            <span className="font-mono-code text-[0.6875rem] font-semibold text-white/90">
-              {activeIndex + 1} / {photos.length}
-            </span>
-          </div>
-        )}
+                  <span
+                    aria-hidden="true"
+                    className="h-4 w-px bg-white/20 sm:hidden"
+                  />
+                </>
+              )}
 
-        {currentPhoto.attribution && (
-          <p className="max-w-full truncate rounded-md bg-black/45 px-2.5 py-0.5 text-[0.6875rem] font-medium text-white/85 backdrop-blur-xs">
-            {currentPhoto.attribution}
-          </p>
-        )}
-      </div>
+              {showZoomControls && (
+                <>
+                  <button
+                    type="button"
+                    disabled={zoom.scale <= 1.01}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      applyZoom(zoom.scale / 1.4, zoom.panX, zoom.panY)
+                    }}
+                    aria-label="Zoom out"
+                    className="flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-white/15 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent pointer-fine:h-9 pointer-fine:w-9"
+                  >
+                    <ZoomOut className="h-[17px] w-[17px]" />
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      if (isZoomed) resetZoom()
+                      else applyZoom(2, 0, 0)
+                    }}
+                    title={isZoomed ? 'Tap to reset zoom' : 'Tap to zoom 2x'}
+                    aria-label={
+                      isZoomed
+                        ? `Zoom ${zoomPercent}%, reset to 100%`
+                        : 'Zoom 100%, tap to zoom 2x'
+                    }
+                    className="inline-flex h-[44px] min-w-[3.25rem] cursor-pointer items-center justify-center gap-1 rounded-full px-2 font-mono-code text-xs font-semibold tabular-nums transition-colors hover:bg-white/15 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 pointer-fine:h-9"
+                  >
+                    <span>{zoomPercent}%</span>
+                    {isZoomed && (
+                      <RotateCcw
+                        className="h-3 w-3 opacity-80"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={zoom.scale >= MAX_ZOOM - 0.05}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      applyZoom(zoom.scale * 1.4, zoom.panX, zoom.panY)
+                    }}
+                    aria-label="Zoom in"
+                    className="flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-white/15 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent pointer-fine:h-9 pointer-fine:w-9"
+                  >
+                    <ZoomIn className="h-[17px] w-[17px]" />
+                  </button>
+                </>
+              )}
+
+              {isMulti && (
+                <>
+                  {showZoomControls && (
+                    <span
+                      aria-hidden="true"
+                      className="h-4 w-px bg-white/20 sm:hidden"
+                    />
+                  )}
+                  <button
+                    type="button"
+                    disabled={!canNext}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      navigateTo(activeIndex + 1)
+                    }}
+                    aria-label="Next photo"
+                    className="flex h-[44px] w-[44px] cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-white/15 active:scale-95 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent sm:hidden"
+                  >
+                    <ChevronRight className="h-[18px] w-[18px]" />
+                  </button>
+                </>
+              )}
+            </div>
+          )}
+
+          {currentPhoto.attribution && (
+            <p className="max-w-[calc(100vw-32px)] truncate text-center text-xs font-normal text-white/60">
+              {currentPhoto.attribution}
+            </p>
+          )}
+        </div>
+      )}
     </div>,
     document.body,
   )
