@@ -824,10 +824,239 @@ function extractCostFromLines(
   return null
 }
 
+const HAS_JAPANESE_RE = /[\u3040-\u30FF\u4E00-\u9FFF]/
+
+/**
+ * Longest-match Japanese hotel room glossary (compounds before individual terms).
+ */
+const JP_ROOM_GLOSSARY: readonly [string, string][] = [
+  // Multi-word compounds & room categories
+  ['部屋タイプおまかせ', 'Run of House'],
+  ['客室タイプおまかせ', 'Run of House'],
+  ['お部屋おまかせ', 'Run of House'],
+  ['おまかせ客室', 'Run of House'],
+  ['おまかせ', 'Run of House'],
+  ['露天風呂付き客室', 'Room with Private Open-Air Bath'],
+  ['露天風呂付客室', 'Room with Private Open-Air Bath'],
+  ['半露天風呂付き客室', 'Room with Semi Open-Air Bath'],
+  ['半露天風呂付客室', 'Room with Semi Open-Air Bath'],
+  ['展望風呂付き客室', 'Room with Scenic Bath'],
+  ['展望風呂付客室', 'Room with Scenic Bath'],
+  ['温泉風呂付き客室', 'Room with Private Onsen Bath'],
+  ['温泉風呂付客室', 'Room with Private Onsen Bath'],
+  ['露天風呂付き', 'with Private Open-Air Bath'],
+  ['露天風呂付', 'with Private Open-Air Bath'],
+  ['半露天風呂付き', 'with Semi Open-Air Bath'],
+  ['半露天風呂付', 'with Semi Open-Air Bath'],
+  ['展望風呂付き', 'with Scenic Bath'],
+  ['展望風呂付', 'with Scenic Bath'],
+  ['温泉風呂付き', 'with Private Onsen Bath'],
+  ['温泉風呂付', 'with Private Onsen Bath'],
+  ['特別和洋室', 'Special Japanese-Western Room'],
+  ['和洋室', 'Japanese-Western Room'],
+  ['特別和室', 'Special Japanese-Style Room'],
+  ['和室', 'Japanese-Style Room'],
+  ['洋室', 'Western-Style Room'],
+  ['和モダン', 'Japanese Modern'],
+  ['コネクティングルーム', 'Connecting Room'],
+  ['ファミリールーム', 'Family Room'],
+  ['バリアフリールーム', 'Accessible Room'],
+  ['ユニバーサルルーム', 'Accessible Room'],
+  ['ハリウッドツインルーム', 'Hollywood Twin Room'],
+  ['ハリウッドツイン', 'Hollywood Twin'],
+  ['ジュニアスイートルーム', 'Junior Suite'],
+  ['ジュニアスイート', 'Junior Suite'],
+  ['セミダブルルーム', 'Semi-Double Room'],
+  ['ツインルーム', 'Twin Room'],
+  ['ダブルルーム', 'Double Room'],
+  ['シングルルーム', 'Single Room'],
+  ['トリプルルーム', 'Triple Room'],
+  ['フォースルーム', 'Quad Room'],
+  ['キングルーム', 'King Room'],
+  ['クイーンルーム', 'Queen Room'],
+  ['スイートルーム', 'Suite'],
+  ['スタンダード', 'Standard'],
+  ['スーペリア', 'Superior'],
+  ['デラックス', 'Deluxe'],
+  ['モデレート', 'Moderate'],
+  ['コンフォート', 'Comfort'],
+  ['コンパクト', 'Compact'],
+  ['エコノミー', 'Economy'],
+  ['エグゼクティブ', 'Executive'],
+  ['プレミアム', 'Premium'],
+  ['ラグジュアリー', 'Luxury'],
+  ['グランド', 'Grand'],
+  ['ロイヤル', 'Royal'],
+  ['クラシック', 'Classic'],
+  ['カジュアル', 'Casual'],
+  ['デザイナーズ', 'Designer'],
+  ['コーナー', 'Corner'],
+  ['ラージ', 'Large'],
+  ['ワイド', 'Wide'],
+  ['スペーシャス', 'Spacious'],
+  ['レディース', 'Ladies'],
+  ['ファミリー', 'Family'],
+  ['モダン', 'Modern'],
+  ['セミダブル', 'Semi-Double'],
+  ['ハリウッド', 'Hollywood'],
+  ['ツイン', 'Twin'],
+  ['ダブル', 'Double'],
+  ['シングル', 'Single'],
+  ['トリプル', 'Triple'],
+  ['フォース', 'Quad'],
+  ['キング', 'King'],
+  ['クイーン', 'Queen'],
+  ['スイート', 'Suite'],
+  ['スタジオ', 'Studio'],
+  ['コテージ', 'Cottage'],
+  ['ヴィラ', 'Villa'],
+  ['バンガロー', 'Bungalow'],
+  ['ロフト', 'Loft'],
+  ['キャビン', 'Cabin'],
+  ['カプセル', 'Capsule'],
+  ['ドミトリー', 'Dormitory'],
+  // Smoking
+  ['全室禁煙', 'Non-Smoking'],
+  ['禁煙ルーム', 'Non-Smoking'],
+  ['禁煙', 'Non-Smoking'],
+  ['喫煙ルーム', 'Smoking'],
+  ['喫煙可', 'Smoking'],
+  ['喫煙', 'Smoking'],
+  // Views, wings, floors & amenities
+  ['オーシャンビュー', 'Ocean View'],
+  ['マウンテンビュー', 'Mountain View'],
+  ['シティビュー', 'City View'],
+  ['リバービュー', 'River View'],
+  ['レイクビュー', 'Lake View'],
+  ['ガーデンビュー', 'Garden View'],
+  ['パークビュー', 'Park View'],
+  ['ハーバービュー', 'Harbor View'],
+  ['海側眺望', 'Ocean View'],
+  ['海眺望', 'Ocean View'],
+  ['海側', 'Ocean View'],
+  ['山側', 'Mountain View'],
+  ['街側', 'City View'],
+  ['川側', 'River View'],
+  ['湖側', 'Lake View'],
+  ['庭側', 'Garden View'],
+  ['港側', 'Harbor View'],
+  ['最上階', 'Top Floor'],
+  ['高層階', 'High Floor'],
+  ['低層階', 'Low Floor'],
+  ['角部屋', 'Corner'],
+  ['本館', 'Main Building'],
+  ['新館', 'New Wing'],
+  ['別館', 'Annex'],
+  ['別邸', 'Annex'],
+  ['東館', 'East Wing'],
+  ['西館', 'West Wing'],
+  ['南館', 'South Wing'],
+  ['北館', 'North Wing'],
+  ['離れ', 'Private Villa'],
+  ['バス・トイレ別', 'Separate Bath & Toilet'],
+  ['バストイレ別', 'Separate Bath & Toilet'],
+  ['ユニットバス', 'Unit Bath'],
+  ['シャワーブース', 'Shower Only'],
+  ['シャワーのみ', 'Shower Only'],
+  ['朝食付き', 'with Breakfast'],
+  ['朝食付', 'with Breakfast'],
+  ['朝夕食付き', 'Half Board'],
+  ['朝夕食付', 'Half Board'],
+  ['2食付き', 'Half Board'],
+  ['2食付', 'Half Board'],
+  ['二食付き', 'Half Board'],
+  ['二食付', 'Half Board'],
+  ['素泊まり', 'Room Only'],
+  ['ベッド', 'Bed'],
+  ['ルーム', 'Room'],
+  ['客室', 'Room'],
+  ['お部屋', 'Room'],
+  ['部屋', 'Room'],
+]
+
+/**
+ * Translates common Japanese hotel room type strings (e.g. `ツインルーム`,
+ * `和洋室（禁煙）`, `【禁煙】デラックスツイン 24㎡`) into clean English.
+ * Leaves already-English strings untouched.
+ */
+export function translateJapaneseRoomTypeToEnglish(raw: string): string {
+  const original = normalizeWhitespace(raw)
+  if (!original || !HAS_JAPANESE_RE.test(original)) return original
+
+  // Extract leading/bracketed smoking tags so we can place them neatly at the end (e.g. "Twin Room (Non-Smoking)")
+  let smokingTag: 'Non-Smoking' | 'Smoking' | null = null
+  let work = original
+
+  if (/全室禁煙|禁煙ルーム|禁煙/.test(work)) {
+    smokingTag = 'Non-Smoking'
+    work = work.replace(/[【［(（]?\s*(?:全室禁煙|禁煙ルーム|禁煙)\s*[】］)）]?/g, ' ')
+  } else if (/喫煙ルーム|喫煙可|喫煙/.test(work)) {
+    smokingTag = 'Smoking'
+    work = work.replace(/[【［(（]?\s*(?:喫煙ルーム|喫煙可|喫煙)\s*[】］)）]?/g, ' ')
+  }
+
+  // Convert tatami count ("10畳", "12.5畳") and floor area ("24㎡", "24平米")
+  work = work
+    .replace(/(\d+(?:\.\d+)?)\s*畳/g, ' $1-Tatami ')
+    .replace(/(\d+(?:\.\d+)?)\s*(?:㎡|m²|平米)/gi, ' $1 sqm ')
+
+  // Normalize full-width brackets and Japanese punctuation
+  work = work
+    .replace(/[【［「『]/g, ' (')
+    .replace(/[】］」』]/g, ') ')
+    .replace(/（/g, ' (')
+    .replace(/）/g, ') ')
+    .replace(/[・／/]/g, ' · ')
+    .replace(/、/g, ', ')
+
+  // Apply longest-match glossary replacements with spaces around English tokens
+  for (const [jp, en] of JP_ROOM_GLOSSARY) {
+    if (work.includes(jp)) {
+      work = work.split(jp).join(` ${en} `)
+    }
+  }
+
+  // Clean up punctuation, empty parentheses, duplicate "Room", and stray separators
+  work = work
+    .replace(/\(\s*[·,/,\s-]*\s*\)/g, ' ')
+    .replace(/\(\s+/g, '(')
+    .replace(/\s+\)/g, ')')
+    .replace(/\s*·\s*(?:·\s*)+/g, ' · ')
+    .replace(/\s*,\s*(?:,\s*)+/g, ', ')
+    .replace(/^\s*[·,/\-–—]+\s*/, '')
+    .replace(/\s*[·,/\-–—]+\s*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+
+  // Remove duplicate consecutive words like "Room Room"
+  work = work.replace(/\b(Room|Suite|Twin|Double|Single|Triple|Quad|King|Queen|Deluxe|Superior|Standard)\s+\1\b/gi, '$1')
+
+  // If the core name is a bare bed/tier type like "Deluxe Twin" or "Standard Semi-Double", append "Room"
+  if (
+    /^(?:(?:Standard|Superior|Deluxe|Moderate|Comfort|Compact|Economy|Executive|Premium|Luxury|Grand|Royal|Classic|Casual|Designer|Corner|Large|Wide|Spacious|Ladies|Family|Modern|Japanese Modern|Hollywood)\s+)*(?:Twin|Double|Single|Triple|Quad|King|Queen|Semi-Double)$/i.test(
+      work,
+    )
+  ) {
+    work = `${work} Room`
+  }
+
+  if (smokingTag) {
+    if (!work) {
+      work = `${smokingTag} Room`
+    } else if (work.endsWith(')')) {
+      work = `${work.slice(0, -1)}, ${smokingTag})`
+    } else {
+      work = `${work} (${smokingTag})`
+    }
+  }
+
+  return work.replace(/\s+/g, ' ').trim() || original
+}
+
 /**
  * Parses visual text lines (or column-aware `PdfTextLine` objects) extracted
  * from a single hotel booking confirmation PDF to detect room type(s) and
- * total cost (S$ / ¥).
+ * total cost (S$ / ¥). Japanese room names are translated into English.
  */
 export function parseHotelBookingPdfLines(
   rawLines: readonly (string | PdfTextLine)[],
@@ -840,7 +1069,9 @@ export function parseHotelBookingPdfLines(
     return { rooms: [], cost: null, hasReadableText: false }
   }
 
-  const rooms = extractRoomsFromLines(lines, options.hotelName)
+  const rooms = extractRoomsFromLines(lines, options.hotelName).map(
+    translateJapaneseRoomTypeToEnglish,
+  )
   const cost = extractCostFromLines(lines, rooms.length)
   return { rooms, cost, hasReadableText: true }
 }
