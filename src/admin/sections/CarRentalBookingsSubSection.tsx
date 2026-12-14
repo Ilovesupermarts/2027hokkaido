@@ -1,4 +1,5 @@
 import {
+  Banknote,
   Calendar,
   Car,
   ChevronDown,
@@ -12,11 +13,18 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CarRentalBooking, ItineraryBundle } from '../../types/itinerary'
 import {
+  DEFAULT_BOOKING_CURRENCY,
+  formatBookingCost,
+  normalizeBookingCurrency,
+  resolveBookingCost,
+} from '../../utils/bookingCost'
+import {
   addDaysToIso,
   formatIsoDate,
   parseDisplayDateToIso,
 } from '../../utils/dates'
 import { getBookingScreenshots } from '../../utils/stopImages'
+import { BookingCostField } from '../components/BookingCostField'
 import { BookingScreenshotUploader } from '../components/BookingScreenshotUploader'
 import { FormattedDatePicker } from '../components/FormattedDatePicker'
 import {
@@ -87,7 +95,8 @@ function createEmptyCarRental(bundle: ItineraryBundle): CarRentalBooking {
     dropoffTime: '14:00',
     dropoffLocation: '',
     extras: '',
-    price: '',
+    cost: '',
+    costCurrency: DEFAULT_BOOKING_CURRENCY,
     notes: '',
     screenshots: [],
   }
@@ -261,6 +270,13 @@ export function CarRentalBookingsSubSection({
             )
             const heading =
               car.company.trim() || `Car Rental Booking #${index + 1}`
+            const formattedCost = formatBookingCost(car)
+            const resolvedCost = resolveBookingCost(car)
+            const costValue =
+              car.cost !== undefined ? car.cost : (resolvedCost?.amount ?? '')
+            const costCurrency = car.costCurrency
+              ? normalizeBookingCurrency(car.costCurrency)
+              : (resolvedCost?.currency ?? DEFAULT_BOOKING_CURRENCY)
 
             const resolveBiasCity = (isoDate: string): string => {
               if (isoDate) {
@@ -317,6 +333,12 @@ export function CarRentalBookingsSubSection({
                         <h3 className="truncate text-sm font-bold text-[#111827]">
                           {heading}
                         </h3>
+                        {formattedCost && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 font-mono-code text-[10.5px] font-bold text-amber-800 ring-1 ring-amber-200/80">
+                            <Banknote className="h-2.5 w-2.5 shrink-0" />
+                            <span>{formattedCost}</span>
+                          </span>
+                        )}
                         {car.vehicleType.trim() && (
                           <span className="rounded-md bg-[#F1F5F9] px-2 py-0.5 text-[10.5px] font-semibold text-[#334155]">
                             {car.vehicleType.trim()}
@@ -683,9 +705,9 @@ export function CarRentalBookingsSubSection({
                       </div>
                     </div>
 
-                    {/* 3. Add-ons, Price & Notes */}
+                    {/* 3. Add-ons, Cost & Notes */}
                     <div className="space-y-3">
-                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_180px]">
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_240px]">
                         <div>
                           <label
                             htmlFor={`car-extras-${car.id}`}
@@ -732,24 +754,26 @@ export function CarRentalBookingsSubSection({
                           </div>
                         </div>
 
-                        <div>
-                          <label
-                            htmlFor={`car-price-${car.id}`}
-                            className={LABEL_CLS}
-                          >
-                            Total Price (Optional)
-                          </label>
-                          <input
-                            id={`car-price-${car.id}`}
-                            type="text"
-                            value={car.price ?? ''}
-                            onChange={(e) =>
-                              handleUpdate(car.id, { price: e.target.value })
-                            }
-                            placeholder="e.g. ¥68,500"
-                            className={INPUT_CLS}
-                          />
-                        </div>
+                        <BookingCostField
+                          id={`car-cost-${car.id}`}
+                          label="Cost (Optional)"
+                          cost={costValue}
+                          currency={costCurrency}
+                          onChangeCost={(nextCost) =>
+                            handleUpdate(car.id, {
+                              cost: nextCost,
+                              costCurrency,
+                              price: undefined,
+                            })
+                          }
+                          onChangeCurrency={(nextCurrency) =>
+                            handleUpdate(car.id, {
+                              cost: costValue,
+                              costCurrency: nextCurrency,
+                              price: undefined,
+                            })
+                          }
+                        />
                       </div>
 
                       <div>

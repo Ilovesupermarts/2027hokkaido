@@ -1,5 +1,6 @@
 import {
   AlertTriangle,
+  Banknote,
   BedDouble,
   Calendar,
   Camera,
@@ -21,6 +22,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { StopPhotoImg } from '../../components/StopPhotoImg'
 import type {
   AccommodationInfo,
+  BookingCurrency,
   ItineraryBundle,
   ItineraryDay,
   StopPhoto,
@@ -38,6 +40,11 @@ import {
   resolveDayAccommodations,
   sortAccommodationsByDate,
 } from '../../utils/accommodations'
+import {
+  DEFAULT_BOOKING_CURRENCY,
+  formatBookingCost,
+  normalizeBookingCurrency,
+} from '../../utils/bookingCost'
 import {
   addDaysToIso,
   formatIsoDate,
@@ -60,6 +67,7 @@ import {
   resolveStopImageUrl,
 } from '../../utils/stopImages'
 import { formatNoOrphans } from '../../utils/typography'
+import { BookingCostField } from '../components/BookingCostField'
 import { BookingScreenshotUploader } from '../components/BookingScreenshotUploader'
 import { FormattedDatePicker } from '../components/FormattedDatePicker'
 import {
@@ -89,6 +97,8 @@ interface AccommodationDialogState {
   googlePlaceId?: string
   headerPhotos: StopPhoto[]
   confirmationNumber: string
+  cost: string
+  costCurrency: BookingCurrency
   bookingNotes: string
   bookingScreenshots: StopPhoto[]
   checkInDate: string
@@ -491,6 +501,8 @@ export function AccommodationsSection({
       googlePlaceId: undefined,
       headerPhotos: [],
       confirmationNumber: '',
+      cost: '',
+      costCurrency: DEFAULT_BOOKING_CURRENCY,
       bookingNotes: '',
       bookingScreenshots: [],
       checkInDate: defaults.checkInDate,
@@ -517,6 +529,8 @@ export function AccommodationsSection({
       googlePlaceId: coords?.googlePlaceId ?? acc.googlePlaceId,
       headerPhotos: getAccommodationPhotos(acc),
       confirmationNumber: acc.confirmationNumber ?? '',
+      cost: acc.cost ?? '',
+      costCurrency: normalizeBookingCurrency(acc.costCurrency),
       bookingNotes: acc.bookingNotes ?? '',
       bookingScreenshots: getBookingScreenshots(
         acc.bookingScreenshots,
@@ -598,6 +612,7 @@ export function AccommodationsSection({
       cleanName,
     )
     const cleanConfirmation = dialog.confirmationNumber.trim()
+    const cleanCost = dialog.cost.trim()
     const cleanBookingNotes = dialog.bookingNotes.trim()
 
     const nextAcc: AccommodationInfo = {
@@ -618,6 +633,8 @@ export function AccommodationsSection({
       googlePlaceId: dialog.googlePlaceId,
       ...photoFields,
       confirmationNumber: cleanConfirmation || undefined,
+      cost: cleanCost || undefined,
+      costCurrency: cleanCost ? dialog.costCurrency : undefined,
       bookingNotes: cleanBookingNotes || undefined,
       bookingScreenshots:
         normalizedScreenshots.length > 0 ? normalizedScreenshots : undefined,
@@ -943,13 +960,14 @@ export function AccommodationsSection({
             )
             const accPhotos = getAccommodationPhotos(acc)
             const coverPhoto = accPhotos[0]
+            const formattedCost = formatBookingCost(acc)
 
             return (
               <article
                 key={acc.id}
                 className="rounded-2xl border border-[#E5E9F0] bg-white px-4 py-3.5 shadow-2xs transition-colors hover:border-slate-300"
               >
-                {/* Header: Icon + Name + Nights badge */}
+                {/* Header: Icon + Name + Nights & Cost badges */}
                 <div className="flex items-center gap-2.5">
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1B365D]/10 text-[#1B365D]">
                     <BedDouble className="h-4 w-4" />
@@ -961,6 +979,12 @@ export function AccommodationsSection({
                     {summary.nights && (
                       <span className="shrink-0 rounded-md bg-[#1E7A6E]/10 px-2 py-0.5 font-mono-code text-[10.5px] font-bold text-[#1E7A6E]">
                         {summary.nights}
+                      </span>
+                    )}
+                    {formattedCost && (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 font-mono-code text-[10.5px] font-bold text-amber-800 ring-1 ring-amber-200/80">
+                        <Banknote className="h-2.5 w-2.5 shrink-0" />
+                        <span>{formattedCost}</span>
                       </span>
                     )}
                   </div>
@@ -1399,29 +1423,44 @@ export function AccommodationsSection({
                         )
                       }
                       placeholder="e.g. Agoda #84920144 or 4129.883.102"
-                      className={INPUT_CLS}
+                      className={`${INPUT_CLS} min-h-[44px] sm:min-h-[38px]`}
                     />
                   </div>
 
-                  <div>
-                    <label htmlFor="acc-dialog-notes" className={LABEL_CLS}>
-                      Room / Check-in Notes
-                    </label>
-                    <textarea
-                      id="acc-dialog-notes"
-                      rows={2}
-                      value={dialog.bookingNotes}
-                      onChange={(e) =>
-                        setDialog((prev) =>
-                          prev
-                            ? { ...prev, bookingNotes: e.target.value }
-                            : null,
-                        )
-                      }
-                      placeholder="e.g. 2 Twin Rooms, breakfast included, free parking"
-                      className={TEXTAREA_CLS}
-                    />
-                  </div>
+                  <BookingCostField
+                    id="acc-dialog-cost"
+                    label="Cost (Optional)"
+                    cost={dialog.cost}
+                    currency={dialog.costCurrency}
+                    onChangeCost={(nextCost) =>
+                      setDialog((prev) =>
+                        prev ? { ...prev, cost: nextCost } : null,
+                      )
+                    }
+                    onChangeCurrency={(nextCurrency) =>
+                      setDialog((prev) =>
+                        prev ? { ...prev, costCurrency: nextCurrency } : null,
+                      )
+                    }
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="acc-dialog-notes" className={LABEL_CLS}>
+                    Room / Check-in Notes
+                  </label>
+                  <textarea
+                    id="acc-dialog-notes"
+                    rows={2}
+                    value={dialog.bookingNotes}
+                    onChange={(e) =>
+                      setDialog((prev) =>
+                        prev ? { ...prev, bookingNotes: e.target.value } : null,
+                      )
+                    }
+                    placeholder="e.g. 2 Twin Rooms, breakfast included, free parking"
+                    className={TEXTAREA_CLS}
+                  />
                 </div>
 
                 <BookingScreenshotUploader
