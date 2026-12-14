@@ -37,7 +37,9 @@ import {
   getAccommodationLocationLabel,
   getCoveredDaysForAccommodation,
   normalizeSimpleTransitMode,
+  parseAccommodationRooms,
   resolveDayAccommodations,
+  serializeAccommodationRooms,
   sortAccommodationsByDate,
 } from '../../utils/accommodations'
 import {
@@ -75,7 +77,7 @@ import {
   type LocationSuggestion,
 } from '../components/LocationAutocomplete'
 import { StopPhotoPicker } from '../components/StopPhotoPicker'
-import { CARD_CLS, INPUT_CLS, LABEL_CLS, TEXTAREA_CLS } from '../ui'
+import { CARD_CLS, INPUT_CLS, LABEL_CLS } from '../ui'
 
 interface AccommodationsSectionProps {
   bundle: ItineraryBundle
@@ -99,7 +101,7 @@ interface AccommodationDialogState {
   confirmationNumber: string
   cost: string
   costCurrency: BookingCurrency
-  bookingNotes: string
+  rooms: string[]
   bookingScreenshots: StopPhoto[]
   checkInDate: string
   checkOutDate: string
@@ -503,7 +505,7 @@ export function AccommodationsSection({
       confirmationNumber: '',
       cost: '',
       costCurrency: DEFAULT_BOOKING_CURRENCY,
-      bookingNotes: '',
+      rooms: [''],
       bookingScreenshots: [],
       checkInDate: defaults.checkInDate,
       checkOutDate: defaults.checkOutDate,
@@ -515,6 +517,7 @@ export function AccommodationsSection({
     const bounds = getAccommodationDateBounds(acc, days)
     const coords = getAccommodationCoords(acc, days)
     const loc = getAccommodationLocationLabel(acc)
+    const parsedRooms = parseAccommodationRooms(acc.bookingNotes)
     setDialog({
       mode: 'edit',
       accommodationId: acc.id,
@@ -531,7 +534,7 @@ export function AccommodationsSection({
       confirmationNumber: acc.confirmationNumber ?? '',
       cost: acc.cost ?? '',
       costCurrency: normalizeBookingCurrency(acc.costCurrency),
-      bookingNotes: acc.bookingNotes ?? '',
+      rooms: parsedRooms.rooms.length > 0 ? parsedRooms.rooms : [''],
       bookingScreenshots: getBookingScreenshots(
         acc.bookingScreenshots,
         acc.name,
@@ -539,6 +542,38 @@ export function AccommodationsSection({
       checkInDate: bounds.checkInIso,
       checkOutDate: bounds.checkOutIso || bounds.checkInIso,
       defaultTransitMode: normalizeSimpleTransitMode(acc.defaultTransitMode),
+    })
+  }
+
+  const handleRoomChange = (index: number, value: string) => {
+    setDialog((prev) => {
+      if (!prev) return null
+      const nextRooms = [...prev.rooms]
+      nextRooms[index] = value
+      return { ...prev, rooms: nextRooms }
+    })
+  }
+
+  const handleAddRoom = () => {
+    let nextIndex = 1
+    setDialog((prev) => {
+      if (!prev) return null
+      nextIndex = prev.rooms.length + 1
+      return { ...prev, rooms: [...prev.rooms, ''] }
+    })
+    window.requestAnimationFrame(() => {
+      const nextInput = document.getElementById(
+        `acc-dialog-room-${nextIndex}`,
+      ) as HTMLInputElement | null
+      nextInput?.focus()
+    })
+  }
+
+  const handleRemoveRoom = (index: number) => {
+    setDialog((prev) => {
+      if (!prev) return null
+      const nextRooms = prev.rooms.filter((_, i) => i !== index)
+      return { ...prev, rooms: nextRooms.length > 0 ? nextRooms : [''] }
     })
   }
 
@@ -613,7 +648,7 @@ export function AccommodationsSection({
     )
     const cleanConfirmation = dialog.confirmationNumber.trim()
     const cleanCost = dialog.cost.trim()
-    const cleanBookingNotes = dialog.bookingNotes.trim()
+    const cleanBookingNotes = serializeAccommodationRooms(dialog.rooms)
 
     const nextAcc: AccommodationInfo = {
       id: savedId,
@@ -635,7 +670,7 @@ export function AccommodationsSection({
       confirmationNumber: cleanConfirmation || undefined,
       cost: cleanCost || undefined,
       costCurrency: cleanCost ? dialog.costCurrency : undefined,
-      bookingNotes: cleanBookingNotes || undefined,
+      bookingNotes: cleanBookingNotes,
       bookingScreenshots:
         normalizedScreenshots.length > 0 ? normalizedScreenshots : undefined,
       defaultTransitMode: dialog.defaultTransitMode,
@@ -1040,25 +1075,46 @@ export function AccommodationsSection({
                   </div>
                 )}
 
-                {/* Booking Reference & Notes (if filled) */}
-                {(acc.confirmationNumber?.trim() || acc.bookingNotes?.trim()) && (
-                  <div className="mt-2 space-y-1">
-                    {acc.confirmationNumber?.trim() && (
-                      <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE8EB] bg-[#F4FAFB] px-2.5 py-1 text-[11px] font-semibold text-[#0F766E]">
-                        <Hash className="h-3 w-3 shrink-0" />
-                        <span>Ref: {acc.confirmationNumber.trim()}</span>
-                      </div>
-                    )}
-                    {acc.bookingNotes?.trim() && (
-                      <div className="flex items-start gap-1.5 text-xs text-[#475569]">
-                        <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#64748B]" />
-                        <span className="min-w-0 break-words">
-                          {acc.bookingNotes.trim()}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                )}
+                {/* Booking Reference & Room Details (if filled) */}
+                {(acc.confirmationNumber?.trim() || acc.bookingNotes?.trim()) && (() => {
+                  const parsedRooms = parseAccommodationRooms(acc.bookingNotes)
+                  return (
+                    <div className="mt-2 space-y-1.5">
+                      {acc.confirmationNumber?.trim() && (
+                        <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE8EB] bg-[#F4FAFB] px-2.5 py-1 text-[11px] font-semibold text-[#0F766E]">
+                          <Hash className="h-3 w-3 shrink-0" />
+                          <span>Ref: {acc.confirmationNumber.trim()}</span>
+                        </div>
+                      )}
+                      {parsedRooms.structured && parsedRooms.rooms.length > 0 ? (
+                        <div className="space-y-1">
+                          {parsedRooms.rooms.map((roomText, rIdx) => (
+                            <div
+                              key={rIdx}
+                              className="flex items-start gap-2 text-xs text-[#475569]"
+                            >
+                              <span className="shrink-0 rounded-md bg-[#F1F5F9] px-1.5 py-0.5 text-[10.5px] font-bold text-[#334155]">
+                                Room {rIdx + 1}
+                              </span>
+                              <span className="min-w-0 break-words pt-0.5">
+                                {roomText}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        acc.bookingNotes?.trim() && (
+                          <div className="flex items-start gap-1.5 text-xs text-[#475569]">
+                            <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#64748B]" />
+                            <span className="min-w-0 break-words whitespace-pre-line">
+                              {acc.bookingNotes.trim()}
+                            </span>
+                          </div>
+                        )
+                      )}
+                    </div>
+                  )
+                })()}
 
                 {/* Accommodation Cover Photo Preview */}
                 {coverPhoto && resolveStopImageUrl(coverPhoto.url) && (
@@ -1398,8 +1454,9 @@ export function AccommodationsSection({
                     Booking Confirmation Details (Optional)
                   </div>
                   <p className="mt-0.5 text-[11px] text-[#64748B]">
-                    Add your booking reference, room notes, and confirmation
-                    screenshots so travelers can view them in the main app.
+                    Add your booking reference, cost, room details, and
+                    confirmation screenshots so travelers can view them in the
+                    main app.
                   </p>
                 </div>
 
@@ -1445,22 +1502,53 @@ export function AccommodationsSection({
                   />
                 </div>
 
-                <div>
-                  <label htmlFor="acc-dialog-notes" className={LABEL_CLS}>
-                    Room / Check-in Notes
-                  </label>
-                  <textarea
-                    id="acc-dialog-notes"
-                    rows={2}
-                    value={dialog.bookingNotes}
-                    onChange={(e) =>
-                      setDialog((prev) =>
-                        prev ? { ...prev, bookingNotes: e.target.value } : null,
-                      )
-                    }
-                    placeholder="e.g. 2 Twin Rooms, breakfast included, free parking"
-                    className={TEXTAREA_CLS}
-                  />
+                <div className="space-y-2">
+                  {dialog.rooms.map((room, idx) => (
+                    <div key={idx} className="flex items-center gap-2.5">
+                      <label
+                        htmlFor={`acc-dialog-room-${idx + 1}`}
+                        className="w-16 shrink-0 text-[11px] font-semibold tracking-wide text-[#475569] uppercase sm:w-[68px]"
+                      >
+                        Room {idx + 1}
+                      </label>
+                      <input
+                        id={`acc-dialog-room-${idx + 1}`}
+                        type="text"
+                        value={room}
+                        onChange={(e) => handleRoomChange(idx, e.target.value)}
+                        placeholder={
+                          idx === 0
+                            ? 'e.g. Twin Room, breakfast included'
+                            : `Room ${idx + 1} details`
+                        }
+                        className={`${INPUT_CLS} min-h-[44px] min-w-0 flex-1 sm:min-h-[38px]`}
+                      />
+                      {dialog.rooms.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveRoom(idx)}
+                          aria-label={`Remove Room ${idx + 1}`}
+                          title={`Remove Room ${idx + 1}`}
+                          className="flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#E5E9F0] bg-[#FAFBFD] text-[#64748B] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 sm:h-[38px] sm:w-[38px]"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+
+                  <div>
+                    <button
+                      id="acc-dialog-add-room-btn"
+                      type="button"
+                      onClick={handleAddRoom}
+                      aria-label="Add another room"
+                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-dashed border-[#1E7A6E] bg-[#1E7A6E]/5 px-3.5 py-2 text-xs font-bold text-[#1E7A6E] transition-colors hover:bg-[#1E7A6E]/10 sm:min-h-[36px]"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add Room</span>
+                    </button>
+                  </div>
                 </div>
 
                 <BookingScreenshotUploader
