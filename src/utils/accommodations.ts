@@ -406,3 +406,49 @@ export async function calculateAccommodationTransitLeg(
     label: calc.label,
   }
 }
+
+const ROOM_LINE_RE = /^Room\s+\d+\s*:\s*(.*)$/i
+
+/**
+ * Parses `bookingNotes` into room entries (`Room 1`, `Room 2`, ...).
+ * Structured lines (`Room 1: ...`) are extracted in order (`structured: true`);
+ * legacy free-text notes are preserved in Room 1 (`structured: false`).
+ */
+export function parseAccommodationRooms(bookingNotes: string | undefined): {
+  rooms: string[]
+  structured: boolean
+} {
+  const raw = bookingNotes?.trim() ?? ''
+  if (!raw) return { rooms: [], structured: false }
+
+  const lines = raw
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+
+  if (lines.length > 0 && lines.every((line) => ROOM_LINE_RE.test(line))) {
+    return {
+      rooms: lines.map((line) => line.replace(ROOM_LINE_RE, '$1').trim()),
+      structured: true,
+    }
+  }
+
+  return {
+    rooms: [lines.join(' · ')],
+    structured: false,
+  }
+}
+
+/**
+ * Serializes room entries back into `bookingNotes` (`Room 1: ...`, `Room 2: ...`).
+ * Empty rows are dropped; returns `undefined` when no room has text.
+ */
+export function serializeAccommodationRooms(
+  rooms: readonly string[],
+): string | undefined {
+  const cleaned = rooms
+    .map((entry) => entry.trim().replace(ROOM_LINE_RE, '$1').trim())
+    .filter(Boolean)
+  if (cleaned.length === 0) return undefined
+  return cleaned.map((text, idx) => `Room ${idx + 1}: ${text}`).join('\n')
+}

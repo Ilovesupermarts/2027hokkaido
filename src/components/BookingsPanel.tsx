@@ -29,6 +29,7 @@ import {
   getAccommodationCoords,
   getAccommodationDateBounds,
   getAccommodationLocationLabel,
+  parseAccommodationRooms,
   sortAccommodationsByDate,
 } from '../utils/accommodations'
 import {
@@ -686,14 +687,47 @@ export function BookingsPanel({
                             </div>
                           )}
 
-                          {acc.bookingNotes?.trim() && (
-                            <div className="mt-2.5 flex items-start gap-1.5 rounded-xl border border-[var(--wada-border)] bg-[var(--wada-surface-subtle)] px-3 py-2 text-xs leading-relaxed text-[var(--wada-ink-soft)]">
-                              <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--wada-ink-muted)]" />
-                              <span className="min-w-0 whitespace-pre-line">
-                                {acc.bookingNotes.trim()}
-                              </span>
-                            </div>
-                          )}
+                          {acc.bookingNotes?.trim() && (() => {
+                            const parsedRooms = parseAccommodationRooms(
+                              acc.bookingNotes,
+                            )
+                            if (
+                              parsedRooms.structured &&
+                              parsedRooms.rooms.length > 0
+                            ) {
+                              return (
+                                <div className="mt-2.5 space-y-1.5 rounded-xl border border-[var(--wada-border)] bg-[var(--wada-surface-subtle)] px-3 py-2 text-xs leading-relaxed text-[var(--wada-ink-soft)]">
+                                  {parsedRooms.rooms.map((roomText, rIdx) => (
+                                    <div
+                                      key={rIdx}
+                                      className="flex items-start gap-2"
+                                    >
+                                      <span
+                                        className="shrink-0 rounded-md px-1.5 py-0.5 font-mono-code text-[0.6875rem] font-bold"
+                                        style={{
+                                          backgroundColor: `${tokens.primary}18`,
+                                          color: tokens.primaryDeep,
+                                        }}
+                                      >
+                                        Room {rIdx + 1}
+                                      </span>
+                                      <span className="min-w-0 break-words pt-0.5 text-[var(--wada-ink)]">
+                                        {roomText}
+                                      </span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )
+                            }
+                            return (
+                              <div className="mt-2.5 flex items-start gap-1.5 rounded-xl border border-[var(--wada-border)] bg-[var(--wada-surface-subtle)] px-3 py-2 text-xs leading-relaxed text-[var(--wada-ink-soft)]">
+                                <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--wada-ink-muted)]" />
+                                <span className="min-w-0 whitespace-pre-line">
+                                  {acc.bookingNotes.trim()}
+                                </span>
+                              </div>
+                            )
+                          })()}
 
                           <ScreenshotGallery
                             screenshots={acc.bookingScreenshots ?? []}

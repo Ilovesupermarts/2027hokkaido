@@ -37,7 +37,9 @@ import {
   getAccommodationLocationLabel,
   getCoveredDaysForAccommodation,
   normalizeSimpleTransitMode,
+  parseAccommodationRooms,
   resolveDayAccommodations,
+  serializeAccommodationRooms,
   sortAccommodationsByDate,
 } from '../../utils/accommodations'
 import {
@@ -75,7 +77,7 @@ import {
   type LocationSuggestion,
 } from '../components/LocationAutocomplete'
 import { StopPhotoPicker } from '../components/StopPhotoPicker'
-import { CARD_CLS, INPUT_CLS, LABEL_CLS, TEXTAREA_CLS } from '../ui'
+import { CARD_CLS, INPUT_CLS, LABEL_CLS } from '../ui'
 
 interface AccommodationsSectionProps {
   bundle: ItineraryBundle
@@ -99,7 +101,7 @@ interface AccommodationDialogState {
   confirmationNumber: string
   cost: string
   costCurrency: BookingCurrency
-  bookingNotes: string
+  rooms: string[]
   bookingScreenshots: StopPhoto[]
   checkInDate: string
   checkOutDate: string
@@ -152,6 +154,76 @@ function datesOverlapStay(
   return aStart < effBEnd && bStart < effAEnd
 }
 
+interface PdfAutofillBannerState {
+  running: boolean
+  progress?: string
+  message?: string
+  tone?: 'success' | 'warning' | 'error'
+}
+
+function formatPdfAutofillFeedback(
+  result: {
+    rooms: string[]
+    cost: string | null
+    costCurrency: BookingCurrency | null
+    pdfCount: number
+    readablePdfCount: number
+    mixedCurrencyNote?: string
+  },
+  context: 'dialog' | 'card',
+): { message: string; tone: 'success' | 'warning' } {
+  const pdfLabel = `${result.pdfCount} PDF${result.pdfCount === 1 ? '' : 's'}`
+  if (result.readablePdfCount === 0) {
+    return {
+      tone: 'warning',
+      message: `${result.pdfCount === 1 ? 'This PDF looks' : 'These PDFs look'} like scanned images (no selectable text), so room type and cost couldn't be read automatically. Please enter them manually.`,
+    }
+  }
+
+  const roomCount = result.rooms.length
+  const formattedCost =
+    result.cost && result.costCurrency
+      ? formatBookingCost({
+          cost: result.cost,
+          costCurrency: result.costCurrency,
+        })
+      : null
+
+  const parts: string[] = []
+  if (roomCount > 0) {
+    parts.push(`${roomCount} room${roomCount === 1 ? '' : 's'}`)
+  }
+  if (formattedCost) {
+    parts.push(`total cost ${formattedCost}`)
+  }
+
+  if (parts.length === 0) {
+    return {
+      tone: 'warning',
+      message: `Read ${pdfLabel}, but couldn't recognize a room type or S$/¥ cost. Please enter them manually.`,
+    }
+  }
+
+  const missingNote =
+    roomCount === 0
+      ? ' (room type not detected — please enter it manually)'
+      : !formattedCost
+        ? ' (no S$/¥ cost found — please enter cost manually)'
+        : ''
+  const reviewHint =
+    context === 'dialog'
+      ? ' Please review and tap Save Changes.'
+      : ' Please review the filled details.'
+  const mixedSuffix = result.mixedCurrencyNote
+    ? ` ${result.mixedCurrencyNote}`
+    : ''
+
+  return {
+    tone: 'success',
+    message: `Auto-filled ${parts.join(' and ')} from ${pdfLabel}${missingNote}.${reviewHint}${mixedSuffix}`,
+  }
+}
+
 export function AccommodationsSection({
   bundle,
   onChange,
@@ -159,6 +231,12 @@ export function AccommodationsSection({
 }: AccommodationsSectionProps) {
   const { days, accommodations } = bundle
   const [dialog, setDialog] = useState<AccommodationDialogState | null>(null)
+  const [dialogPdfAutofill, setDialogPdfAutofill] =
+    useState<PdfAutofillBannerState | null>(null)
+  const [cardPdfAutofillById, setCardPdfAutofillById] = useState<
+    Record<string, PdfAutofillBannerState>
+  >({})
+  const localPdfFilesRef = useRef<Map<string, Blob>>(new Map())
   const [recalculating, setRecalculating] = useState(false)
   const [bulkCrawlMenuOpen, setBulkCrawlMenuOpen] = useState(false)
   const bulkMenuRef = useRef<HTMLDivElement>(null)
@@ -488,6 +566,7 @@ export function AccommodationsSection({
 
   const openAddDialog = () => {
     const defaults = pickDefaultLodgingDates(days, accommodations)
+    setDialogPdfAutofill(null)
     setDialog({
       mode: 'add',
       name: '',
@@ -503,7 +582,7 @@ export function AccommodationsSection({
       confirmationNumber: '',
       cost: '',
       costCurrency: DEFAULT_BOOKING_CURRENCY,
-      bookingNotes: '',
+      rooms: [''],
       bookingScreenshots: [],
       checkInDate: defaults.checkInDate,
       checkOutDate: defaults.checkOutDate,
@@ -515,6 +594,8 @@ export function AccommodationsSection({
     const bounds = getAccommodationDateBounds(acc, days)
     const coords = getAccommodationCoords(acc, days)
     const loc = getAccommodationLocationLabel(acc)
+    const parsedRooms = parseAccommodationRooms(acc.bookingNotes)
+    setDialogPdfAutofill(null)
     setDialog({
       mode: 'edit',
       accommodationId: acc.id,
@@ -531,7 +612,7 @@ export function AccommodationsSection({
       confirmationNumber: acc.confirmationNumber ?? '',
       cost: acc.cost ?? '',
       costCurrency: normalizeBookingCurrency(acc.costCurrency),
-      bookingNotes: acc.bookingNotes ?? '',
+      rooms: parsedRooms.rooms.length > 0 ? parsedRooms.rooms : [''],
       bookingScreenshots: getBookingScreenshots(
         acc.bookingScreenshots,
         acc.name,
@@ -539,6 +620,180 @@ export function AccommodationsSection({
       checkInDate: bounds.checkInIso,
       checkOutDate: bounds.checkOutIso || bounds.checkInIso,
       defaultTransitMode: normalizeSimpleTransitMode(acc.defaultTransitMode),
+    })
+  }
+
+  const handleAutofillDialogFromPdfs = async (
+    attachments: StopPhoto[],
+    uploadedPairs?: { file: File; attachment: StopPhoto }[],
+  ) => {
+    if (uploadedPairs) {
+      for (const pair of uploadedPairs) {
+        localPdfFilesRef.current.set(pair.attachment.url, pair.file)
+      }
+    }
+    const pdfCount = attachments.filter((shot) => shot.kind === 'pdf').length
+    if (pdfCount === 0) return
+
+    setDialogPdfAutofill({
+      running: true,
+      progress:
+        pdfCount > 1
+          ? `Reading ${pdfCount} PDFs for room types & cost...`
+          : 'Reading room details & cost from PDF...',
+    })
+    try {
+      const { readHotelBookingFromPdfAttachments } = await import(
+        '../../utils/bookingPdfReader'
+      )
+      const result = await readHotelBookingFromPdfAttachments(attachments, {
+        localFilesByUrl: localPdfFilesRef.current,
+        onProgress: (progress) =>
+          setDialogPdfAutofill((prev) =>
+            prev?.running ? { ...prev, progress } : prev,
+          ),
+      })
+
+      if (result.rooms.length > 0 || (result.cost && result.costCurrency)) {
+        setDialog((prev) => {
+          if (!prev) return null
+          return {
+            ...prev,
+            rooms: result.rooms.length > 0 ? result.rooms : prev.rooms,
+            cost: result.cost ?? prev.cost,
+            costCurrency: result.costCurrency ?? prev.costCurrency,
+          }
+        })
+      }
+
+      const feedback = formatPdfAutofillFeedback(result, 'dialog')
+      setDialogPdfAutofill({
+        running: false,
+        message: feedback.message,
+        tone: feedback.tone,
+      })
+    } catch (err) {
+      setDialogPdfAutofill({
+        running: false,
+        tone: 'error',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Could not read room details from the uploaded PDF.',
+      })
+    }
+  }
+
+  const handleAutofillCardFromPdfs = async (
+    acc: AccommodationInfo,
+    attachments: StopPhoto[],
+    uploadedPairs?: { file: File; attachment: StopPhoto }[],
+  ) => {
+    if (uploadedPairs) {
+      for (const pair of uploadedPairs) {
+        localPdfFilesRef.current.set(pair.attachment.url, pair.file)
+      }
+    }
+    const pdfCount = attachments.filter((shot) => shot.kind === 'pdf').length
+    if (pdfCount === 0) return
+
+    setCardPdfAutofillById((prev) => ({
+      ...prev,
+      [acc.id]: {
+        running: true,
+        progress:
+          pdfCount > 1
+            ? `Reading ${pdfCount} PDFs...`
+            : 'Reading rooms & cost from PDF...',
+      },
+    }))
+    try {
+      const { readHotelBookingFromPdfAttachments } = await import(
+        '../../utils/bookingPdfReader'
+      )
+      const result = await readHotelBookingFromPdfAttachments(attachments, {
+        localFilesByUrl: localPdfFilesRef.current,
+        onProgress: (progress) =>
+          setCardPdfAutofillById((prev) => ({
+            ...prev,
+            [acc.id]: { running: true, progress },
+          })),
+      })
+
+      const nextNotes =
+        result.rooms.length > 0
+          ? serializeAccommodationRooms(result.rooms)
+          : undefined
+      if (nextNotes || (result.cost && result.costCurrency)) {
+        onChange((prev) => ({
+          ...prev,
+          accommodations: prev.accommodations.map((a) =>
+            a.id === acc.id
+              ? {
+                  ...a,
+                  ...(nextNotes ? { bookingNotes: nextNotes } : {}),
+                  ...(result.cost && result.costCurrency
+                    ? { cost: result.cost, costCurrency: result.costCurrency }
+                    : {}),
+                }
+              : a,
+          ),
+        }))
+      }
+
+      const feedback = formatPdfAutofillFeedback(result, 'card')
+      setCardPdfAutofillById((prev) => ({
+        ...prev,
+        [acc.id]: {
+          running: false,
+          message: feedback.message,
+          tone: feedback.tone,
+        },
+      }))
+    } catch (err) {
+      setCardPdfAutofillById((prev) => ({
+        ...prev,
+        [acc.id]: {
+          running: false,
+          tone: 'error',
+          message:
+            err instanceof Error
+              ? err.message
+              : 'Could not read room details from the uploaded PDF.',
+        },
+      }))
+    }
+  }
+
+  const handleRoomChange = (index: number, value: string) => {
+    setDialog((prev) => {
+      if (!prev) return null
+      const nextRooms = [...prev.rooms]
+      nextRooms[index] = value
+      return { ...prev, rooms: nextRooms }
+    })
+  }
+
+  const handleAddRoom = () => {
+    let nextIndex = 1
+    setDialog((prev) => {
+      if (!prev) return null
+      nextIndex = prev.rooms.length + 1
+      return { ...prev, rooms: [...prev.rooms, ''] }
+    })
+    window.requestAnimationFrame(() => {
+      const nextInput = document.getElementById(
+        `acc-dialog-room-${nextIndex}`,
+      ) as HTMLInputElement | null
+      nextInput?.focus()
+    })
+  }
+
+  const handleRemoveRoom = (index: number) => {
+    setDialog((prev) => {
+      if (!prev) return null
+      const nextRooms = prev.rooms.filter((_, i) => i !== index)
+      return { ...prev, rooms: nextRooms.length > 0 ? nextRooms : [''] }
     })
   }
 
@@ -613,7 +868,7 @@ export function AccommodationsSection({
     )
     const cleanConfirmation = dialog.confirmationNumber.trim()
     const cleanCost = dialog.cost.trim()
-    const cleanBookingNotes = dialog.bookingNotes.trim()
+    const cleanBookingNotes = serializeAccommodationRooms(dialog.rooms)
 
     const nextAcc: AccommodationInfo = {
       id: savedId,
@@ -635,7 +890,7 @@ export function AccommodationsSection({
       confirmationNumber: cleanConfirmation || undefined,
       cost: cleanCost || undefined,
       costCurrency: cleanCost ? dialog.costCurrency : undefined,
-      bookingNotes: cleanBookingNotes || undefined,
+      bookingNotes: cleanBookingNotes,
       bookingScreenshots:
         normalizedScreenshots.length > 0 ? normalizedScreenshots : undefined,
       defaultTransitMode: dialog.defaultTransitMode,
@@ -1040,25 +1295,46 @@ export function AccommodationsSection({
                   </div>
                 )}
 
-                {/* Booking Reference & Notes (if filled) */}
-                {(acc.confirmationNumber?.trim() || acc.bookingNotes?.trim()) && (
-                  <div className="mt-2 space-y-1">
-                    {acc.confirmationNumber?.trim() && (
-                      <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE8EB] bg-[#F4FAFB] px-2.5 py-1 text-[11px] font-semibold text-[#0F766E]">
-                        <Hash className="h-3 w-3 shrink-0" />
-                        <span>Ref: {acc.confirmationNumber.trim()}</span>
-                      </div>
-                    )}
-                    {acc.bookingNotes?.trim() && (
-                      <div className="flex items-start gap-1.5 text-xs text-[#475569]">
-                        <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#64748B]" />
-                        <span className="min-w-0 break-words">
-                          {acc.bookingNotes.trim()}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-                )}
+                {/* Booking Reference & Room Details (if filled) */}
+                {(acc.confirmationNumber?.trim() || acc.bookingNotes?.trim()) && (() => {
+                  const parsedRooms = parseAccommodationRooms(acc.bookingNotes)
+                  return (
+                    <div className="mt-2 space-y-1.5">
+                      {acc.confirmationNumber?.trim() && (
+                        <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE8EB] bg-[#F4FAFB] px-2.5 py-1 text-[11px] font-semibold text-[#0F766E]">
+                          <Hash className="h-3 w-3 shrink-0" />
+                          <span>Ref: {acc.confirmationNumber.trim()}</span>
+                        </div>
+                      )}
+                      {parsedRooms.structured && parsedRooms.rooms.length > 0 ? (
+                        <div className="space-y-1">
+                          {parsedRooms.rooms.map((roomText, rIdx) => (
+                            <div
+                              key={rIdx}
+                              className="flex items-start gap-2 text-xs text-[#475569]"
+                            >
+                              <span className="shrink-0 rounded-md bg-[#F1F5F9] px-1.5 py-0.5 text-[10.5px] font-bold text-[#334155]">
+                                Room {rIdx + 1}
+                              </span>
+                              <span className="min-w-0 break-words pt-0.5">
+                                {roomText}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        acc.bookingNotes?.trim() && (
+                          <div className="flex items-start gap-1.5 text-xs text-[#475569]">
+                            <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#64748B]" />
+                            <span className="min-w-0 break-words whitespace-pre-line">
+                              {acc.bookingNotes.trim()}
+                            </span>
+                          </div>
+                        )
+                      )}
+                    </div>
+                  )
+                })()}
 
                 {/* Accommodation Cover Photo Preview */}
                 {coverPhoto && resolveStopImageUrl(coverPhoto.url) && (
@@ -1099,7 +1375,7 @@ export function AccommodationsSection({
                 )}
 
                 {/* Quick Booking Confirmation Screenshot Uploader */}
-                <div className="mt-3">
+                <div className="mt-3 space-y-2">
                   <BookingScreenshotUploader
                     compact
                     screenshots={acc.bookingScreenshots ?? []}
@@ -1107,8 +1383,80 @@ export function AccommodationsSection({
                     onChange={(nextShots) =>
                       handleQuickScreenshotsChange(acc, nextShots)
                     }
+                    onPdfFilesUploaded={(uploaded, allShots) => {
+                      void handleAutofillCardFromPdfs(acc, allShots, uploaded)
+                    }}
                     onOpenPublishSettings={onOpenPublish}
                   />
+
+                  {(() => {
+                    const cardPdfs = (acc.bookingScreenshots ?? []).filter(
+                      (s) => s.kind === 'pdf',
+                    )
+                    const cardStatus = cardPdfAutofillById[acc.id]
+                    if (cardPdfs.length === 0 && !cardStatus) return null
+                    return (
+                      <div className="space-y-1.5">
+                        {cardPdfs.length > 0 && (
+                          <button
+                            type="button"
+                            disabled={Boolean(cardStatus?.running)}
+                            onClick={() =>
+                              void handleAutofillCardFromPdfs(
+                                acc,
+                                acc.bookingScreenshots ?? [],
+                              )
+                            }
+                            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-[#1E7A6E]/35 bg-[#1E7A6E]/8 px-3 py-1.5 text-xs font-semibold text-[#1E7A6E] transition-colors hover:bg-[#1E7A6E]/14 disabled:opacity-60 sm:min-h-[34px]"
+                          >
+                            {cardStatus?.running ? (
+                              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                            ) : (
+                              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                            )}
+                            <span>
+                              {cardStatus?.running
+                                ? cardStatus.progress || 'Reading PDF...'
+                                : `Auto-fill Rooms & Cost from ${
+                                    cardPdfs.length === 1
+                                      ? 'PDF'
+                                      : `${cardPdfs.length} PDFs`
+                                  }`}
+                            </span>
+                          </button>
+                        )}
+
+                        {cardStatus && !cardStatus.running && cardStatus.message && (
+                          <div
+                            role="status"
+                            className={`flex items-start justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] leading-snug ${
+                              cardStatus.tone === 'error'
+                                ? 'border-red-200 bg-red-50 text-red-800'
+                                : cardStatus.tone === 'warning'
+                                  ? 'border-amber-200 bg-amber-50 text-amber-900'
+                                  : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                            }`}
+                          >
+                            <span className="min-w-0">{cardStatus.message}</span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setCardPdfAutofillById((prev) => {
+                                  const next = { ...prev }
+                                  delete next[acc.id]
+                                  return next
+                                })
+                              }
+                              className="shrink-0 rounded p-0.5 opacity-70 hover:bg-black/5 hover:opacity-100"
+                              aria-label="Dismiss PDF auto-fill message"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })()}
                 </div>
 
                 {/* Footer: Transit Mode & Card Actions */}
@@ -1393,15 +1741,92 @@ export function AccommodationsSection({
 
               {/* Booking Confirmation & Screenshots (Optional) */}
               <div className="space-y-3 rounded-xl border border-[#DCE2EC] bg-white p-3.5">
-                <div>
-                  <div className="text-xs font-bold text-[#111827]">
-                    Booking Confirmation Details (Optional)
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-bold text-[#111827]">
+                      Booking Confirmation Details (Optional)
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-[#64748B]">
+                      Add your booking reference, cost, room details, and
+                      confirmation screenshots so travelers can view them in the
+                      main app.
+                    </p>
                   </div>
-                  <p className="mt-0.5 text-[11px] text-[#64748B]">
-                    Add your booking reference, room notes, and confirmation
-                    screenshots so travelers can view them in the main app.
-                  </p>
+
+                  {(() => {
+                    const pdfCount = dialog.bookingScreenshots.filter(
+                      (s) => s.kind === 'pdf',
+                    ).length
+                    if (pdfCount === 0) return null
+                    return (
+                      <button
+                        id="acc-dialog-autofill-pdf-btn"
+                        type="button"
+                        disabled={Boolean(dialogPdfAutofill?.running)}
+                        onClick={() =>
+                          void handleAutofillDialogFromPdfs(
+                            dialog.bookingScreenshots,
+                          )
+                        }
+                        className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-[#1E7A6E]/35 bg-[#1E7A6E]/8 px-3 py-1.5 text-xs font-semibold text-[#1E7A6E] transition-colors hover:bg-[#1E7A6E]/14 disabled:opacity-60 sm:min-h-[34px]"
+                      >
+                        {dialogPdfAutofill?.running ? (
+                          <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+                        ) : (
+                          <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                        )}
+                        <span>
+                          {dialogPdfAutofill?.running
+                            ? dialogPdfAutofill.progress || 'Reading PDF...'
+                            : `Auto-fill from ${
+                                pdfCount === 1 ? 'PDF' : `${pdfCount} PDFs`
+                              }`}
+                        </span>
+                      </button>
+                    )
+                  })()}
                 </div>
+
+                {dialogPdfAutofill &&
+                  (dialogPdfAutofill.running || dialogPdfAutofill.message) && (
+                    <div
+                      id="acc-dialog-pdf-autofill-status"
+                      role="status"
+                      className={`flex items-start justify-between gap-2 rounded-xl border px-3 py-2 text-[11px] leading-snug ${
+                        dialogPdfAutofill.running
+                          ? 'border-sky-200 bg-sky-50 text-sky-900'
+                          : dialogPdfAutofill.tone === 'error'
+                            ? 'border-red-200 bg-red-50 text-red-800'
+                            : dialogPdfAutofill.tone === 'warning'
+                              ? 'border-amber-200 bg-amber-50 text-amber-900'
+                              : 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-start gap-2">
+                        {dialogPdfAutofill.running ? (
+                          <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin" />
+                        ) : (
+                          <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        )}
+                        <span className="min-w-0">
+                          {dialogPdfAutofill.running
+                            ? dialogPdfAutofill.progress ||
+                              'Reading room details & cost from PDF...'
+                            : dialogPdfAutofill.message}
+                        </span>
+                      </div>
+                      {!dialogPdfAutofill.running && (
+                        <button
+                          type="button"
+                          onClick={() => setDialogPdfAutofill(null)}
+                          className="shrink-0 rounded p-0.5 opacity-70 hover:bg-black/5 hover:opacity-100"
+                          aria-label="Dismiss PDF auto-fill message"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
 
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <div>
@@ -1445,22 +1870,53 @@ export function AccommodationsSection({
                   />
                 </div>
 
-                <div>
-                  <label htmlFor="acc-dialog-notes" className={LABEL_CLS}>
-                    Room / Check-in Notes
-                  </label>
-                  <textarea
-                    id="acc-dialog-notes"
-                    rows={2}
-                    value={dialog.bookingNotes}
-                    onChange={(e) =>
-                      setDialog((prev) =>
-                        prev ? { ...prev, bookingNotes: e.target.value } : null,
-                      )
-                    }
-                    placeholder="e.g. 2 Twin Rooms, breakfast included, free parking"
-                    className={TEXTAREA_CLS}
-                  />
+                <div className="space-y-2">
+                  {dialog.rooms.map((room, idx) => (
+                    <div key={idx} className="flex items-center gap-2.5">
+                      <label
+                        htmlFor={`acc-dialog-room-${idx + 1}`}
+                        className="w-16 shrink-0 text-[11px] font-semibold tracking-wide text-[#475569] uppercase sm:w-[68px]"
+                      >
+                        Room {idx + 1}
+                      </label>
+                      <input
+                        id={`acc-dialog-room-${idx + 1}`}
+                        type="text"
+                        value={room}
+                        onChange={(e) => handleRoomChange(idx, e.target.value)}
+                        placeholder={
+                          idx === 0
+                            ? 'e.g. Twin Room, breakfast included'
+                            : `Room ${idx + 1} details`
+                        }
+                        className={`${INPUT_CLS} min-h-[44px] min-w-0 flex-1 sm:min-h-[38px]`}
+                      />
+                      {dialog.rooms.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveRoom(idx)}
+                          aria-label={`Remove Room ${idx + 1}`}
+                          title={`Remove Room ${idx + 1}`}
+                          className="flex h-[44px] w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[#E5E9F0] bg-[#FAFBFD] text-[#64748B] transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 sm:h-[38px] sm:w-[38px]"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+
+                  <div>
+                    <button
+                      id="acc-dialog-add-room-btn"
+                      type="button"
+                      onClick={handleAddRoom}
+                      aria-label="Add another room"
+                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-dashed border-[#1E7A6E] bg-[#1E7A6E]/5 px-3.5 py-2 text-xs font-bold text-[#1E7A6E] transition-colors hover:bg-[#1E7A6E]/10 sm:min-h-[36px]"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      <span>Add Room</span>
+                    </button>
+                  </div>
                 </div>
 
                 <BookingScreenshotUploader
@@ -1473,6 +1929,9 @@ export function AccommodationsSection({
                         : null,
                     )
                   }
+                  onPdfFilesUploaded={(uploaded, allShots) => {
+                    void handleAutofillDialogFromPdfs(allShots, uploaded)
+                  }}
                   onOpenPublishSettings={
                     onOpenPublish
                       ? () => {
