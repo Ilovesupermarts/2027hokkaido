@@ -436,30 +436,23 @@ export function PdfDocumentViewer({
     }
   }, [isPanning])
 
-  const pageAreaHeightCls = maximized
-    ? 'h-[calc(100dvh-124px)] sm:h-[calc(100dvh-134px)]'
-    : 'h-[calc(100dvh-158px)] sm:h-[calc(100dvh-168px)]'
-
-
   return (
     <div
-      className={`flex flex-col ${
+      className={`flex h-full flex-col ${
         maximized
-          ? 'w-[calc(100vw-28px)] max-w-[1100px] sm:w-[calc(100vw-56px)]'
-          : 'w-[calc(100vw-56px)] max-w-[920px] sm:w-[calc(100vw-112px)]'
+          ? 'w-[calc(100vw-16px)] max-w-[1100px] sm:w-[calc(100vw-128px)]'
+          : 'w-[calc(100vw-24px)] max-w-[920px] sm:w-[calc(100vw-128px)]'
       }`}
     >
       {/* Scrollable, zoomable page area */}
       {isNative || mode === 'images' ? (
-        <div className="relative">
+        <div className="relative min-h-0 flex-1">
         {hasPages && (
           <div
             data-lightbox-controls="true"
             data-testid="pdf-zoom-pill"
             aria-hidden={zoomLabelVisible || mouseActive ? undefined : true}
-            className={`absolute z-10 flex items-center gap-0.5 rounded-full bg-[#1f1f1f]/85 p-1 text-white shadow-lg backdrop-blur-sm transition-opacity duration-300 ${
-              maximized ? 'top-16 right-3 sm:top-3 sm:right-16' : 'top-3 right-3'
-            } ${
+            className={`absolute top-3 right-3 z-10 flex items-center gap-0.5 rounded-full bg-[#1f1f1f]/85 p-1 text-white shadow-lg backdrop-blur-sm transition-opacity duration-300 ${
               zoomLabelVisible || mouseActive
                 ? 'opacity-100'
                 : 'pointer-events-none opacity-0'
@@ -523,7 +516,7 @@ export function PdfDocumentViewer({
               e.clientY - rect.top,
             )
           }}
-          className={`overflow-auto overscroll-contain rounded-[4px] bg-[#e6e2d9] ${pageAreaHeightCls} ${
+          className={`h-full overflow-auto overscroll-contain rounded-lg bg-[#e6e2d9] shadow-[0_20px_60px_rgba(0,0,0,0.65)] ring-1 ring-white/10 sm:rounded-xl ${
             mode === 'images'
               ? isPanning
                 ? 'cursor-grabbing'
@@ -595,9 +588,7 @@ export function PdfDocumentViewer({
         </div>
         </div>
       ) : mode === 'embed' && doc.embedUrl ? (
-        <div
-          className={`overflow-hidden rounded-[4px] bg-[#e6e2d9] ${pageAreaHeightCls}`}
-        >
+        <div className="min-h-0 flex-1 overflow-hidden rounded-lg bg-[#e6e2d9] shadow-[0_20px_60px_rgba(0,0,0,0.65)] ring-1 ring-white/10 sm:rounded-xl">
           <iframe
             src={doc.embedUrl}
             title={`${title} PDF viewer`}
@@ -607,7 +598,7 @@ export function PdfDocumentViewer({
           />
         </div>
       ) : (
-        <div className="flex min-h-40 items-center justify-center rounded-[4px] bg-[#f4f1ea] px-4 py-4 text-center text-sm font-medium text-[#334155]">
+        <div className="flex min-h-40 items-center justify-center rounded-xl bg-[#f4f1ea] px-4 py-4 text-center text-sm font-medium text-[#334155] shadow-[0_20px_50px_rgba(0,0,0,0.55)]">
           {fallbackReason ?? 'PDF preview unavailable'}
         </div>
       )}
