@@ -628,7 +628,7 @@ export function ItineraryMap({
       const cardHeight = infoCardRef.current?.offsetHeight ?? 0
       const bottomPad =
         cardHeight > 0
-          ? Math.min(Math.round(el.clientHeight * 0.56), cardHeight + 28)
+          ? Math.min(Math.round(el.clientHeight * 0.62), cardHeight + 28)
           : 76
 
       if (pts.length === 1) {
@@ -1911,7 +1911,7 @@ export function ItineraryMap({
 
       {/* Bottom Floating Info Card (wide, unblocked, unified with stepper) */}
       {isAnyInfoCardOpen && (
-        <div className="pointer-events-none absolute inset-x-2.5 bottom-4 z-[450] flex max-h-[56%] justify-center sm:inset-x-3 sm:bottom-5">
+        <div className="pointer-events-none absolute inset-x-2.5 bottom-4 z-[450] flex max-h-[66%] justify-center sm:inset-x-3 sm:bottom-5 sm:max-h-[60%]">
           {compactMobile ? (
             /* Compact single-row pill in phone portrait Split view (full details already visible in Timeline below) */
             <div
@@ -2017,54 +2017,52 @@ export function ItineraryMap({
                 aria-hidden="true"
               />
 
-              {/* Card Header: Stop #, Day, Full Place Name, Address & Close */}
-              <div className="flex shrink-0 items-start gap-2.5 px-3.5 pt-3 pb-2">
-                <span
-                  className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold text-white shadow-2xs"
-                  style={{ backgroundColor: stopCardMeta.pinColor }}
-                  aria-label={`Stop ${stopCardMeta.pinNum}`}
-                >
-                  {stopCardMeta.pinNum}
-                </span>
+              {/* Scrollable Card Content: Header + Photo + Description */}
+              <div
+                data-testid="map-info-card-body"
+                className="thin-scrollbar min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain"
+              >
+                {/* Card Header: Stop #, Day, Full Place Name, Address & Close */}
+                <div className="flex items-start gap-2.5 px-3.5 pt-2.5 pb-2">
+                  <span
+                    className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold text-white shadow-2xs"
+                    style={{ backgroundColor: stopCardMeta.pinColor }}
+                    aria-label={`Stop ${stopCardMeta.pinNum}`}
+                  >
+                    {stopCardMeta.pinNum}
+                  </span>
 
-                <div className="min-w-0 flex-1">
-                  <div className="text-[0.6875rem] font-semibold text-[var(--wada-ink-muted)]">
-                    {stopCardMeta.badgeLabel}
-                  </div>
-                  <h3 className="font-display text-[0.9375rem] leading-snug font-bold text-[var(--wada-ink)]">
-                    {formatNoOrphans(stopCardMeta.stop.title, {
-                      mode: 'title',
-                    })}
-                  </h3>
-                  {stopCardMeta.locationLabel && (
-                    <p className="mt-0.5 line-clamp-1 text-xs leading-snug text-[var(--wada-ink-muted)]">
-                      {formatNoOrphans(stopCardMeta.locationLabel, {
-                        mode: 'body',
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[0.6875rem] font-semibold text-[var(--wada-ink-muted)]">
+                      {stopCardMeta.badgeLabel}
+                    </div>
+                    <h3 className="font-display text-[0.9375rem] leading-snug font-bold text-[var(--wada-ink)]">
+                      {formatNoOrphans(stopCardMeta.stop.title, {
+                        mode: 'title',
                       })}
-                    </p>
-                  )}
+                    </h3>
+                    {stopCardMeta.locationLabel && (
+                      <p className="mt-0.5 line-clamp-1 text-xs leading-snug text-[var(--wada-ink-muted)]">
+                        {formatNoOrphans(stopCardMeta.locationLabel, {
+                          mode: 'body',
+                        })}
+                      </p>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={dismissInfoCard}
+                    className="-mt-1 -mr-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--wada-ink-muted)] transition-colors hover:bg-black/6 hover:text-[var(--wada-ink)] active:bg-black/10"
+                    aria-label="Close place details"
+                  >
+                    <X className="h-4.5 w-4.5" />
+                  </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={dismissInfoCard}
-                  className="-mt-1 -mr-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--wada-ink-muted)] transition-colors hover:bg-black/6 hover:text-[var(--wada-ink)] active:bg-black/10"
-                  aria-label="Close place details"
-                >
-                  <X className="h-4.5 w-4.5" />
-                </button>
-              </div>
-
-              {/* Card Body: Photo + Scrollable Description (side-by-side when both exist) */}
-              {(stopCardMeta.hasCoverPhoto || selectedStopSummaryHtml) && (
-                <div className="min-h-0 flex-1 overflow-hidden px-3.5 pb-2.5">
-                  <div
-                    className={
-                      stopCardMeta.hasCoverPhoto && selectedStopSummaryHtml
-                        ? 'flex items-start gap-3'
-                        : ''
-                    }
-                  >
+                {/* Photo + Description */}
+                {(stopCardMeta.hasCoverPhoto || selectedStopSummaryHtml) && (
+                  <div className="space-y-2 px-3.5 pb-2.5">
                     {stopCardMeta.hasCoverPhoto && stopCardMeta.coverPhoto && (
                       <button
                         type="button"
@@ -2072,11 +2070,7 @@ export function ItineraryMap({
                           openStopPhotosLightbox(stopCardMeta.stop)
                         }
                         aria-label={`View full size photo of ${stopCardMeta.stop.title}`}
-                        className={`group relative block shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-[var(--wada-border)] bg-black/5 ${
-                          selectedStopSummaryHtml
-                            ? 'h-[88px] w-[108px] sm:h-[96px] sm:w-[126px]'
-                            : 'h-[108px] w-full'
-                        }`}
+                        className="group relative block h-[124px] w-full cursor-zoom-in overflow-hidden rounded-xl border border-[var(--wada-border)] bg-black/5 sm:h-[140px]"
                       >
                         <StopPhotoImg
                           rawUrl={stopCardMeta.coverPhoto.url}
@@ -2102,37 +2096,37 @@ export function ItineraryMap({
 
                     {selectedStopSummaryHtml && (
                       <div
-                        className="overview-richtext popup-richtext thin-scrollbar min-w-0 flex-1 overflow-y-auto overscroll-contain pr-1 pb-1"
+                        className="overview-richtext popup-richtext min-w-0 pr-0.5 pb-0.5"
                         dangerouslySetInnerHTML={{
                           __html: selectedStopSummaryHtml,
                         }}
                       />
                     )}
                   </div>
-                </div>
-              )}
+                )}
+              </div>
 
               {/* Card Footer: Unified Stop Stepper + Open Google Maps */}
-              <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--wada-border)] bg-[var(--wada-surface-subtle)]/70 px-2.5 py-1.5">
+              <div className="flex shrink-0 items-center justify-between gap-1.5 border-t border-[var(--wada-border)] bg-[var(--wada-surface-subtle)]/70 px-2.5 py-1.5">
                 {flatVisibleStops.length > 1 ? (
                   <div className="flex shrink-0 items-center gap-0.5">
                     <button
                       id="map-prev-stop-btn"
                       type="button"
                       onClick={() => handleStep(-1)}
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--wada-ink)] transition-colors hover:bg-black/6 active:bg-black/10"
+                      className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl text-[var(--wada-ink)] transition-colors hover:bg-black/6 active:bg-black/10"
                       aria-label="Previous stop"
                     >
                       <ChevronLeft className="h-4.5 w-4.5" />
                     </button>
-                    <span className="shrink-0 px-1 text-center font-mono-code text-xs font-semibold whitespace-nowrap text-[var(--wada-ink-soft)]">
+                    <span className="shrink-0 px-0.5 text-center font-mono-code text-xs font-semibold whitespace-nowrap text-[var(--wada-ink-soft)]">
                       {selectedIndex + 1} / {flatVisibleStops.length}
                     </span>
                     <button
                       id="map-next-stop-btn"
                       type="button"
                       onClick={() => handleStep(1)}
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--wada-ink)] transition-colors hover:bg-black/6 active:bg-black/10"
+                      className="flex h-[40px] w-[40px] shrink-0 items-center justify-center rounded-xl text-[var(--wada-ink)] transition-colors hover:bg-black/6 active:bg-black/10"
                       aria-label="Next stop"
                     >
                       <ChevronRight className="h-4.5 w-4.5" />
@@ -2146,7 +2140,7 @@ export function ItineraryMap({
                   href={stopCardMeta.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold whitespace-nowrap transition-all hover:brightness-95 active:scale-[0.98]"
+                  className="inline-flex h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-xs font-bold whitespace-nowrap transition-all hover:brightness-95 active:scale-[0.98] sm:px-3"
                   style={{
                     backgroundColor: tokens.secondarySoft,
                     color: tokens.secondaryDeep,
@@ -2171,89 +2165,97 @@ export function ItineraryMap({
                 aria-hidden="true"
               />
 
-              <div className="flex shrink-0 items-start gap-2.5 px-3.5 pt-3 pb-2">
-                <span
-                  className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white shadow-2xs"
-                  style={{ backgroundColor: accCardMeta.color }}
-                  aria-hidden="true"
-                >
-                  <BedDouble className="h-4 w-4" />
-                </span>
-
-                <div className="min-w-0 flex-1">
-                  <div
-                    className="text-[0.6875rem] font-bold tracking-wide uppercase"
-                    style={{ color: accCardMeta.color }}
+              {/* Scrollable Card Content: Header + Photo */}
+              <div
+                data-testid="map-info-card-body"
+                className="thin-scrollbar min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain"
+              >
+                <div className="flex items-start gap-2.5 px-3.5 pt-2.5 pb-2">
+                  <span
+                    className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white shadow-2xs"
+                    style={{ backgroundColor: accCardMeta.color }}
+                    aria-hidden="true"
                   >
-                    {accCardMeta.roleLabel}
-                  </div>
-                  <h3 className="font-display text-[0.9375rem] leading-snug font-bold text-[var(--wada-ink)]">
-                    {formatNoOrphans(accCardMeta.acc.name, { mode: 'title' })}
-                  </h3>
-                  {accCardMeta.acc.dates && (
-                    <div className="mt-0.5 text-xs font-semibold text-[var(--wada-ink-soft)]">
-                      {formatNoOrphans(accCardMeta.acc.dates, { mode: 'body' })}
-                      {accCardMeta.acc.nights
-                        ? ` · ${accCardMeta.acc.nights}`
-                        : ''}
+                    <BedDouble className="h-4 w-4" />
+                  </span>
+
+                  <div className="min-w-0 flex-1">
+                    <div
+                      className="text-[0.6875rem] font-bold tracking-wide uppercase"
+                      style={{ color: accCardMeta.color }}
+                    >
+                      {accCardMeta.roleLabel}
                     </div>
-                  )}
-                  {accCardMeta.locationLabel && (
-                    <p className="mt-0.5 line-clamp-1 text-xs leading-snug text-[var(--wada-ink-muted)]">
-                      {formatNoOrphans(accCardMeta.locationLabel, {
-                        mode: 'body',
-                      })}
-                    </p>
-                  )}
-                </div>
+                    <h3 className="font-display text-[0.9375rem] leading-snug font-bold text-[var(--wada-ink)]">
+                      {formatNoOrphans(accCardMeta.acc.name, { mode: 'title' })}
+                    </h3>
+                    {accCardMeta.acc.dates && (
+                      <div className="mt-0.5 text-xs font-semibold text-[var(--wada-ink-soft)]">
+                        {formatNoOrphans(accCardMeta.acc.dates, {
+                          mode: 'body',
+                        })}
+                        {accCardMeta.acc.nights
+                          ? ` · ${accCardMeta.acc.nights}`
+                          : ''}
+                      </div>
+                    )}
+                    {accCardMeta.locationLabel && (
+                      <p className="mt-0.5 line-clamp-1 text-xs leading-snug text-[var(--wada-ink-muted)]">
+                        {formatNoOrphans(accCardMeta.locationLabel, {
+                          mode: 'body',
+                        })}
+                      </p>
+                    )}
+                  </div>
 
-                <button
-                  type="button"
-                  onClick={dismissInfoCard}
-                  className="-mt-1 -mr-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--wada-ink-muted)] transition-colors hover:bg-black/6 hover:text-[var(--wada-ink)] active:bg-black/10"
-                  aria-label="Close accommodation details"
-                >
-                  <X className="h-4.5 w-4.5" />
-                </button>
-              </div>
-
-              {accCardMeta.hasCoverPhoto && accCardMeta.coverPhoto && (
-                <div className="px-3.5 pb-2.5">
                   <button
                     type="button"
-                    onClick={() =>
-                      openAccommodationPhotosLightbox(accCardMeta.acc)
-                    }
-                    aria-label={`View full size photo of ${accCardMeta.acc.name}`}
-                    className="group relative block h-[104px] w-full cursor-zoom-in overflow-hidden rounded-xl border border-[var(--wada-border)] bg-black/5"
+                    onClick={dismissInfoCard}
+                    className="-mt-1 -mr-1.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--wada-ink-muted)] transition-colors hover:bg-black/6 hover:text-[var(--wada-ink)] active:bg-black/10"
+                    aria-label="Close accommodation details"
                   >
-                    <StopPhotoImg
-                      rawUrl={accCardMeta.coverPhoto.url}
-                      alt={
-                        accCardMeta.coverPhoto.alt?.trim() ||
-                        accCardMeta.acc.name
-                      }
-                      loading="lazy"
-                      onFinalError={() =>
-                        setFailedPhotoUrl(accCardMeta.coverPhoto?.url ?? null)
-                      }
-                      className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
-                    />
-                    {accCardMeta.photoCount > 1 && (
-                      <span className="absolute right-1.5 bottom-1.5 rounded-full bg-black/60 px-1.5 py-0.5 font-mono-code text-[0.625rem] font-semibold text-white">
-                        1 / {accCardMeta.photoCount}
-                      </span>
-                    )}
+                    <X className="h-4.5 w-4.5" />
                   </button>
                 </div>
-              )}
+
+                {accCardMeta.hasCoverPhoto && accCardMeta.coverPhoto && (
+                  <div className="px-3.5 pb-2.5">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openAccommodationPhotosLightbox(accCardMeta.acc)
+                      }
+                      aria-label={`View full size photo of ${accCardMeta.acc.name}`}
+                      className="group relative block h-[120px] w-full cursor-zoom-in overflow-hidden rounded-xl border border-[var(--wada-border)] bg-black/5 sm:h-[136px]"
+                    >
+                      <StopPhotoImg
+                        rawUrl={accCardMeta.coverPhoto.url}
+                        alt={
+                          accCardMeta.coverPhoto.alt?.trim() ||
+                          accCardMeta.acc.name
+                        }
+                        loading="lazy"
+                        onFinalError={() =>
+                          setFailedPhotoUrl(accCardMeta.coverPhoto?.url ?? null)
+                        }
+                        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
+                      />
+                      {accCardMeta.photoCount > 1 && (
+                        <span className="absolute right-1.5 bottom-1.5 rounded-full bg-black/60 px-1.5 py-0.5 font-mono-code text-[0.625rem] font-semibold text-white">
+                          1 / {accCardMeta.photoCount}
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
 
               <div className="flex shrink-0 items-center justify-end border-t border-[var(--wada-border)] bg-[var(--wada-surface-subtle)]/70 px-3 py-1.5">
                 <a
                   href={accCardMeta.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold whitespace-nowrap transition-all hover:brightness-95 active:scale-[0.98]"
+                  className="inline-flex h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-xs font-bold whitespace-nowrap transition-all hover:brightness-95 active:scale-[0.98] sm:px-3"
                   style={{
                     backgroundColor: tokens.secondarySoft,
                     color: tokens.secondaryDeep,
@@ -2278,125 +2280,114 @@ export function ItineraryMap({
                 aria-hidden="true"
               />
 
-              {/* Card Header: Violet Bookmark Icon, Optional Label, Title, Address & Close */}
-              <div className="flex shrink-0 items-start gap-2.5 px-3.5 pt-3 pb-2">
-                <span
-                  className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white shadow-2xs"
-                  style={{ backgroundColor: OPTIONAL_PIN_COLOR }}
-                  aria-hidden="true"
-                >
-                  <Bookmark className="h-3.5 w-3.5" fill="currentColor" />
-                </span>
+              {/* Scrollable Card Content: Header + Proximity Pills + Photo + Description */}
+              <div
+                data-testid="map-info-card-body"
+                className="thin-scrollbar min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain"
+              >
+                {/* Card Header: Violet Bookmark Icon, Optional Label, Title, Address & Close */}
+                <div className="flex items-start gap-2.5 px-3.5 pt-2.5 pb-2">
+                  <span
+                    className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white shadow-2xs"
+                    style={{ backgroundColor: OPTIONAL_PIN_COLOR }}
+                    aria-hidden="true"
+                  >
+                    <Bookmark className="h-3.5 w-3.5" fill="currentColor" />
+                  </span>
 
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span
-                      className="text-[0.6875rem] font-bold tracking-wide uppercase"
-                      style={{ color: OPTIONAL_PIN_COLOR }}
-                    >
-                      Optional Visit
-                    </span>
-                    {optCardMeta.purposeMeta && (
-                      <>
-                        <span
-                          className="text-[0.6875rem] text-[var(--wada-border-strong)]"
-                          aria-hidden="true"
-                        >
-                          ·
+                  <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 items-center gap-1.5 text-[0.6875rem] leading-tight">
+                      <span
+                        className="shrink-0 font-bold tracking-wide uppercase"
+                        style={{ color: OPTIONAL_PIN_COLOR }}
+                      >
+                        Optional Visit
+                      </span>
+                      {(optCardMeta.purposeMeta || optCardMeta.cityLabel) && (
+                        <span className="min-w-0 truncate font-semibold text-[var(--wada-ink-soft)]">
+                          ·{' '}
+                          {[
+                            optCardMeta.purposeMeta?.label,
+                            optCardMeta.cityLabel,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
                         </span>
-                        <span className="text-[0.6875rem] font-semibold text-[var(--wada-ink-soft)]">
-                          {optCardMeta.purposeMeta.label}
-                        </span>
-                      </>
-                    )}
-                    {optCardMeta.cityLabel && (
-                      <>
-                        <span
-                          className="text-[0.6875rem] text-[var(--wada-border-strong)]"
-                          aria-hidden="true"
-                        >
-                          ·
-                        </span>
-                        <span className="text-[0.6875rem] font-semibold text-[var(--wada-ink-muted)]">
-                          {optCardMeta.cityLabel}
-                        </span>
-                      </>
+                      )}
+                    </div>
+                    <h3 className="font-display text-[0.9375rem] leading-snug font-bold text-[var(--wada-ink)]">
+                      {formatNoOrphans(optCardMeta.visit.title, {
+                        mode: 'title',
+                      })}
+                    </h3>
+                    {optCardMeta.locationLabel && (
+                      <p className="mt-0.5 line-clamp-1 text-xs leading-snug text-[var(--wada-ink-muted)]">
+                        {formatNoOrphans(optCardMeta.locationLabel, {
+                          mode: 'body',
+                        })}
+                      </p>
                     )}
                   </div>
-                  <h3 className="font-display text-[0.9375rem] leading-snug font-bold text-[var(--wada-ink)]">
-                    {formatNoOrphans(optCardMeta.visit.title, {
-                      mode: 'title',
-                    })}
-                  </h3>
-                  {optCardMeta.locationLabel && (
-                    <p className="mt-0.5 line-clamp-1 text-xs leading-snug text-[var(--wada-ink-muted)]">
-                      {formatNoOrphans(optCardMeta.locationLabel, {
-                        mode: 'body',
-                      })}
-                    </p>
-                  )}
-                </div>
 
-                <button
-                  type="button"
-                  onClick={dismissInfoCard}
-                  className="-mt-1 -mr-1.5 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--wada-ink-muted)] transition-colors hover:bg-black/6 hover:text-[var(--wada-ink)] active:bg-black/10"
-                  aria-label="Close optional visit details"
-                >
-                  <X className="h-4.5 w-4.5" />
-                </button>
-              </div>
-
-              {/* Proximity Pills: Distance to nearest planned stop & user's live location */}
-              {(optCardMeta.nearestStop ||
-                optCardMeta.distanceFromUser !== null) && (
-                <div className="flex shrink-0 flex-wrap items-center gap-1.5 px-3.5 pb-2">
-                  {optCardMeta.nearestStop && (
-                    <span
-                      data-testid="optional-nearest-stop-distance"
-                      className="inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold"
-                      style={{
-                        backgroundColor: OPTIONAL_PIN_SOFT,
-                        color: OPTIONAL_PIN_COLOR,
-                      }}
-                    >
-                      <MapPin className="h-3 w-3 shrink-0" />
-                      <span className="truncate">
-                        {formatShortDistance(optCardMeta.nearestStop.distanceKm)}{' '}
-                        from Stop #{optCardMeta.nearestStop.stopNumber} (
-                        {optCardMeta.nearestStop.title})
-                      </span>
-                    </span>
-                  )}
-                  {optCardMeta.distanceFromUser !== null && (
-                    <span
-                      data-testid="optional-user-distance"
-                      className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold"
-                      style={{
-                        backgroundColor: USER_LOC_SOFT,
-                        color: USER_LOC_COLOR,
-                      }}
-                    >
-                      <LocateFixed className="h-3 w-3 shrink-0" />
-                      <span>
-                        {formatShortDistance(optCardMeta.distanceFromUser)} from
-                        you
-                      </span>
-                    </span>
-                  )}
-                </div>
-              )}
-
-              {/* Card Body: Photo + Scrollable Description */}
-              {(optCardMeta.hasCoverPhoto || selectedOptionalSummaryHtml) && (
-                <div className="min-h-0 flex-1 overflow-hidden px-3.5 pb-2.5">
-                  <div
-                    className={
-                      optCardMeta.hasCoverPhoto && selectedOptionalSummaryHtml
-                        ? 'flex items-start gap-3'
-                        : ''
-                    }
+                  <button
+                    type="button"
+                    onClick={dismissInfoCard}
+                    className="-mt-1 -mr-1.5 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--wada-ink-muted)] transition-colors hover:bg-black/6 hover:text-[var(--wada-ink)] active:bg-black/10"
+                    aria-label="Close optional visit details"
                   >
+                    <X className="h-4.5 w-4.5" />
+                  </button>
+                </div>
+
+                {/* Proximity Pills + Photo + Description */}
+                {(optCardMeta.nearestStop ||
+                  optCardMeta.distanceFromUser !== null ||
+                  optCardMeta.hasCoverPhoto ||
+                  selectedOptionalSummaryHtml) && (
+                  <div className="space-y-2 px-3.5 pb-2.5">
+                    {(optCardMeta.nearestStop ||
+                      optCardMeta.distanceFromUser !== null) && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {optCardMeta.nearestStop && (
+                          <span
+                            data-testid="optional-nearest-stop-distance"
+                            className="inline-flex max-w-full items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold"
+                            style={{
+                              backgroundColor: OPTIONAL_PIN_SOFT,
+                              color: OPTIONAL_PIN_COLOR,
+                            }}
+                          >
+                            <MapPin className="h-3 w-3 shrink-0" />
+                            <span className="truncate">
+                              {formatShortDistance(
+                                optCardMeta.nearestStop.distanceKm,
+                              )}{' '}
+                              from Stop #{optCardMeta.nearestStop.stopNumber} (
+                              {optCardMeta.nearestStop.title})
+                            </span>
+                          </span>
+                        )}
+                        {optCardMeta.distanceFromUser !== null && (
+                          <span
+                            data-testid="optional-user-distance"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold"
+                            style={{
+                              backgroundColor: USER_LOC_SOFT,
+                              color: USER_LOC_COLOR,
+                            }}
+                          >
+                            <LocateFixed className="h-3 w-3 shrink-0" />
+                            <span>
+                              {formatShortDistance(
+                                optCardMeta.distanceFromUser,
+                              )}{' '}
+                              from you
+                            </span>
+                          </span>
+                        )}
+                      </div>
+                    )}
+
                     {optCardMeta.hasCoverPhoto && optCardMeta.coverPhoto && (
                       <button
                         type="button"
@@ -2404,11 +2395,7 @@ export function ItineraryMap({
                           openOptionalVisitPhotosLightbox(optCardMeta.visit)
                         }
                         aria-label={`View full size photo of ${optCardMeta.visit.title}`}
-                        className={`group relative block shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-[var(--wada-border)] bg-black/5 ${
-                          selectedOptionalSummaryHtml
-                            ? 'h-[84px] w-[104px] sm:h-[96px] sm:w-[126px]'
-                            : 'h-[92px] w-full sm:h-[104px]'
-                        }`}
+                        className="group relative block h-[132px] w-full cursor-zoom-in overflow-hidden rounded-xl border border-[var(--wada-border)] bg-black/5 sm:h-[148px]"
                       >
                         <StopPhotoImg
                           rawUrl={optCardMeta.coverPhoto.url}
@@ -2434,15 +2421,15 @@ export function ItineraryMap({
 
                     {selectedOptionalSummaryHtml && (
                       <div
-                        className="overview-richtext popup-richtext thin-scrollbar min-w-0 flex-1 overflow-y-auto overscroll-contain pr-1 pb-1"
+                        className="overview-richtext popup-richtext min-w-0 pr-0.5 pb-0.5"
                         dangerouslySetInnerHTML={{
                           __html: selectedOptionalSummaryHtml,
                         }}
                       />
                     )}
                   </div>
-                </div>
-              )}
+                )}
+              </div>
 
               {/* Card Footer */}
               <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--wada-border)] bg-[var(--wada-surface-subtle)]/70 px-3 py-1.5">
@@ -2453,7 +2440,7 @@ export function ItineraryMap({
                   href={optCardMeta.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-bold whitespace-nowrap transition-all hover:brightness-95 active:scale-[0.98]"
+                  className="inline-flex h-[40px] shrink-0 items-center gap-1.5 rounded-xl px-2.5 text-xs font-bold whitespace-nowrap transition-all hover:brightness-95 active:scale-[0.98] sm:px-3"
                   style={{
                     backgroundColor: tokens.secondarySoft,
                     color: tokens.secondaryDeep,
