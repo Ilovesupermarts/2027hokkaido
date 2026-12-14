@@ -56,6 +56,10 @@ interface BookingScreenshotUploaderProps {
   screenshots: StopPhoto[]
   bookingLabel: string
   onChange: (next: StopPhoto[]) => void
+  onPdfFilesUploaded?: (
+    uploaded: { file: File; attachment: StopPhoto }[],
+    allScreenshots: StopPhoto[],
+  ) => void
   onOpenPublishSettings?: () => void
   compact?: boolean
 }
@@ -78,6 +82,7 @@ export function BookingScreenshotUploader({
   screenshots,
   bookingLabel,
   onChange,
+  onPdfFilesUploaded,
   onOpenPublishSettings,
   compact = false,
 }: BookingScreenshotUploaderProps) {
@@ -206,15 +211,16 @@ export function BookingScreenshotUploader({
     setUploading(true)
     setError(null)
     const added: StopPhoto[] = []
+    const addedPairs: { file: File; attachment: StopPhoto }[] = []
     try {
       for (let i = 0; i < pdfFiles.length; i += 1) {
         const prefix =
           pdfFiles.length > 1 ? `PDF ${i + 1} of ${pdfFiles.length}: ` : ''
-        added.push(
-          await uploadPdfFile(pdfFiles[i], i, (msg) =>
-            setUploadProgress(`${prefix}${msg}`),
-          ),
+        const attachment = await uploadPdfFile(pdfFiles[i], i, (msg) =>
+          setUploadProgress(`${prefix}${msg}`),
         )
+        added.push(attachment)
+        addedPairs.push({ file: pdfFiles[i], attachment })
       }
     } catch (err) {
       setError(
@@ -223,7 +229,12 @@ export function BookingScreenshotUploader({
     } finally {
       // Keep anything that finished uploading even if a later file failed
       if (added.length > 0) {
-        onChange(getBookingScreenshots([...normalized, ...added], bookingLabel))
+        const nextList = getBookingScreenshots(
+          [...normalized, ...added],
+          bookingLabel,
+        )
+        onChange(nextList)
+        onPdfFilesUploaded?.(addedPairs, nextList)
       }
       setUploading(false)
       setUploadProgress(null)
