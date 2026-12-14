@@ -890,14 +890,6 @@
 .popup-richtext.overview-richtext {
   font-size: 0.78rem;
   line-height: 1.5;
-  max-height: 92px;
-  overflow-y: auto;
-}
-
-@media (min-width: 640px) {
-  .popup-richtext.overview-richtext {
-    max-height: 108px;
-  }
 }
 
 .popup-richtext.overview-richtext p,
