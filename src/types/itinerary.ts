@@ -157,6 +157,8 @@ export interface FlightInfo {
   notes: string;
 }
 
+export type BookingCurrency = 'SGD' | 'JPY';
+
 export interface AccommodationInfo {
   id: string;
   name: string;
@@ -180,6 +182,8 @@ export interface AccommodationInfo {
   confirmationNumber?: string;
   bookingNotes?: string;
   bookingScreenshots?: StopPhoto[];
+  cost?: string;
+  costCurrency?: BookingCurrency;
   /**
    * Public, non-secret hint written when booking details are locked: how many
    * private booking files this stay has, so the timeline can show a locked
@@ -210,6 +214,9 @@ export interface CarRentalBooking {
   dropoffLng?: number;
   dropoffGooglePlaceId?: string;
   extras?: string;
+  cost?: string;
+  costCurrency?: BookingCurrency;
+  /** @deprecated Legacy free-text price; replaced by `cost` + `costCurrency`. */
   price?: string;
   notes?: string;
   screenshots?: StopPhoto[];
@@ -233,6 +240,8 @@ export interface ShinkansenBooking {
   seatNumbers?: string;
   confirmationNumber: string;
   ticketType?: string;
+  cost?: string;
+  costCurrency?: BookingCurrency;
   notes?: string;
   screenshots?: StopPhoto[];
 }

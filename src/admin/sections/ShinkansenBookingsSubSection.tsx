@@ -1,6 +1,7 @@
 import {
   ArrowLeftRight,
   ArrowRight,
+  Banknote,
   Calendar,
   ChevronDown,
   ChevronUp,
@@ -13,8 +14,14 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ItineraryBundle, ShinkansenBooking } from '../../types/itinerary'
+import {
+  DEFAULT_BOOKING_CURRENCY,
+  formatBookingCost,
+  normalizeBookingCurrency,
+} from '../../utils/bookingCost'
 import { formatIsoDate, parseDisplayDateToIso } from '../../utils/dates'
 import { getBookingScreenshots } from '../../utils/stopImages'
+import { BookingCostField } from '../components/BookingCostField'
 import { BookingScreenshotUploader } from '../components/BookingScreenshotUploader'
 import { FormattedDatePicker } from '../components/FormattedDatePicker'
 import {
@@ -78,6 +85,8 @@ function createEmptyShinkansenBooking(
     seatNumbers: '',
     confirmationNumber: '',
     ticketType: '',
+    cost: '',
+    costCurrency: DEFAULT_BOOKING_CURRENCY,
     notes: '',
     screenshots: [],
   }
@@ -261,6 +270,7 @@ export function ShinkansenBookingsSubSection({
               train.trainName.trim() ||
               routeSummary ||
               `Shinkansen Booking #${index + 1}`
+            const formattedCost = formatBookingCost(train)
             const seatBadge = [
               train.carNumber?.trim(),
               train.seatNumbers?.trim()
@@ -325,6 +335,12 @@ export function ShinkansenBookingsSubSection({
                         <h3 className="truncate text-sm font-bold text-[#111827]">
                           {heading}
                         </h3>
+                        {formattedCost && (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 px-2 py-0.5 font-mono-code text-[10.5px] font-bold text-amber-800 ring-1 ring-amber-200/80">
+                            <Banknote className="h-2.5 w-2.5 shrink-0" />
+                            <span>{formattedCost}</span>
+                          </span>
+                        )}
                         {seatBadge && (
                           <span className="inline-flex items-center gap-1 rounded-md bg-[#F1F5F9] px-2 py-0.5 font-mono-code text-[10.5px] font-semibold text-[#334155]">
                             <Ticket className="h-2.5 w-2.5" />
@@ -757,6 +773,30 @@ export function ShinkansenBookingsSubSection({
                             </button>
                           )
                         })}
+                      </div>
+
+                      <div className="sm:max-w-xs">
+                        <BookingCostField
+                          id={`shinkansen-cost-${train.id}`}
+                          label="Cost (Optional)"
+                          cost={train.cost ?? ''}
+                          currency={normalizeBookingCurrency(
+                            train.costCurrency,
+                          )}
+                          onChangeCost={(nextCost) =>
+                            handleUpdate(train.id, {
+                              cost: nextCost,
+                              costCurrency: normalizeBookingCurrency(
+                                train.costCurrency,
+                              ),
+                            })
+                          }
+                          onChangeCurrency={(nextCurrency) =>
+                            handleUpdate(train.id, {
+                              costCurrency: nextCurrency,
+                            })
+                          }
+                        />
                       </div>
 
                       <div>

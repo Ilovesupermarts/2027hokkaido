@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  Banknote,
   BedDouble,
   Calendar,
   Car,
@@ -30,6 +31,10 @@ import {
   getAccommodationLocationLabel,
   sortAccommodationsByDate,
 } from '../utils/accommodations'
+import {
+  formatBookingCost,
+  summarizeBookingCosts,
+} from '../utils/bookingCost'
 import { copyToClipboard } from '../utils/clipboard'
 import { formatIsoDate } from '../utils/dates'
 import type { FamilyBookingLock } from '../hooks/useFamilyBookingLock'
@@ -298,6 +303,22 @@ export function BookingsPanel({
   const showCarRental = filter === 'all' || filter === 'car-rental'
   const showShinkansen = filter === 'all' || filter === 'shinkansen'
 
+  const visibleCostTotals = useMemo(() => {
+    const entries = [
+      ...(showAccommodation ? sortedAccommodations : []),
+      ...(showCarRental ? carRentals : []),
+      ...(showShinkansen ? shinkansenBookings : []),
+    ]
+    return summarizeBookingCosts(entries)
+  }, [
+    showAccommodation,
+    showCarRental,
+    showShinkansen,
+    sortedAccommodations,
+    carRentals,
+    shinkansenBookings,
+  ])
+
   const filterTabs: {
     id: BookingFilter
     label: string
@@ -468,6 +489,26 @@ export function BookingsPanel({
                   )
                 })}
               </div>
+
+              {visibleCostTotals.length > 0 && (
+                <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[var(--wada-border)] pt-2.5">
+                  <span className="inline-flex items-center gap-1 text-[0.6875rem] font-bold tracking-wide text-[var(--wada-ink-soft)] uppercase">
+                    <Banknote
+                      className="h-3.5 w-3.5 shrink-0"
+                      style={{ color: tokens.botanicalDeep }}
+                    />
+                    <span>Total Cost</span>
+                  </span>
+                  {visibleCostTotals.map((item) => (
+                    <span
+                      key={item.currency}
+                      className="rounded-lg border border-[var(--wada-border-strong)] bg-white/90 px-2.5 py-0.5 font-mono-code text-xs font-bold text-[var(--wada-ink)] shadow-2xs"
+                    >
+                      {item.formatted}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </section>
 
@@ -530,6 +571,7 @@ export function BookingsPanel({
                         : locLabel
                           ? buildGoogleMapsQueryUrl(locLabel)
                           : null
+                      const formattedCost = formatBookingCost(acc)
 
                       return (
                         <article
@@ -557,6 +599,19 @@ export function BookingsPanel({
                                     }}
                                   >
                                     {summary.nights}
+                                  </span>
+                                )}
+                                {formattedCost && (
+                                  <span
+                                    className="inline-flex items-center gap-1 rounded-md border border-[var(--wada-border-strong)] bg-white/90 px-2 py-0.5 font-mono-code text-xs font-bold text-[var(--wada-ink)] shadow-2xs"
+                                    title="Booking cost"
+                                  >
+                                    <Banknote
+                                      className="h-3.5 w-3.5 shrink-0"
+                                      style={{ color: tokens.primaryDeep }}
+                                      aria-hidden="true"
+                                    />
+                                    <span>{formattedCost}</span>
                                   </span>
                                 )}
                               </div>
@@ -697,6 +752,7 @@ export function BookingsPanel({
                         : null
                       const title =
                         car.company.trim() || `Car Rental #${idx + 1}`
+                      const formattedCost = formatBookingCost(car)
                       const extraChips = (car.extras ?? '')
                         .split(',')
                         .map((s) => s.trim())
@@ -720,15 +776,17 @@ export function BookingsPanel({
                                 <h4 className="font-editorial text-base font-bold text-[var(--wada-ink)]">
                                   {title}
                                 </h4>
-                                {car.price?.trim() && (
+                                {formattedCost && (
                                   <span
-                                    className="rounded-md px-2 py-0.5 font-mono-code text-[0.6875rem] font-bold"
-                                    style={{
-                                      backgroundColor: `${tokens.botanical}18`,
-                                      color: tokens.botanicalDeep,
-                                    }}
+                                    className="inline-flex items-center gap-1 rounded-md border border-[var(--wada-border-strong)] bg-white/90 px-2 py-0.5 font-mono-code text-xs font-bold text-[var(--wada-ink)] shadow-2xs"
+                                    title="Booking cost"
                                   >
-                                    {car.price.trim()}
+                                    <Banknote
+                                      className="h-3.5 w-3.5 shrink-0"
+                                      style={{ color: tokens.botanicalDeep }}
+                                      aria-hidden="true"
+                                    />
+                                    <span>{formattedCost}</span>
                                   </span>
                                 )}
                               </div>
@@ -915,6 +973,7 @@ export function BookingsPanel({
                         : null
                       const title =
                         train.trainName.trim() || `Shinkansen #${idx + 1}`
+                      const formattedCost = formatBookingCost(train)
                       const hasSeatInfo = Boolean(
                         train.carNumber?.trim() || train.seatNumbers?.trim(),
                       )
@@ -946,6 +1005,19 @@ export function BookingsPanel({
                                     }}
                                   >
                                     {dateFmt.date}
+                                  </span>
+                                )}
+                                {formattedCost && (
+                                  <span
+                                    className="inline-flex items-center gap-1 rounded-md border border-[var(--wada-border-strong)] bg-white/90 px-2 py-0.5 font-mono-code text-xs font-bold text-[var(--wada-ink)] shadow-2xs"
+                                    title="Booking cost"
+                                  >
+                                    <Banknote
+                                      className="h-3.5 w-3.5 shrink-0"
+                                      style={{ color: tokens.secondaryDeep }}
+                                      aria-hidden="true"
+                                    />
+                                    <span>{formattedCost}</span>
                                   </span>
                                 )}
                               </div>

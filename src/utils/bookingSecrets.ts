@@ -3,9 +3,9 @@
  *
  * Sensitive (encrypted into `bundle.bookingSecrets`, never published in plain text
  * once a family passcode is set):
- *   - accommodations: confirmationNumber, bookingNotes, bookingScreenshots
- *   - carRentals:     confirmationNumber, notes, screenshots
- *   - shinkansen:     confirmationNumber, notes, screenshots
+ *   - accommodations: confirmationNumber, bookingNotes, bookingScreenshots, cost, costCurrency
+ *   - carRentals:     confirmationNumber, notes, screenshots, cost, costCurrency (and legacy price)
+ *   - shinkansen:     confirmationNumber, notes, screenshots, cost, costCurrency
  *
  * Everything else (hotel name, location/coords, dates, header photos, …) stays
  * public so the timeline and map keep working without a passcode.
@@ -19,12 +19,14 @@
 
 import type {
   AccommodationInfo,
+  BookingCurrency,
   CarRentalBooking,
   EncryptedBookingSecrets,
   ItineraryBundle,
   ShinkansenBooking,
   StopPhoto,
 } from '../types/itinerary'
+import { normalizeBookingCurrency, resolveBookingCost } from './bookingCost'
 import {
   decryptJsonText,
   encryptJsonText,
@@ -39,6 +41,8 @@ export interface BookingSecretEntry {
   confirmationNumber?: string
   notes?: string
   attachments?: StopPhoto[]
+  cost?: string
+  costCurrency?: BookingCurrency
 }
 
 export interface BookingSecretsPayload {
@@ -53,16 +57,23 @@ function buildEntry(
   notes: string | undefined,
   attachments: StopPhoto[] | undefined,
   label: string,
+  cost?: string,
+  costCurrency?: BookingCurrency,
+  legacyPrice?: string,
 ): BookingSecretEntry | null {
   const conf = confirmationNumber?.trim() ?? ''
   const note = notes?.trim() ? notes : ''
   const shots = getBookingScreenshots(attachments, label)
-  if (!conf && !note && shots.length === 0) return null
+  const resolvedCost = resolveBookingCost({ cost, costCurrency, price: legacyPrice })
+  if (!conf && !note && shots.length === 0 && !resolvedCost) return null
   // Fixed key order → canonical JSON
   return {
     ...(conf ? { confirmationNumber: conf } : {}),
     ...(note ? { notes: note } : {}),
     ...(shots.length > 0 ? { attachments: shots } : {}),
+    ...(resolvedCost
+      ? { cost: resolvedCost.amount, costCurrency: resolvedCost.currency }
+      : {}),
   }
 }
 
@@ -84,17 +95,39 @@ export function extractBookingSecrets(
 ): BookingSecretsPayload {
   const acc: [string, BookingSecretEntry][] = []
   for (const a of bundle.accommodations ?? []) {
-    const e = buildEntry(a.confirmationNumber, a.bookingNotes, a.bookingScreenshots, a.name)
+    const e = buildEntry(
+      a.confirmationNumber,
+      a.bookingNotes,
+      a.bookingScreenshots,
+      a.name,
+      a.cost,
+      a.costCurrency,
+    )
     if (e) acc.push([a.id, e])
   }
   const cars: [string, BookingSecretEntry][] = []
   for (const c of bundle.carRentals ?? []) {
-    const e = buildEntry(c.confirmationNumber, c.notes, c.screenshots, c.company)
+    const e = buildEntry(
+      c.confirmationNumber,
+      c.notes,
+      c.screenshots,
+      c.company,
+      c.cost,
+      c.costCurrency,
+      c.price,
+    )
     if (e) cars.push([c.id, e])
   }
   const trains: [string, BookingSecretEntry][] = []
   for (const t of bundle.shinkansenBookings ?? []) {
-    const e = buildEntry(t.confirmationNumber, t.notes, t.screenshots, t.trainName)
+    const e = buildEntry(
+      t.confirmationNumber,
+      t.notes,
+      t.screenshots,
+      t.trainName,
+      t.cost,
+      t.costCurrency,
+    )
     if (e) trains.push([t.id, e])
   }
   return {
@@ -198,6 +231,8 @@ export function stripBookingSecrets(bundle: ItineraryBundle): ItineraryBundle {
     delete next.confirmationNumber
     delete next.bookingNotes
     delete next.bookingScreenshots
+    delete next.cost
+    delete next.costCurrency
     if (fileCount > 0) next.privateFileCount = fileCount
     else delete next.privateFileCount
     return next
@@ -208,6 +243,9 @@ export function stripBookingSecrets(bundle: ItineraryBundle): ItineraryBundle {
       const next: CarRentalBooking = { ...c, confirmationNumber: '' }
       delete next.notes
       delete next.screenshots
+      delete next.cost
+      delete next.costCurrency
+      delete next.price
       return next
     })
   }
@@ -216,6 +254,8 @@ export function stripBookingSecrets(bundle: ItineraryBundle): ItineraryBundle {
       const next: ShinkansenBooking = { ...t, confirmationNumber: '' }
       delete next.notes
       delete next.screenshots
+      delete next.cost
+      delete next.costCurrency
       return next
     })
   }
@@ -237,6 +277,9 @@ export function mergeBookingSecrets(
         ...(e.confirmationNumber ? { confirmationNumber: e.confirmationNumber } : {}),
         ...(e.notes ? { bookingNotes: e.notes } : {}),
         ...(e.attachments ? { bookingScreenshots: e.attachments } : {}),
+        ...(e.cost
+          ? { cost: e.cost, costCurrency: normalizeBookingCurrency(e.costCurrency) }
+          : {}),
       }
     }),
   }
@@ -249,6 +292,9 @@ export function mergeBookingSecrets(
         confirmationNumber: e.confirmationNumber ?? c.confirmationNumber ?? '',
         ...(e.notes ? { notes: e.notes } : {}),
         ...(e.attachments ? { screenshots: e.attachments } : {}),
+        ...(e.cost
+          ? { cost: e.cost, costCurrency: normalizeBookingCurrency(e.costCurrency) }
+          : {}),
       }
     })
   }
@@ -261,6 +307,9 @@ export function mergeBookingSecrets(
         confirmationNumber: e.confirmationNumber ?? t.confirmationNumber ?? '',
         ...(e.notes ? { notes: e.notes } : {}),
         ...(e.attachments ? { screenshots: e.attachments } : {}),
+        ...(e.cost
+          ? { cost: e.cost, costCurrency: normalizeBookingCurrency(e.costCurrency) }
+          : {}),
       }
     })
   }
