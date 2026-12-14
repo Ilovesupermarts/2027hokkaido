@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-14T01:59:38.332Z",
+  "updatedAt": "2026-12-14T02:02:24.503Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -3675,6 +3675,59 @@
       "headerImageAttribution": "Photo · Mooler Htoo (Google Maps)",
       "summary": "",
       "purpose": "lunch"
+    },
+    {
+      "id": "opt-1797213736049",
+      "title": "Hinode Park Lavender Garden",
+      "location": "Hinode Park Lavender Garden, 27 Go Higashi 1 Senkita, Kamifurano, Sorachi District, Hokkaido 071-0521, Japan",
+      "city": "Sorachi",
+      "purpose": "flowers-gardens",
+      "category": "sightseeing",
+      "neighborhood": "27 Go Higashi 1 Senkita, Kamifurano, Sorachi District, Hokkaido 071-0521, Japan",
+      "googlePlaceId": "ChIJT36kh4y1DF8RBRiPswWaewY",
+      "lat": 43.4647,
+      "lng": 142.4814,
+      "headerPhotos": [
+        {
+          "url": "stop-photos/opt-1797213736049-hinode-park-lavender-garden.jpg",
+          "alt": "Hinode Park Lavender Garden",
+          "attribution": "Photo · Alice.s Whimsy (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797213736049-hinode-park-lavender-garden-2.jpg",
+          "alt": "Hinode Park Lavender Garden",
+          "attribution": "Photo · LIWEI環球之路 (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797213736049-hinode-park-lavender-garden-3.jpg",
+          "alt": "Hinode Park Lavender Garden",
+          "attribution": "Photo · SHIMA KATO (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797213736049-hinode-park-lavender-garden-4.jpg",
+          "alt": "Hinode Park Lavender Garden",
+          "attribution": "Photo · 葉っぱ (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797213736049-hinode-park-lavender-garden-5.jpg",
+          "alt": "Hinode Park Lavender Garden",
+          "attribution": "Photo · cogihime (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797213736049-hinode-park-lavender-garden-6.jpg",
+          "alt": "Hinode Park Lavender Garden",
+          "attribution": "Photo · Grace Wu (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797213736049-hinode-park-lavender-garden-7.jpg",
+          "alt": "Hinode Park Lavender Garden",
+          "attribution": "Photo · きゅんママ (Google Maps)"
+        }
+      ],
+      "headerImage": "stop-photos/opt-1797213736049-hinode-park-lavender-garden.jpg",
+      "headerImageAlt": "Hinode Park Lavender Garden",
+      "headerImageAttribution": "Photo · Alice.s Whimsy (Google Maps)",
+      "summary": ""
     }
   ],
   "bookingSecrets": {
