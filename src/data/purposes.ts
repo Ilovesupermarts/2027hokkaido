@@ -7,6 +7,7 @@ import {
   Car,
   Coffee,
   Compass,
+  Flower2,
   Landmark,
   Mountain,
   PawPrint,
@@ -32,10 +33,12 @@ export type StopPurposeGroup =
   | 'Shopping & Stops'
   | 'Stay & Travel'
 
+export type StopPurposeDisplayGroup = StopPurposeGroup | 'Other'
+
 export interface StopPurposeOption {
   id: string
   label: string
-  group: StopPurposeGroup
+  group: StopPurposeDisplayGroup
   category: StopCategory
   icon: LucideIcon
   /** Subtle Sanzo-Wada-friendly pill tint for display on cards */
@@ -62,6 +65,12 @@ const NATURE_STYLE = {
   borderColor: 'rgba(30, 122, 110, 0.24)',
 }
 
+const FLOWER_STYLE = {
+  bgColor: 'rgba(176, 72, 118, 0.11)',
+  textColor: '#8C2D5E',
+  borderColor: 'rgba(176, 72, 118, 0.24)',
+}
+
 const SHOPPING_STYLE = {
   bgColor: 'rgba(186, 112, 24, 0.12)',
   textColor: '#8F530B',
@@ -72,6 +81,12 @@ const TRAVEL_STYLE = {
   bgColor: 'rgba(15, 118, 146, 0.11)',
   textColor: '#0E5D73',
   borderColor: 'rgba(15, 118, 146, 0.24)',
+}
+
+export const CUSTOM_PURPOSE_STYLE = {
+  bgColor: 'rgba(91, 75, 138, 0.11)',
+  textColor: '#5B4B8A',
+  borderColor: 'rgba(91, 75, 138, 0.24)',
 }
 
 export const STOP_PURPOSES: StopPurposeOption[] = [
@@ -177,6 +192,14 @@ export const STOP_PURPOSES: StopPurposeOption[] = [
     ...NATURE_STYLE,
   },
   {
+    id: 'flowers-gardens',
+    label: 'Flowers & Gardens',
+    group: 'Nature & Activities',
+    category: 'sightseeing',
+    icon: Flower2,
+    ...FLOWER_STYLE,
+  },
+  {
     id: 'snow-winter',
     label: 'Snow & Winter Activity',
     group: 'Nature & Activities',
@@ -270,6 +293,36 @@ const PURPOSE_BY_LABEL = new Map<string, StopPurposeOption>(
   STOP_PURPOSES.map((p) => [p.label.toLowerCase(), p]),
 )
 
+function findPresetStopPurpose(value?: string): StopPurposeOption | null {
+  const clean = value?.trim()
+  if (!clean) return null
+
+  const lower = clean.toLowerCase()
+  return PURPOSE_BY_ID.get(lower) ?? PURPOSE_BY_LABEL.get(lower) ?? null
+}
+
+/**
+ * Returns true when a non-empty purpose value is a custom user-entered string
+ * rather than one of the built-in STOP_PURPOSES options.
+ */
+export function isCustomStopPurpose(value?: string): boolean {
+  const clean = value?.trim()
+  if (!clean) return false
+  return findPresetStopPurpose(clean) === null
+}
+
+/**
+ * Normalizes a custom or preset purpose string: if it matches a built-in
+ * purpose ID or label (case-insensitively), returns that preset's ID;
+ * otherwise returns the trimmed custom label.
+ */
+export function normalizeStopPurposeValue(value: string): string {
+  const clean = value.trim()
+  if (!clean) return ''
+  const preset = findPresetStopPurpose(clean)
+  return preset ? preset.id : clean
+}
+
 /**
  * Resolves a stored stop purpose ID (or custom string) into display metadata.
  */
@@ -277,18 +330,15 @@ export function getStopPurpose(value?: string): StopPurposeOption | null {
   const clean = value?.trim()
   if (!clean) return null
 
-  const byId = PURPOSE_BY_ID.get(clean.toLowerCase())
-  if (byId) return byId
-
-  const byLabel = PURPOSE_BY_LABEL.get(clean.toLowerCase())
-  if (byLabel) return byLabel
+  const preset = findPresetStopPurpose(clean)
+  if (preset) return preset
 
   return {
     id: clean,
     label: clean,
-    group: 'Sightseeing & Culture',
+    group: 'Other',
     category: 'sightseeing',
     icon: Tag,
-    ...SIGHT_STYLE,
+    ...CUSTOM_PURPOSE_STYLE,
   }
 }
