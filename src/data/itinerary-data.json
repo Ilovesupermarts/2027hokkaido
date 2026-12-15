@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-15T05:24:59.125Z",
+  "updatedAt": "2026-12-15T14:20:48.540Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -2298,9 +2298,9 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "23 min",
-            "distanceKm": 16.4,
-            "label": "Car · 16 km"
+            "duration": "4 min",
+            "distanceKm": 1.6,
+            "label": "Car · 1.6 km"
           },
           "location": "Farm Tomita, 15 Kisenkita, Nakafurano, Sorachi District, Hokkaido 071-0704",
           "googlePlaceId": "ChIJdzcW1F2zDF8Rkm1ghwLPbbc",
@@ -2349,6 +2349,95 @@
           }
         },
         {
+          "id": "stop-1797343903325",
+          "dayId": "day-7",
+          "time": "",
+          "duration": "",
+          "title": "Tomita Melon House",
+          "location": "Tomita Melon House, 3-32 Miyamachi, Nakafurano, Sorachi District, Hokkaido 071-0714",
+          "purpose": "street-food",
+          "japaneseName": "",
+          "category": "food",
+          "neighborhood": "3-32 Miyamachi, Nakafurano, Sorachi District, Hokkaido 071-0714",
+          "address": "Tomita Melon House, 3-32 Miyamachi, Nakafurano, Sorachi District, Hokkaido 071-0714",
+          "googlePlaceId": "ChIJoeyTQIW0DF8RqDx3FU7uveM",
+          "lat": 43.41792,
+          "lng": 142.42652,
+          "headerPhotos": [
+            {
+              "url": "stop-photos/stop-1797343903325-tomita-melon-house.jpg",
+              "alt": "Tomita Melon House",
+              "attribution": "Photo · a 51 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797343903325-tomita-melon-house-2.jpg",
+              "alt": "Tomita Melon House",
+              "attribution": "Photo · 트립큐레이터 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797343903325-tomita-melon-house-3.jpg",
+              "alt": "Tomita Melon House",
+              "attribution": "Photo · とみたメロンハウス (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797343903325-tomita-melon-house-4.jpg",
+              "alt": "Tomita Melon House",
+              "attribution": "Photo · isao k (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797343903325-tomita-melon-house-5.jpg",
+              "alt": "Tomita Melon House",
+              "attribution": "Photo · 藤田一成 (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797343903325-tomita-melon-house-6.jpg",
+              "alt": "Tomita Melon House",
+              "attribution": "Photo · Thomas B (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797343903325-tomita-melon-house-7.jpg",
+              "alt": "Tomita Melon House",
+              "attribution": "Photo · Angela Chang (Google Maps)"
+            },
+            {
+              "url": "stop-photos/stop-1797343903325-tomita-melon-house-8.jpg",
+              "alt": "Tomita Melon House",
+              "attribution": "Photo · とみたメロンハウス (Google Maps)"
+            }
+          ],
+          "headerImage": "stop-photos/stop-1797343903325-tomita-melon-house.jpg",
+          "headerImageAlt": "Tomita Melon House",
+          "headerImageAttribution": "Photo · a 51 (Google Maps)",
+          "summary": "Located directly beside Farm Tomita with open views toward the Tokachidake Mountain Range, Tomita Melon House is a farm-direct melon specialty park dedicated to Furano's signature early-summer harvest. Because Furano melons are grown in temperature-controlled greenhouses, it makes a reliable, weather-resilient mid-morning treat stop in late June—even if passing showers roll through.<p>​<strong><u>Highlights &amp; What to Do</u></strong></p><p>​<strong>Chilled Cut Furano Melons: </strong>Skip the hassle of buying and slicing a whole melon by picking up ready-to-eat, chilled wedges of sweet red-flesh and green-flesh Furano melons selected by local growers.</p><p>​<strong>Freshly Baked Melon Bakery: </strong>Follow the aroma into the sweets shop for their signature Red and Green Melon Bread (Melonpan)—crisp on the outside and filled with rich ripe-melon cream—alongside melon pudding, melon soufflé, melon omelette sponge cakes, and melon baumkuchen.</p><p>​<strong>Melon Soft Serve &amp; Cold Drinks:</strong> Treat the group to melon soft serve made with ripe Furano melon juice, fresh melon-pulp ice cream, melon smoothies, or a melon milkshake.</p><p>​<strong>Direct-Farm Produce Stand: </strong>Browse whole Furano melons (for gifting or enjoying back at your hotel) alongside seasonal farm-direct local vegetables.</p><p>​<strong>Wooden Deck Rest Stop:</strong> Sit back on the terrace deck sofas to rest your feet and take in the mountain views between sightseeing stops.</p>",
+          "familyTip": "",
+          "bookingStatus": "walk-in",
+          "tags": [],
+          "operatingHours": {
+            "status": "open",
+            "hoursSummary": "10:00 am – 5:00 pm daily",
+            "closedRule": "Open daily",
+            "weekdayDescriptions": [
+              "Monday: 10:00 am – 5:00 pm",
+              "Tuesday: 10:00 am – 5:00 pm",
+              "Wednesday: 10:00 am – 5:00 pm",
+              "Thursday: 10:00 am – 5:00 pm",
+              "Friday: 10:00 am – 5:00 pm",
+              "Saturday: 10:00 am – 5:00 pm",
+              "Sunday: 10:00 am – 5:00 pm"
+            ],
+            "websiteUrl": "https://www.tomita-m.co.jp/",
+            "source": "Google Maps",
+            "verifiedAt": "2026-12-15",
+            "googleScheduleCapturedMonth": 12
+          },
+          "transitToNext": {
+            "mode": "drive",
+            "duration": "21 min",
+            "distanceKm": 16.1,
+            "label": "Car · 16 km"
+          }
+        },
+        {
           "id": "d7-s2",
           "dayId": "day-7",
           "time": "",
@@ -2370,9 +2459,9 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "18 min",
-            "distanceKm": 15.5,
-            "label": "Car · 16 km"
+            "duration": "14 min",
+            "distanceKm": 8.8,
+            "label": "Car · 8.8 km"
           },
           "location": "Shikisai-no-oka, 〒071-0473 Hokkaido, Kamikawa District, Biei, Shinsei, 第３",
           "googlePlaceId": "ChIJDeIPuVXIDF8RPhiBRw83_ag",
@@ -2427,15 +2516,15 @@
           "time": "",
           "duration": "",
           "showTime": false,
-          "title": "Shirogane Blue Pond (Aoiike)",
+          "title": "Family Restaurant Daimaru",
           "japaneseName": "白金青い池",
-          "purpose": "nature-park",
-          "category": "sightseeing",
-          "neighborhood": "Shirogane, Biei, Kamikawa District, Hokkaido 071-0235",
-          "address": "Shirogane Blue Pond (Aoiike), Shirogane, Biei, Kamikawa District, Hokkaido 071-0235",
-          "lat": 43.49347,
-          "lng": 142.61421,
-          "summary": "Behold one of Hokkaido’s most magical natural spectacles, where mineral-rich mountain waters glow a striking cobalt-turquoise framed by slender silver birch trees and volcanic peaks. A flat, step-free three-minute path leads straight from the car park to the water’s edge—complete with a playful blue-pond soda and ice cream kiosk!",
+          "purpose": "lunch",
+          "category": "food",
+          "neighborhood": "1-chōme-7-2 Nakamachi, Biei, Kamikawa District, Hokkaido 071-0207",
+          "address": "Family Restaurant Daimaru, 1-chōme-7-2 Nakamachi, Biei, Kamikawa District, Hokkaido 071-0207",
+          "lat": 43.59338,
+          "lng": 142.46671,
+          "summary": "<p>Family Restaurant Daimaru is a long-running Biei town favorite just ~7 minutes from Ferme La Terre Biei, serving hearty, wallet-friendly local staples. Reviewers praise its generous portions and straightforward home-style cooking.</p><ul>\n<li>​<strong>What to Order:</strong> Popular for Biei curry udon (especially with crispy tonkatsu), fried chicken curry, ramen, and set meals with an English menu available.</li></ul>Open <strong>11:00 AM – 3:00 PM</strong>",
           "familyTip": "",
           "bookingStatus": "walk-in",
           "tags": [
@@ -2443,44 +2532,73 @@
           ],
           "transitToNext": {
             "mode": "drive",
-            "duration": "38 min",
-            "distanceKm": 33.9,
-            "label": "Car · 34 km"
+            "duration": "37 min",
+            "distanceKm": 32.7,
+            "label": "Car · 33 km"
           },
-          "location": "Shirogane Blue Pond (Aoiike), Shirogane, Biei, Kamikawa District, Hokkaido 071-0235",
-          "googlePlaceId": "ChIJbyoi3mLMDF8RnndLnx8YzQQ",
+          "location": "Family Restaurant Daimaru, 1-chōme-7-2 Nakamachi, Biei, Kamikawa District, Hokkaido 071-0207",
+          "googlePlaceId": "ChIJeQ3facPFDF8RDH-tRs8v-J8",
           "headerPhotos": [
             {
-              "url": "stop-photos/d7-s3-shirogane-blue-pond-aoiike.jpg",
-              "alt": "Shirogane Blue Pond (Aoiike)",
-              "attribution": "Photo · Richa Jain (Google Maps)"
+              "url": "stop-photos/d7-s3-family-restaurant-daimaru.jpg",
+              "alt": "Family Restaurant Daimaru",
+              "attribution": "Photo · ARY CHEN (Google Maps)"
             },
             {
-              "url": "stop-photos/d7-s3-shirogane-blue-pond-aoiike-2.jpg",
-              "alt": "Shirogane Blue Pond (Aoiike)",
-              "attribution": "Photo · hyunwook cho (Google Maps)"
+              "url": "stop-photos/d7-s3-family-restaurant-daimaru-2.jpg",
+              "alt": "Family Restaurant Daimaru",
+              "attribution": "Photo · Lisa Lee (Google Maps)"
             },
             {
-              "url": "stop-photos/d7-s3-shirogane-blue-pond-aoiike-3.jpg",
-              "alt": "Shirogane Blue Pond (Aoiike)",
-              "attribution": "Photo · 陳柏諺 (Google Maps)"
+              "url": "stop-photos/d7-s3-family-restaurant-daimaru-3.jpg",
+              "alt": "Family Restaurant Daimaru",
+              "attribution": "Photo · Bishop Cray (Google Maps)"
             },
             {
-              "url": "stop-photos/d7-s3-shirogane-blue-pond-aoiike-4.jpg",
-              "alt": "Shirogane Blue Pond (Aoiike)",
-              "attribution": "Photo · にゃん (Google Maps)"
+              "url": "stop-photos/d7-s3-family-restaurant-daimaru-4.jpg",
+              "alt": "Family Restaurant Daimaru",
+              "attribution": "Photo · YINGCHIEH CHEN (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s3-family-restaurant-daimaru-5.jpg",
+              "alt": "Family Restaurant Daimaru",
+              "attribution": "Photo · m d (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s3-family-restaurant-daimaru-6.jpg",
+              "alt": "Family Restaurant Daimaru",
+              "attribution": "Photo · martin chan (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s3-family-restaurant-daimaru-7.jpg",
+              "alt": "Family Restaurant Daimaru",
+              "attribution": "Photo · Nelson Lin (Google Maps)"
+            },
+            {
+              "url": "stop-photos/d7-s3-family-restaurant-daimaru-8.jpg",
+              "alt": "Family Restaurant Daimaru",
+              "attribution": "Photo · Parc fermé (Google Maps)"
             }
           ],
-          "headerImage": "stop-photos/d7-s3-shirogane-blue-pond-aoiike.jpg",
-          "headerImageAlt": "Shirogane Blue Pond (Aoiike)",
-          "headerImageAttribution": "Photo · Richa Jain (Google Maps)",
+          "headerImage": "stop-photos/d7-s3-family-restaurant-daimaru.jpg",
+          "headerImageAlt": "Family Restaurant Daimaru",
+          "headerImageAttribution": "Photo · ARY CHEN (Google Maps)",
           "operatingHours": {
             "status": "open",
-            "hoursSummary": "Open daily sunrise–sunset",
-            "closedRule": "Closed 2nd Sunday of June",
-            "notes": "Closes only on 2nd Sunday of June for Biei Healthy Marathon (13 Jun 2027) — open Thu 24 Jun",
-            "source": "Biei Tourism",
-            "verifiedAt": "2026-12-12"
+            "hoursSummary": "11:00 am – 3:00 pm",
+            "closedRule": "Closed Wed",
+            "weekdayDescriptions": [
+              "Monday: 11:00 am – 3:00 pm",
+              "Tuesday: 11:00 am – 3:00 pm",
+              "Wednesday: Closed",
+              "Thursday: 11:00 am – 3:00 pm",
+              "Friday: 11:00 am – 3:00 pm",
+              "Saturday: 11:00 am – 3:00 pm",
+              "Sunday: 11:00 am – 3:00 pm"
+            ],
+            "source": "Google Maps",
+            "verifiedAt": "2026-12-15",
+            "googleScheduleCapturedMonth": 12
           }
         },
         {
@@ -2636,6 +2754,12 @@
             "websiteUrl": "https://marche.furano.jp/",
             "source": "Furano Tourism Assoc.",
             "verifiedAt": "2026-12-12"
+          },
+          "transitToNext": {
+            "mode": "walk",
+            "duration": "2 hr 14 min",
+            "distanceKm": 9.8,
+            "label": "Walk · 9.8 km"
           }
         }
       ],
