@@ -647,6 +647,7 @@ export function AccommodationsSection({
         '../../utils/bookingPdfReader'
       )
       const result = await readHotelBookingFromPdfAttachments(attachments, {
+        hotelName: dialog?.name,
         localFilesByUrl: localPdfFilesRef.current,
         onProgress: (progress) =>
           setDialogPdfAutofill((prev) =>
@@ -712,6 +713,7 @@ export function AccommodationsSection({
         '../../utils/bookingPdfReader'
       )
       const result = await readHotelBookingFromPdfAttachments(attachments, {
+        hotelName: acc.name,
         localFilesByUrl: localPdfFilesRef.current,
         onProgress: (progress) =>
           setCardPdfAutofillById((prev) => ({
