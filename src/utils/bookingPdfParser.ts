@@ -824,7 +824,7 @@ function extractCostFromLines(
   return null
 }
 
-const HAS_JAPANESE_RE = /[\u3040-\u30FF\u4E00-\u9FFF]/
+const HAS_JAPANESE_RE = /[\u3040-\u30FF\u4E00-\u9FFF\u33A1]/
 
 /**
  * Longest-match Japanese hotel room glossary (compounds before individual terms).
@@ -974,25 +974,168 @@ const JP_ROOM_GLOSSARY: readonly [string, string][] = [
   ['部屋', 'Room'],
 ]
 
+const HAS_LATIN_WORD_RE = /[A-Za-z]{3,}/
+
+function stripUnbalancedParens(text: string): string {
+  const chars = [...text]
+  const openStack: number[] = []
+  const toRemove = new Set<number>()
+  for (let i = 0; i < chars.length; i += 1) {
+    if (chars[i] === '(') {
+      openStack.push(i)
+    } else if (chars[i] === ')') {
+      if (openStack.length > 0) {
+        openStack.pop()
+      } else {
+        toRemove.add(i)
+      }
+    }
+  }
+  for (const idx of openStack) toRemove.add(idx)
+  if (toRemove.size === 0) return text
+  return chars.filter((_, idx) => !toRemove.has(idx)).join('')
+}
+
+/**
+ * Removes repeated room-type phrases (e.g. "Twin Room Twin Room",
+ * "Twin Room (Twin Room)", "Deluxe Twin · Deluxe Twin") and stray parentheses.
+ */
+function dedupeRepeatedRoomText(input: string): string {
+  let out = stripUnbalancedParens(input).replace(/\s+/g, ' ').trim()
+
+  // Remove parenthetical that merely repeats text already before it, e.g. "Twin Room (Twin Room)"
+  out = out.replace(/\s*\(([^()]+)\)/g, (full, inner: string, offset: number) => {
+    const before = out.slice(0, offset).toLowerCase()
+    const cleanInner = inner.trim().toLowerCase()
+    if (cleanInner && before.includes(cleanInner)) return ''
+    return full
+  })
+
+  // Iteratively collapse consecutive repeated 1–4 word phrases (e.g. "Twin Room Twin Room")
+  const phraseRepeatRe =
+    /\b([A-Za-z][A-Za-z0-9-]*(?:\s+[A-Za-z][A-Za-z0-9-]*){0,3})(?:\s*[·,/\-–—]\s*|\s+)\1\b/gi
+  for (let pass = 0; pass < 4; pass += 1) {
+    const next = out.replace(phraseRepeatRe, '$1')
+    if (next === out) break
+    out = next
+  }
+
+  return out
+    .replace(/\(\s*[·,/\s-]*\s*\)/g, ' ')
+    .replace(/\(\s*[·,/\-–—\s]+/g, '(')
+    .replace(/[·,/\-–—\s]+\)/g, ')')
+    .replace(/\s*·\s*(?:·\s*)+/g, ' · ')
+    .replace(/\s*,\s*(?:,\s*)+/g, ', ')
+    .replace(/^\s*[·,/\-–—]+\s*/, '')
+    .replace(/\s*[·,/\-–—]+\s*$/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/**
+ * Handles bilingual room names where English and Japanese appear together
+ * (e.g. "Non-Smoking Twin Room (禁煙ツインルーム)", "禁煙ツインルーム (Non-Smoking Twin Room)",
+ * or "Twin Room / ツインルーム"), returning the clean English half without duplicating it.
+ */
+function resolveBilingualRoomName(raw: string): string {
+  // 1. Slash / pipe separated bilingual pair: "Twin Room / ツインルーム" or "ツインルーム | Twin Room"
+  if (/\s*[/／|]\s*/.test(raw)) {
+    const parts = raw
+      .split(/\s*[/／|]\s*/)
+      .map((p) => p.trim())
+      .filter(Boolean)
+    if (parts.length >= 2) {
+      const englishParts = parts.filter(
+        (p) => !HAS_JAPANESE_RE.test(p) && HAS_LATIN_WORD_RE.test(p),
+      )
+      const japaneseParts = parts.filter((p) => HAS_JAPANESE_RE.test(p))
+      if (
+        englishParts.length > 0 &&
+        japaneseParts.length > 0 &&
+        englishParts.some((p) => ROOM_KEYWORD_RE.test(p) || /\broom\b/i.test(p))
+      ) {
+        return englishParts.join(' · ')
+      }
+    }
+  }
+
+  // 2. Parenthetical bilingual pair
+  const parenRe = /([（(【［])([^()（）【】［］]+)([）)】］])/g
+  const outsideText = raw.replace(parenRe, ' ').replace(/\s+/g, ' ').trim()
+
+  // 2a. English outside + Japanese translation inside parentheses -> drop Japanese translation parenthetical
+  //     (preserve purely numeric area/tatami parentheticals like "(24㎡)" or "(10畳)")
+  if (HAS_LATIN_WORD_RE.test(outsideText) && !HAS_JAPANESE_RE.test(outsideText)) {
+    const stripped = raw
+      .replace(parenRe, (full, _open: string, inner: string) => {
+        if (!HAS_JAPANESE_RE.test(inner)) return full
+        const isOnlySize = /^\s*\d+(?:\.\d+)?\s*(?:畳|㎡|m²|平米)\s*$/i.test(inner)
+        return isOnlySize ? full : ' '
+      })
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (stripped) return stripped
+  }
+
+  // 2b. Japanese outside + English room translation inside parentheses -> prefer the English inside
+  if (HAS_JAPANESE_RE.test(outsideText) && !HAS_LATIN_WORD_RE.test(outsideText)) {
+    const englishParens: string[] = []
+    let match: RegExpExecArray | null
+    parenRe.lastIndex = 0
+    while ((match = parenRe.exec(raw)) !== null) {
+      const inner = match[2].trim()
+      if (
+        !HAS_JAPANESE_RE.test(inner) &&
+        HAS_LATIN_WORD_RE.test(inner) &&
+        (ROOM_KEYWORD_RE.test(inner) || /\broom\b/i.test(inner))
+      ) {
+        englishParens.push(inner)
+      }
+    }
+    if (englishParens.length > 0) {
+      return englishParens.join(' · ')
+    }
+  }
+
+  return raw
+}
+
 /**
  * Translates common Japanese hotel room type strings (e.g. `ツインルーム`,
- * `和洋室（禁煙）`, `【禁煙】デラックスツイン 24㎡`) into clean English.
- * Leaves already-English strings untouched.
+ * `和洋室（禁煙）`, `【禁煙】デラックスツイン 24㎡`) into clean English,
+ * and deduplicates bilingual strings like `Non-Smoking Twin Room (禁煙ツインルーム)`.
  */
 export function translateJapaneseRoomTypeToEnglish(raw: string): string {
   const original = normalizeWhitespace(raw)
-  if (!original || !HAS_JAPANESE_RE.test(original)) return original
+  if (!original) return original
+  if (!HAS_JAPANESE_RE.test(original)) {
+    return dedupeRepeatedRoomText(original) || original
+  }
 
-  // Extract leading/bracketed smoking tags so we can place them neatly at the end (e.g. "Twin Room (Non-Smoking)")
+  let work = resolveBilingualRoomName(original)
+  if (!HAS_JAPANESE_RE.test(work)) {
+    return dedupeRepeatedRoomText(work) || original
+  }
+
+  // Extract smoking tags carefully without eating an opening bracket belonging to other text
   let smokingTag: 'Non-Smoking' | 'Smoking' | null = null
-  let work = original
 
   if (/全室禁煙|禁煙ルーム|禁煙/.test(work)) {
     smokingTag = 'Non-Smoking'
-    work = work.replace(/[【［(（]?\s*(?:全室禁煙|禁煙ルーム|禁煙)\s*[】］)）]?/g, ' ')
+    work = work
+      .replace(
+        /(?:\(\s*(?:全室禁煙|禁煙ルーム|禁煙)\s*\)|（\s*(?:全室禁煙|禁煙ルーム|禁煙)\s*）|【\s*(?:全室禁煙|禁煙ルーム|禁煙)\s*】|［\s*(?:全室禁煙|禁煙ルーム|禁煙)\s*］)/g,
+        ' ',
+      )
+      .replace(/全室禁煙|禁煙ルーム|禁煙/g, ' ')
   } else if (/喫煙ルーム|喫煙可|喫煙/.test(work)) {
     smokingTag = 'Smoking'
-    work = work.replace(/[【［(（]?\s*(?:喫煙ルーム|喫煙可|喫煙)\s*[】］)）]?/g, ' ')
+    work = work
+      .replace(
+        /(?:\(\s*(?:喫煙ルーム|喫煙可|喫煙)\s*\)|（\s*(?:喫煙ルーム|喫煙可|喫煙)\s*）|【\s*(?:喫煙ルーム|喫煙可|喫煙)\s*】|［\s*(?:喫煙ルーム|喫煙可|喫煙)\s*］)/g,
+        ' ',
+      )
+      .replace(/喫煙ルーム|喫煙可|喫煙/g, ' ')
   }
 
   // Convert tatami count ("10畳", "12.5畳") and floor area ("24㎡", "24平米")
@@ -1016,20 +1159,7 @@ export function translateJapaneseRoomTypeToEnglish(raw: string): string {
     }
   }
 
-  // Clean up punctuation, empty parentheses, duplicate "Room", and stray separators
-  work = work
-    .replace(/\(\s*[·,/,\s-]*\s*\)/g, ' ')
-    .replace(/\(\s+/g, '(')
-    .replace(/\s+\)/g, ')')
-    .replace(/\s*·\s*(?:·\s*)+/g, ' · ')
-    .replace(/\s*,\s*(?:,\s*)+/g, ', ')
-    .replace(/^\s*[·,/\-–—]+\s*/, '')
-    .replace(/\s*[·,/\-–—]+\s*$/, '')
-    .replace(/\s+/g, ' ')
-    .trim()
-
-  // Remove duplicate consecutive words like "Room Room"
-  work = work.replace(/\b(Room|Suite|Twin|Double|Single|Triple|Quad|King|Queen|Deluxe|Superior|Standard)\s+\1\b/gi, '$1')
+  work = dedupeRepeatedRoomText(work)
 
   // If the core name is a bare bed/tier type like "Deluxe Twin" or "Standard Semi-Double", append "Room"
   if (
@@ -1040,7 +1170,7 @@ export function translateJapaneseRoomTypeToEnglish(raw: string): string {
     work = `${work} Room`
   }
 
-  if (smokingTag) {
+  if (smokingTag && !/\b(?:non[\s-]*smoking|smoking)\b/i.test(work)) {
     if (!work) {
       work = `${smokingTag} Room`
     } else if (work.endsWith(')')) {
@@ -1050,7 +1180,7 @@ export function translateJapaneseRoomTypeToEnglish(raw: string): string {
     }
   }
 
-  return work.replace(/\s+/g, ' ').trim() || original
+  return dedupeRepeatedRoomText(work) || original
 }
 
 /**
