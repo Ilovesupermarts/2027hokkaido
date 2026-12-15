@@ -11,6 +11,7 @@ import {
   CloudSun,
   ExternalLink,
   EyeOff,
+  FileDown,
   Footprints,
   Loader2,
   MapPin,
@@ -46,6 +47,7 @@ import {
   formatIsoDate,
   parseDisplayDateToIso,
 } from '../../utils/dates'
+import { downloadDayItineraryPdf } from '../../utils/dayItineraryPdf'
 import {
   googleFetchPlacePhotos,
   hasGoogleMapsApiKey,
@@ -203,6 +205,15 @@ export function DaysStopsSection({
     start: boolean
     end: boolean
   }>({ start: false, end: false })
+  const [downloadingPdfDayId, setDownloadingPdfDayId] = useState<string | null>(
+    null,
+  )
+  const [pdfFeedback, setPdfFeedback] = useState<{
+    dayId: string
+    kind: 'success' | 'error'
+    message: string
+  } | null>(null)
+  const pdfFeedbackTimerRef = useRef<number | null>(null)
 
   const [weatherState, setWeatherState] = useState<{
     key: string
@@ -216,6 +227,14 @@ export function DaysStopsSection({
   } | null>(null)
   const lastAppliedWeatherRef = useRef<string>('')
   const autoAccCalcKeyRef = useRef<string>('')
+
+  useEffect(() => {
+    return () => {
+      if (pdfFeedbackTimerRef.current !== null) {
+        window.clearTimeout(pdfFeedbackTimerRef.current)
+      }
+    }
+  }, [])
 
   const activeDay =
     days.find((d) => d.id === selectedDayId) ?? days[0] ?? null
@@ -1542,6 +1561,50 @@ export function DaysStopsSection({
     }))
   }
 
+  const handleDownloadDayPdf = async (day: ItineraryDay) => {
+    if (downloadingPdfDayId) return
+    setDownloadingPdfDayId(day.id)
+    setPdfFeedback(null)
+    if (pdfFeedbackTimerRef.current !== null) {
+      window.clearTimeout(pdfFeedbackTimerRef.current)
+      pdfFeedbackTimerRef.current = null
+    }
+    try {
+      const result = await downloadDayItineraryPdf(day, bundle)
+      const optCount = result.nearbyOptionalVisits.length
+      const stopsText = `${result.stopCount} planned ${result.stopCount === 1 ? 'stop' : 'stops'}`
+      const optText =
+        optCount > 0
+          ? `${optCount} nearby optional ${optCount === 1 ? 'stop' : 'stops'} included`
+          : 'no nearby optional stops detected'
+      setPdfFeedback({
+        dayId: day.id,
+        kind: 'success',
+        message: `Downloaded Day ${day.dayNumber} itinerary PDF (${stopsText} · ${optText}).`,
+      })
+      pdfFeedbackTimerRef.current = window.setTimeout(() => {
+        setPdfFeedback((curr) => (curr?.dayId === day.id ? null : curr))
+      }, 6000)
+    } catch (err) {
+      setPdfFeedback({
+        dayId: day.id,
+        kind: 'error',
+        message:
+          err instanceof Error
+            ? `Could not create PDF: ${err.message}`
+            : 'Could not create the day itinerary PDF. Please try again.',
+      })
+    } finally {
+      setDownloadingPdfDayId((curr) => (curr === day.id ? null : curr))
+    }
+  }
+
+  const isDownloadingActiveDayPdf = Boolean(
+    activeDay && downloadingPdfDayId === activeDay.id,
+  )
+  const activeDayPdfFeedback =
+    activeDay && pdfFeedback?.dayId === activeDay.id ? pdfFeedback : null
+
   return (
     <div className="space-y-5">
       {/* Day Selector Dropdown */}
@@ -1580,12 +1643,12 @@ export function DaysStopsSection({
         <>
           {/* Day Details Card — Only Date, Region/City, Day Title, and Auto-Populated Historical Weather */}
           <section className={CARD_CLS}>
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F1F5F9] pb-3.5">
-              <div className="flex items-center gap-2.5">
+            <div className="flex flex-col gap-3 border-b border-[#F1F5F9] pb-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+              <div className="flex min-w-0 items-center gap-2.5">
                 <span className="inline-flex shrink-0 whitespace-nowrap rounded-lg bg-[#1E7A6E] px-2.5 py-1 font-mono-code text-xs font-bold text-white">
                   DAY {activeDay.dayNumber}
                 </span>
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-sm font-bold text-balance text-[#111827]">
                     {formatNoOrphans(activeDay.title || 'Untitled Day', {
                       mode: 'title',
@@ -1597,38 +1660,84 @@ export function DaysStopsSection({
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-1.5">
                 <button
+                  id="admin-download-day-pdf-btn"
                   type="button"
-                  disabled={activeDayIndex <= 0}
-                  onClick={() => handleMoveDay(activeDayIndex, -1)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#DCE2EC] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#475569] hover:bg-slate-50 disabled:opacity-40"
-                  title="Move day earlier"
+                  disabled={Boolean(downloadingPdfDayId)}
+                  onClick={() => void handleDownloadDayPdf(activeDay)}
+                  className="inline-flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#1B365D] px-3.5 py-2 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-[#142847] active:scale-[0.99] disabled:cursor-wait disabled:opacity-60 sm:w-auto"
+                  title="Download a simplified PDF for this day including nearby optional stops"
                 >
-                  <ArrowLeft className="h-3 w-3" />
-                  <span>Earlier</span>
+                  {isDownloadingActiveDayPdf ? (
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                  ) : (
+                    <FileDown className="h-4 w-4 shrink-0" />
+                  )}
+                  <span>
+                    {isDownloadingActiveDayPdf
+                      ? 'Preparing PDF…'
+                      : "Download Day's Itinerary"}
+                  </span>
+                  <span className="rounded-md bg-white/18 px-1.5 py-0.5 font-mono-code text-[10px] font-semibold text-white">
+                    PDF
+                  </span>
                 </button>
-                <button
-                  type="button"
-                  disabled={activeDayIndex >= days.length - 1}
-                  onClick={() => handleMoveDay(activeDayIndex, 1)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#DCE2EC] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#475569] hover:bg-slate-50 disabled:opacity-40"
-                  title="Move day later"
-                >
-                  <span>Later</span>
-                  <ArrowRight className="h-3 w-3" />
-                </button>
-                <button
-                  type="button"
-                  disabled={days.length <= 1}
-                  onClick={() => handleDeleteDay(activeDay)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50/60 px-2.5 py-1 text-[11px] font-semibold text-red-700 hover:bg-red-100/70 disabled:opacity-40"
-                >
-                  <Trash2 className="h-3 w-3" />
-                  <span>Delete Day</span>
-                </button>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={activeDayIndex <= 0}
+                    onClick={() => handleMoveDay(activeDayIndex, -1)}
+                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-lg border border-[#DCE2EC] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#475569] hover:bg-slate-50 disabled:opacity-40 sm:min-h-[44px] sm:flex-initial"
+                    title="Move day earlier"
+                  >
+                    <ArrowLeft className="h-3 w-3" />
+                    <span>Earlier</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={activeDayIndex >= days.length - 1}
+                    onClick={() => handleMoveDay(activeDayIndex, 1)}
+                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-lg border border-[#DCE2EC] bg-white px-2.5 py-1.5 text-[11px] font-semibold text-[#475569] hover:bg-slate-50 disabled:opacity-40 sm:min-h-[44px] sm:flex-initial"
+                    title="Move day later"
+                  >
+                    <span>Later</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                  <button
+                    type="button"
+                    disabled={days.length <= 1}
+                    onClick={() => handleDeleteDay(activeDay)}
+                    className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1 rounded-lg border border-red-200 bg-red-50/60 px-2.5 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-100/70 disabled:opacity-40 sm:min-h-[44px] sm:flex-initial"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    <span>Delete Day</span>
+                  </button>
+                </div>
               </div>
             </div>
+
+            {activeDayPdfFeedback && (
+              <div
+                role="status"
+                className={`mt-3 flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-medium ${
+                  activeDayPdfFeedback.kind === 'success'
+                    ? 'border-[#BFE0DA] bg-[#EDF7F5] text-[#155E55]'
+                    : 'border-red-200 bg-red-50 text-red-700'
+                }`}
+              >
+                <span>{activeDayPdfFeedback.message}</span>
+                <button
+                  type="button"
+                  onClick={() => setPdfFeedback(null)}
+                  aria-label="Dismiss PDF status message"
+                  className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg hover:bg-black/5"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
 
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
               {/* Pick Date */}

@@ -9,7 +9,11 @@ import type {
   ItineraryStop,
   OptionalVisit,
 } from '../types/itinerary'
-import { haversineKm } from './routing'
+import {
+  getAccommodationCoords,
+  resolveDayAccommodations,
+} from './accommodations'
+import { formatDistanceKm, haversineKm } from './routing'
 import { CURATED_CITIES } from './weatherAndCities'
 
 export type OptionalVisitGroupBy = 'purpose' | 'location'
@@ -380,3 +384,266 @@ export function groupOptionalVisits(
     return a.label.localeCompare(b.label)
   })
 }
+
+export interface NearbyOptionalVisitMatch {
+  visit: OptionalVisit
+  /** Distance in km to the nearest stop/hotel or local route corridor (null for city-only fallback). */
+  distanceKm: number | null
+  /** Plain-English proximity note (e.g. "450 m from Stop #6 (Mt. Hakodate Ropeway)"). */
+  proximityLabel: string
+  matchKind: 'anchor' | 'corridor' | 'city'
+  /** Chronological order along the day's stops for intuitive sorting. */
+  sortOrder: number
+}
+
+export interface NearbyOptionalVisitOptions {
+  /** Max straight-line distance (km) from any planned stop or day accommodation. Default: 12 km. */
+  maxAnchorDistanceKm?: number
+  /** Max perpendicular distance (km) from a local driving/transit leg between stops. Default: 5 km. */
+  maxCorridorDistanceKm?: number
+  /** Only check corridor legs shorter than this straight-line length (km) so flights/Shinkansen are excluded. Default: 100 km. */
+  maxCorridorSegmentKm?: number
+}
+
+interface DayGeoAnchor {
+  kind: 'stop' | 'accommodation'
+  order: number
+  shortLabel: string
+  label: string
+  lat: number
+  lng: number
+  transitModeToNext?: string
+}
+
+function isUsableCoord(lat: number, lng: number): boolean {
+  return (
+    Number.isFinite(lat) &&
+    Number.isFinite(lng) &&
+    (Math.abs(lat) > 0.0001 || Math.abs(lng) > 0.0001)
+  )
+}
+
+function pointToSegmentDistanceKm(
+  pLat: number,
+  pLng: number,
+  aLat: number,
+  aLng: number,
+  bLat: number,
+  bLng: number,
+): number {
+  const cosLat = Math.cos((((aLat + bLat) / 2) * Math.PI) / 180)
+  const ax = aLng * cosLat
+  const ay = aLat
+  const bx = bLng * cosLat
+  const by = bLat
+  const px = pLng * cosLat
+  const py = pLat
+  const dx = bx - ax
+  const dy = by - ay
+  const lenSq = dx * dx + dy * dy
+  const rawT = lenSq > 0 ? ((px - ax) * dx + (py - ay) * dy) / lenSq : 0
+  const t = Math.max(0, Math.min(1, rawT))
+  const projLat = aLat + t * (bLat - aLat)
+  const projLng = aLng + t * (bLng - aLng)
+  return haversineKm(pLat, pLng, projLat, projLng)
+}
+
+function truncateAnchorTitle(title: string, maxLen = 34): string {
+  const trimmed = title.trim()
+  if (trimmed.length <= maxLen) return trimmed
+  return `${trimmed.slice(0, maxLen - 1).trimEnd()}…`
+}
+
+/**
+ * Detects which optional visits lie in the vicinity of a given itinerary day's
+ * planned stops, linked accommodations, or local route corridor between stops.
+ * Falls back to city/region name matching for optional visits without coordinates.
+ */
+export function findNearbyOptionalVisitsForDay(
+  day: ItineraryDay,
+  optionalVisits: OptionalVisit[] = [],
+  accommodations: AccommodationInfo[] = [],
+  allDays: ItineraryDay[] = [],
+  options: NearbyOptionalVisitOptions = {},
+): NearbyOptionalVisitMatch[] {
+  if (!optionalVisits || optionalVisits.length === 0) return []
+
+  const maxAnchorKm = options.maxAnchorDistanceKm ?? 12
+  const maxCorridorKm = options.maxCorridorDistanceKm ?? 5
+  const maxCorridorSegKm = options.maxCorridorSegmentKm ?? 100
+
+  const dayAcc = resolveDayAccommodations(day, accommodations, allDays)
+  const anchors: DayGeoAnchor[] = []
+
+  if (dayAcc.startAccommodation) {
+    const coords = getAccommodationCoords(dayAcc.startAccommodation, allDays)
+    if (coords && isUsableCoord(coords.lat, coords.lng)) {
+      anchors.push({
+        kind: 'accommodation',
+        order: -1,
+        shortLabel: truncateAnchorTitle(dayAcc.startAccommodation.name, 26),
+        label: truncateAnchorTitle(dayAcc.startAccommodation.name, 38),
+        lat: coords.lat,
+        lng: coords.lng,
+        transitModeToNext: day.startAccommodationTransit?.mode,
+      })
+    }
+  }
+
+  day.stops.forEach((stop, idx) => {
+    if (isUsableCoord(stop.lat, stop.lng)) {
+      anchors.push({
+        kind: 'stop',
+        order: idx,
+        shortLabel: `Stop #${idx + 1}`,
+        label: `Stop #${idx + 1} (${truncateAnchorTitle(stop.title)})`,
+        lat: stop.lat,
+        lng: stop.lng,
+        transitModeToNext: stop.transitToNext?.mode,
+      })
+    }
+  })
+
+  if (dayAcc.endAccommodation) {
+    const coords = getAccommodationCoords(dayAcc.endAccommodation, allDays)
+    if (coords && isUsableCoord(coords.lat, coords.lng)) {
+      anchors.push({
+        kind: 'accommodation',
+        order: day.stops.length,
+        shortLabel: truncateAnchorTitle(dayAcc.endAccommodation.name, 26),
+        label: truncateAnchorTitle(dayAcc.endAccommodation.name, 38),
+        lat: coords.lat,
+        lng: coords.lng,
+      })
+    }
+  }
+
+  // Build normalized city/region tokens for coordinate-less fallback matching
+  const dayAreaTokens = new Set<string>()
+  const addAreaToken = (raw?: string) => {
+    if (!raw) return
+    for (const part of raw.split(/[&➔→/,]/)) {
+      const cleaned = cleanRegionToken(part)
+      const key = normalizeKey(cleaned)
+      if (key && !IGNORED_ADDRESS_SEGMENTS.has(key)) {
+        dayAreaTokens.add(key)
+      }
+    }
+  }
+  addAreaToken(day.region)
+  if (dayAcc.headerAccommodation?.city) addAreaToken(dayAcc.headerAccommodation.city)
+  for (const stop of day.stops) {
+    const inferred = inferCityFromPlace({
+      name: stop.title,
+      fullLabel: stop.location || stop.address || stop.neighborhood,
+      lat: stop.lat,
+      lng: stop.lng,
+    })
+    if (inferred) addAreaToken(inferred)
+  }
+
+  const matches: NearbyOptionalVisitMatch[] = []
+
+  for (const visit of optionalVisits) {
+    if (
+      hasOptionalVisitCoords(visit) &&
+      isUsableCoord(visit.lat, visit.lng) &&
+      anchors.length > 0
+    ) {
+      let bestAnchor: { anchor: DayGeoAnchor; distKm: number } | null = null
+      for (const anchor of anchors) {
+        const distKm = haversineKm(visit.lat, visit.lng, anchor.lat, anchor.lng)
+        if (
+          !bestAnchor ||
+          distKm < bestAnchor.distKm - 0.01 ||
+          (Math.abs(distKm - bestAnchor.distKm) <= 0.01 &&
+            anchor.kind === 'stop' &&
+            bestAnchor.anchor.kind !== 'stop')
+        ) {
+          bestAnchor = { anchor, distKm }
+        }
+      }
+
+      let bestCorridor: {
+        from: DayGeoAnchor
+        to: DayGeoAnchor
+        distKm: number
+      } | null = null
+
+      for (let i = 0; i < anchors.length - 1; i++) {
+        const a = anchors[i]
+        const b = anchors[i + 1]
+        if (a.transitModeToNext === 'flight') continue
+        const segLen = haversineKm(a.lat, a.lng, b.lat, b.lng)
+        if (segLen < 0.2 || segLen > maxCorridorSegKm) continue
+        const distKm = pointToSegmentDistanceKm(
+          visit.lat,
+          visit.lng,
+          a.lat,
+          a.lng,
+          b.lat,
+          b.lng,
+        )
+        if (!bestCorridor || distKm < bestCorridor.distKm) {
+          bestCorridor = { from: a, to: b, distKm }
+        }
+      }
+
+      const withinAnchor = Boolean(bestAnchor && bestAnchor.distKm <= maxAnchorKm)
+      const withinCorridor = Boolean(
+        bestCorridor && bestCorridor.distKm <= maxCorridorKm,
+      )
+
+      if (!withinAnchor && !withinCorridor) continue
+
+      const preferCorridor =
+        withinCorridor &&
+        bestCorridor !== null &&
+        (!withinAnchor ||
+          (bestAnchor !== null && bestCorridor.distKm + 1.0 < bestAnchor.distKm))
+
+      if (preferCorridor && bestCorridor) {
+        matches.push({
+          visit,
+          distanceKm: bestCorridor.distKm,
+          proximityLabel: `${formatDistanceKm(bestCorridor.distKm)} off route between ${bestCorridor.from.shortLabel} & ${bestCorridor.to.shortLabel}`,
+          matchKind: 'corridor',
+          sortOrder: (bestCorridor.from.order + bestCorridor.to.order) / 2,
+        })
+      } else if (bestAnchor) {
+        matches.push({
+          visit,
+          distanceKm: bestAnchor.distKm,
+          proximityLabel: `${formatDistanceKm(bestAnchor.distKm)} from ${bestAnchor.anchor.label}`,
+          matchKind: 'anchor',
+          sortOrder: bestAnchor.anchor.order,
+        })
+      }
+      continue
+    }
+
+    // Fallback for optional visits without coordinates: match by city/region name
+    const visitCity = getOptionalVisitCityLabel(visit)
+    if (visitCity && visitCity !== OTHER_LOCATION_LABEL) {
+      const key = normalizeKey(cleanRegionToken(visitCity))
+      if (key && dayAreaTokens.has(key)) {
+        matches.push({
+          visit,
+          distanceKm: null,
+          proximityLabel: `In ${visitCity} area`,
+          matchKind: 'city',
+          sortOrder: Number.MAX_SAFE_INTEGER,
+        })
+      }
+    }
+  }
+
+  return matches.sort((a, b) => {
+    if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder
+    const distA = a.distanceKm ?? Number.POSITIVE_INFINITY
+    const distB = b.distanceKm ?? Number.POSITIVE_INFINITY
+    if (Math.abs(distA - distB) > 0.01) return distA - distB
+    return a.visit.title.localeCompare(b.visit.title)
+  })
+}
+
