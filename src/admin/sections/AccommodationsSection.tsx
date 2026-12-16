@@ -550,11 +550,25 @@ export function AccommodationsSection({
             ...d,
             startAccommodationTransit:
               u.start !== undefined
-                ? (u.start ?? undefined)
+                ? u.start
+                  ? {
+                      ...u.start,
+                      ...(d.startAccommodationTransit?.setOffTime
+                        ? { setOffTime: d.startAccommodationTransit.setOffTime }
+                        : {}),
+                    }
+                  : undefined
                 : d.startAccommodationTransit,
             endAccommodationTransit:
               u.end !== undefined
-                ? (u.end ?? undefined)
+                ? u.end
+                  ? {
+                      ...u.end,
+                      ...(d.endAccommodationTransit?.setOffTime
+                        ? { setOffTime: d.endAccommodationTransit.setOffTime }
+                        : {}),
+                    }
+                  : undefined
                 : d.endAccommodationTransit,
           }
         }),
