@@ -168,7 +168,7 @@ export function OverviewSection({ bundle, onChange }: OverviewSectionProps) {
                 <span>OVERVIEW</span>
               </div>
               <h3
-                className="font-editorial mt-2 text-lg font-bold text-balance sm:text-xl"
+                className="font-editorial mt-2 text-lg font-bold sm:text-xl"
                 style={{ color: activePalette.tokens.ink }}
               >
                 {formatNoOrphans(previewHeading, { mode: 'title' })}

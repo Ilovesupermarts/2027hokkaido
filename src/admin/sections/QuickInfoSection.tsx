@@ -502,7 +502,7 @@ export function QuickInfoSection({ bundle, onChange }: QuickInfoSectionProps) {
                         aria-hidden="true"
                       />
                       <h4
-                        className="font-editorial text-base font-bold text-balance sm:text-lg"
+                        className="font-editorial text-base font-bold sm:text-lg"
                         style={{ color: activePalette.tokens.ink }}
                       >
                         {formatNoOrphans(heading, { mode: 'title' })}

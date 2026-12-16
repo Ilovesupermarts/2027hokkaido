@@ -173,7 +173,7 @@ export function QuickInfoPanel({
 
               <h2
                 id="quick-info-panel-heading"
-                className="font-editorial mt-2 text-lg font-bold text-balance text-[var(--wada-ink)] sm:text-[1.375rem]"
+                className="font-editorial mt-2 text-lg font-bold text-[var(--wada-ink)] sm:text-[1.375rem]"
               >
                 Trip Quick Info
               </h2>
@@ -310,7 +310,7 @@ export function QuickInfoPanel({
                           style={{ backgroundColor: accent }}
                           aria-hidden="true"
                         />
-                        <h3 className="font-editorial min-w-0 flex-1 text-base font-bold text-balance text-[var(--wada-ink)] sm:text-[1.125rem]">
+                        <h3 className="font-editorial min-w-0 flex-1 text-base font-bold text-[var(--wada-ink)] sm:text-[1.125rem]">
                           {formatNoOrphans(heading, { mode: 'title' })}
                         </h3>
                       </button>

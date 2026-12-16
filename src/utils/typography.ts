@@ -226,6 +226,7 @@ function protectTrailingLineOrphan(
     const prevPrev = tokens[tokens.length - 2]
     if (
       prevPrev &&
+      !prevPrev.includes(NBSP) &&
       !isUrlLike(prevPrev) &&
       visualLength(prevPrev) + 1 + visualLength(joinedTail) <=
         getMaxJoinWidth(mode)
@@ -330,6 +331,7 @@ function flushInlineSegment(
     const prevPrev = tokens[tokens.length - 3]
     if (
       prevPrev &&
+      !prevPrev.includes(NBSP) &&
       !isUrlLike(prevPrev) &&
       visualLength(prevPrev) + 1 + visualLength(joinedTail) <=
         getMaxJoinWidth(mode)

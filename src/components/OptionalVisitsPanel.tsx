@@ -155,7 +155,7 @@ export function OptionalVisitsPanel({
 
             <h2
               id="optional-visits-panel-heading"
-              className="font-editorial mt-2 text-lg font-bold text-balance text-[var(--wada-ink)] sm:text-[1.375rem]"
+              className="font-editorial mt-2 text-lg font-bold text-[var(--wada-ink)] sm:text-[1.375rem]"
             >
               Optional Visits
             </h2>
@@ -506,7 +506,7 @@ export function OptionalVisitsPanel({
                               {pinNumber ?? <Bookmark className="h-3.5 w-3.5" />}
                             </span>
 
-                            <h4 className="min-w-0 flex-1 text-[0.9375rem] leading-snug font-bold text-balance text-[var(--wada-ink)]">
+                            <h4 className="min-w-0 flex-1 text-[0.9375rem] leading-snug font-bold text-[var(--wada-ink)]">
                               {formatNoOrphans(visit.title, { mode: 'title' })}
                             </h4>
                           </div>

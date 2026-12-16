@@ -1244,7 +1244,7 @@ export function AccommodationsSection({
                     <BedDouble className="h-4 w-4" />
                   </div>
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-                    <h3 className="text-sm font-bold text-balance text-[#111827]">
+                    <h3 className="text-sm font-bold text-[#111827]">
                       {formatNoOrphans(acc.name, { mode: 'title' })}
                     </h3>
                     {summary.nights && (

@@ -110,7 +110,7 @@ export function OverviewPanel({
 
             <h2
               id="overview-panel-heading"
-              className="font-editorial mt-2 text-lg font-bold text-balance text-[var(--wada-ink)] sm:text-[1.375rem]"
+              className="font-editorial mt-2 text-lg font-bold text-[var(--wada-ink)] sm:text-[1.375rem]"
             >
               {formatNoOrphans(heading, { mode: 'title' })}
             </h2>
