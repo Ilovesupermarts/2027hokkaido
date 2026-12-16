@@ -95,22 +95,17 @@ export function OverviewPanel({
               )}
 
               {bundle.days.length > 0 && (
-                <>
-                  <span className="text-xs text-[var(--wada-border-strong)]">
-                    •
-                  </span>
-                  <span className="font-mono-code text-[0.6875rem] font-semibold text-[var(--wada-ink-muted)]">
-                    {bundle.days.length}{' '}
-                    {bundle.days.length === 1 ? 'Day' : 'Days'} · {totalStops}{' '}
-                    {totalStops === 1 ? 'Stop' : 'Stops'}
-                  </span>
-                </>
+                <span className="rounded-md bg-black/5 px-2 py-0.5 font-mono-code text-[0.6875rem] font-semibold text-[var(--wada-ink-muted)]">
+                  {bundle.days.length}{' '}
+                  {bundle.days.length === 1 ? 'Day' : 'Days'} · {totalStops}{' '}
+                  {totalStops === 1 ? 'Stop' : 'Stops'}
+                </span>
               )}
             </div>
 
             <h2
               id="overview-panel-heading"
-              className="font-editorial mt-2 text-lg font-bold text-[var(--wada-ink)] sm:text-[1.375rem]"
+              className="font-editorial mt-2 text-lg leading-[1.26] font-bold tracking-[-0.015em] text-[var(--wada-ink)] sm:text-[1.375rem]"
             >
               {formatNoOrphans(heading, { mode: 'title' })}
             </h2>

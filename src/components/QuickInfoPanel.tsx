@@ -298,19 +298,19 @@ export function QuickInfoPanel({
                     />
 
                     {/* Card Header */}
-                    <header className="flex items-center justify-between gap-2 px-4 pt-3.5 pb-2.5 sm:px-5 sm:pt-4">
+                    <header className="flex items-start justify-between gap-2 px-4 pt-3.5 pb-2.5 sm:px-5 sm:pt-4">
                       <button
                         type="button"
                         onClick={() => toggleCollapse(card.id)}
                         aria-expanded={!isCollapsed}
-                        className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
+                        className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5 text-left"
                       >
                         <span
-                          className="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white/70"
+                          className="mt-[0.42rem] h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white/70"
                           style={{ backgroundColor: accent }}
                           aria-hidden="true"
                         />
-                        <h3 className="font-editorial min-w-0 flex-1 text-base font-bold text-[var(--wada-ink)] sm:text-[1.125rem]">
+                        <h3 className="font-editorial min-w-0 flex-1 text-base leading-[1.3] font-bold tracking-[-0.015em] text-[var(--wada-ink)] sm:text-[1.125rem]">
                           {formatNoOrphans(heading, { mode: 'title' })}
                         </h3>
                       </button>
@@ -322,7 +322,7 @@ export function QuickInfoPanel({
                           isCollapsed ? `Expand ${heading}` : `Collapse ${heading}`
                         }
                         aria-expanded={!isCollapsed}
-                        className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--wada-ink-muted)] transition-colors hover:bg-black/5 hover:text-[var(--wada-ink)]"
+                        className="-mt-0.5 flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[var(--wada-ink-muted)] transition-colors hover:bg-black/5 hover:text-[var(--wada-ink)]"
                       >
                         {isCollapsed ? (
                           <ChevronDown className="h-4 w-4" />

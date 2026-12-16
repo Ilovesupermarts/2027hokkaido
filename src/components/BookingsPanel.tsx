@@ -586,7 +586,7 @@ export function BookingsPanel({
                           />
 
                           <div>
-                            <h4 className="font-editorial text-base font-bold text-[var(--wada-ink)]">
+                            <h4 className="font-editorial text-base leading-[1.28] font-bold tracking-[-0.015em] text-[var(--wada-ink)]">
                               {formatNoOrphans(acc.name, { mode: 'title' })}
                             </h4>
 
@@ -810,7 +810,7 @@ export function BookingsPanel({
 
                           {/* Header */}
                           <div>
-                            <h4 className="font-editorial text-base font-bold text-[var(--wada-ink)]">
+                            <h4 className="font-editorial text-base leading-[1.28] font-bold tracking-[-0.015em] text-[var(--wada-ink)]">
                               {formatNoOrphans(title, { mode: 'title' })}
                             </h4>
 
@@ -1035,7 +1035,7 @@ export function BookingsPanel({
 
                           {/* Header */}
                           <div>
-                            <h4 className="font-editorial text-base font-bold text-[var(--wada-ink)]">
+                            <h4 className="font-editorial text-base leading-[1.28] font-bold tracking-[-0.015em] text-[var(--wada-ink)]">
                               {formatNoOrphans(title, { mode: 'title' })}
                             </h4>
 
