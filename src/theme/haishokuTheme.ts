@@ -716,6 +716,67 @@ export function hexToRgbTuple(hex: string): string {
   return `${r}, ${g}, ${b}`
 }
 
+function hexToHsl(hex: string): { h: number; s: number; l: number } | null {
+  const clean = hex.replace('#', '')
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : clean
+  if (full.length !== 6) return null
+  const num = Number.parseInt(full, 16)
+  if (Number.isNaN(num)) return null
+  const r = ((num >> 16) & 255) / 255
+  const g = ((num >> 8) & 255) / 255
+  const b = (num & 255) / 255
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const l = (max + min) / 2
+  if (max === min) return { h: 0, s: 0, l }
+  const d = max - min
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+  let h = 0
+  if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60
+  else if (max === g) h = ((b - r) / d + 2) * 60
+  else h = ((r - g) / d + 4) * 60
+  return { h, s, l }
+}
+
+function areColorsCloseInHue(hexA: string, hexB: string): boolean {
+  const a = hexToHsl(hexA)
+  const b = hexToHsl(hexB)
+  if (!a || !b) return hexA.toLowerCase() === hexB.toLowerCase()
+  const rawDiff = Math.abs(a.h - b.h)
+  const hueDiff = Math.min(rawDiff, 360 - rawDiff)
+  return a.s > 0.15 && b.s > 0.15 && hueDiff < 48
+}
+
+/**
+ * Picks a crisp, high-contrast Sanzo Wada palette accent for the set-off time
+ * that is visually distinct from both the day's transit-mode pigment (`dayColor`)
+ * and the main body ink (`tokens.ink`).
+ */
+export function resolveSetOffTimeColor(
+  palette: SeasonalPalette,
+  dayColor: string,
+): string {
+  const { tokens } = palette
+  const candidates = [
+    tokens.primaryDeep,
+    tokens.secondaryDeep,
+    tokens.tertiaryDeep,
+    tokens.botanicalDeep,
+  ]
+  for (const candidate of candidates) {
+    if (!areColorsCloseInHue(candidate, dayColor)) {
+      return candidate
+    }
+  }
+  return tokens.primaryDeep
+}
+
 /**
  * Applies the active seasonal Sanzo Wada tokens as CSS custom properties on :root.
  */

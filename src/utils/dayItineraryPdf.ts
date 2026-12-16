@@ -12,7 +12,7 @@ import {
   getAccommodationLocationLabel,
   resolveDayAccommodations,
 } from './accommodations'
-import { formatDayDisplayDate } from './dates'
+import { formatDayDisplayDate, formatSetOffTime } from './dates'
 import { resolveStopVisitDayStatus } from './openingHours'
 import {
   findNearbyOptionalVisitsForDay,
@@ -181,12 +181,16 @@ export function buildDayItineraryPdfFilename(day: ItineraryDay): string {
 
 function formatTransitSummary(leg: TransitLeg): string {
   const modeLabel = TRANSIT_MODE_LABELS[leg.mode] ?? 'Transit'
-  const parts: string[] = [modeLabel]
+  const formattedSetOff = formatSetOffTime(leg.setOffTime)
+  const lead = formattedSetOff
+    ? `Set off ${formattedSetOff} ${leg.mode === 'walk' ? 'on Foot' : `by ${modeLabel}`}`
+    : modeLabel
+  const parts: string[] = [lead]
   if (leg.duration?.trim()) parts.push(leg.duration.trim())
   if (typeof leg.distanceKm === 'number' && Number.isFinite(leg.distanceKm) && leg.distanceKm > 0) {
     parts.push(formatDistanceKm(leg.distanceKm))
   }
-  if (parts.length === 1 && leg.label?.trim()) {
+  if (!formattedSetOff && parts.length === 1 && leg.label?.trim()) {
     return leg.label.trim()
   }
   return parts.join(' · ')

@@ -30,6 +30,7 @@ import type {
   ItineraryStop,
   StopOperatingHours,
   StopPhoto,
+  TransitLeg,
   TransitMode,
 } from '../../types/itinerary'
 import {
@@ -87,6 +88,7 @@ import {
   VisitDayStatusBadge,
   VisitDayStatusDetails,
 } from '../../components/VisitDayStatusBadge'
+import { TRANSIT_MODE_LABEL } from '../../data/categories'
 import { getStopPurpose } from '../../data/purposes'
 import { AdminDayDropdown } from '../components/AdminDayDropdown'
 import { CityAutocomplete } from '../components/CityAutocomplete'
@@ -97,6 +99,7 @@ import {
 } from '../components/LocationAutocomplete'
 import { PurposeDropdown } from '../components/PurposeDropdown'
 import { RichTextEditor } from '../components/RichTextEditor'
+import { SetOffTimeControl } from '../components/SetOffTimeControl'
 import { StopOperatingHoursField } from '../components/StopOperatingHoursField'
 import { StopPhotoPicker } from '../components/StopPhotoPicker'
 import {
@@ -127,6 +130,8 @@ interface StopDialogState {
   headerPhotos: StopPhoto[]
   description: string
   operatingHours?: StopOperatingHours
+  setOffTime?: string
+  setOffTarget?: 'stop' | 'end-acc'
 }
 
 interface BulkPhotoCrawlState {
@@ -383,11 +388,18 @@ export function DaysStopsSection({
           allDaysRef ?? days,
         )
         if (!leg) return
-        updateDay(dayId, (d) =>
-          side === 'start'
-            ? { ...d, startAccommodationTransit: leg }
-            : { ...d, endAccommodationTransit: leg },
-        )
+        updateDay(dayId, (d) => {
+          const prevSetOffTime =
+            side === 'start'
+              ? d.startAccommodationTransit?.setOffTime
+              : d.endAccommodationTransit?.setOffTime
+          const nextLeg: TransitLeg = prevSetOffTime
+            ? { ...leg, setOffTime: prevSetOffTime }
+            : leg
+          return side === 'start'
+            ? { ...d, startAccommodationTransit: nextLeg }
+            : { ...d, endAccommodationTransit: nextLeg }
+        })
       } finally {
         setCalculatingAccTransit((prev) => ({ ...prev, [side]: false }))
       }
@@ -1167,6 +1179,16 @@ export function DaysStopsSection({
     dialogHoursAbortRef.current?.abort()
     setDialogHoursChecking(false)
     setDialogHoursNote(null)
+    const isLastStop =
+      activeDay !== null &&
+      activeDay.stops.length > 0 &&
+      activeDay.stops[activeDay.stops.length - 1].id === stop.id
+    const hasStopTransit = Boolean(stop.transitToNext)
+    const hasEndAccTransit = Boolean(
+      isLastStop &&
+        dayAccommodations?.endAccommodation &&
+        activeDay?.endAccommodationTransit,
+    )
     setStopDialog({
       mode: 'edit',
       stopId: stop.id,
@@ -1181,6 +1203,16 @@ export function DaysStopsSection({
       headerPhotos: getStopPhotos(stop),
       description: stop.summary,
       operatingHours: stop.operatingHours ? { ...stop.operatingHours } : undefined,
+      setOffTarget: hasStopTransit
+        ? 'stop'
+        : hasEndAccTransit
+          ? 'end-acc'
+          : undefined,
+      setOffTime: hasStopTransit
+        ? stop.transitToNext?.setOffTime
+        : hasEndAccTransit
+          ? activeDay?.endAccommodationTransit?.setOffTime
+          : undefined,
     })
   }
 
@@ -1230,6 +1262,9 @@ export function DaysStopsSection({
           duration: calc.duration,
           distanceKm: calc.distanceKm,
           label: calc.label,
+          ...(s.transitToNext?.setOffTime
+            ? { setOffTime: s.transitToNext.setOffTime }
+            : {}),
         },
       }))
     } finally {
@@ -1387,6 +1422,17 @@ export function DaysStopsSection({
       if (existing) {
         const unchangedLegacyLoc =
           !existing.location && cleanLocation === getStopLocationLabel(existing)
+        const cleanSetOffTime = stopDialog.setOffTime?.trim() || undefined
+        let nextTransitToNext = existing.transitToNext
+        if (stopDialog.setOffTarget === 'stop' && existing.transitToNext) {
+          const updatedTransit: TransitLeg = { ...existing.transitToNext }
+          if (cleanSetOffTime) {
+            updatedTransit.setOffTime = cleanSetOffTime
+          } else {
+            delete updatedTransit.setOffTime
+          }
+          nextTransitToNext = updatedTransit
+        }
         const updatedStop: ItineraryStop = {
           ...existing,
           title: finalTitle,
@@ -1401,8 +1447,22 @@ export function DaysStopsSection({
           ...photoFields,
           summary: cleanDesc,
           operatingHours: normalizedOperatingHours,
+          transitToNext: nextTransitToNext,
         }
         updateStop(activeDay.id, existing.id, () => updatedStop)
+
+        if (stopDialog.setOffTarget === 'end-acc') {
+          updateDay(activeDay.id, (d) => {
+            if (!d.endAccommodationTransit) return d
+            const updatedEndTransit: TransitLeg = { ...d.endAccommodationTransit }
+            if (cleanSetOffTime) {
+              updatedEndTransit.setOffTime = cleanSetOffTime
+            } else {
+              delete updatedEndTransit.setOffTime
+            }
+            return { ...d, endAccommodationTransit: updatedEndTransit }
+          })
+        }
 
         // Recalculate adjacent transit durations if coordinates changed
         const coordsChanged =
@@ -1559,6 +1619,60 @@ export function DaysStopsSection({
       ...s,
       transitToNext: undefined,
     }))
+  }
+
+  const handleSetStopSetOffTime = (
+    dayId: string,
+    stopId: string,
+    nextTime: string | undefined,
+  ) => {
+    const cleanTime = nextTime?.trim() || undefined
+    updateStop(dayId, stopId, (s) => {
+      if (!s.transitToNext) return s
+      const updatedLeg: TransitLeg = { ...s.transitToNext }
+      if (cleanTime) {
+        updatedLeg.setOffTime = cleanTime
+      } else {
+        delete updatedLeg.setOffTime
+      }
+      return { ...s, transitToNext: updatedLeg }
+    })
+  }
+
+  const handleSetAccommodationSetOffTime = (
+    dayId: string,
+    side: 'start' | 'end',
+    fallbackMode: SimpleTransitMode,
+    nextTime: string | undefined,
+  ) => {
+    const cleanTime = nextTime?.trim() || undefined
+    updateDay(dayId, (d) => {
+      const current =
+        side === 'start'
+          ? d.startAccommodationTransit
+          : d.endAccommodationTransit
+      if (!current) {
+        if (!cleanTime) return d
+        const baseLeg: TransitLeg = {
+          mode: fallbackMode,
+          duration: '',
+          label: TRANSIT_MODE_LABEL[fallbackMode],
+          setOffTime: cleanTime,
+        }
+        return side === 'start'
+          ? { ...d, startAccommodationTransit: baseLeg }
+          : { ...d, endAccommodationTransit: baseLeg }
+      }
+      const updatedLeg: TransitLeg = { ...current }
+      if (cleanTime) {
+        updatedLeg.setOffTime = cleanTime
+      } else {
+        delete updatedLeg.setOffTime
+      }
+      return side === 'start'
+        ? { ...d, startAccommodationTransit: updatedLeg }
+        : { ...d, endAccommodationTransit: updatedLeg }
+    })
   }
 
   const handleDownloadDayPdf = async (day: ItineraryDay) => {
@@ -2349,6 +2463,22 @@ export function DaysStopsSection({
                                 <ExternalLink className="h-3 w-3" />
                               </a>
                             </div>
+
+                            <span className="hidden h-4 w-px bg-[#E2E8F0] sm:inline-block" />
+
+                            <SetOffTimeControl
+                              id={`set-off-start-${activeDay.id}`}
+                              value={startTransit?.setOffTime}
+                              onChange={(nextTime) =>
+                                handleSetAccommodationSetOffTime(
+                                  activeDay.id,
+                                  'start',
+                                  activeStartMode,
+                                  nextTime,
+                                )
+                              }
+                              ariaLabel={`Set off time from ${startAcc.name}`}
+                            />
                           </div>
                         ) : (
                           <div className="relative z-10 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-800">
@@ -2703,6 +2833,21 @@ export function DaysStopsSection({
                                   <X className="h-3.5 w-3.5" />
                                 </button>
                               </div>
+
+                              <span className="hidden h-4 w-px bg-[#E2E8F0] sm:inline-block" />
+
+                              <SetOffTimeControl
+                                id={`set-off-stop-${stop.id}`}
+                                value={transit.setOffTime}
+                                onChange={(nextTime) =>
+                                  handleSetStopSetOffTime(
+                                    activeDay.id,
+                                    stop.id,
+                                    nextTime,
+                                  )
+                                }
+                                ariaLabel={`Set off time from ${stop.title}`}
+                              />
                             </div>
                           ) : isPickerOpen ? (
                             <div className="relative z-10 flex flex-wrap items-center justify-center gap-1.5 rounded-xl border border-[#1B365D]/25 bg-white px-3 py-1.5 shadow-sm">
@@ -2863,6 +3008,22 @@ export function DaysStopsSection({
                                 <ExternalLink className="h-3 w-3" />
                               </a>
                             </div>
+
+                            <span className="hidden h-4 w-px bg-[#E2E8F0] sm:inline-block" />
+
+                            <SetOffTimeControl
+                              id={`set-off-end-${activeDay.id}`}
+                              value={endTransit?.setOffTime}
+                              onChange={(nextTime) =>
+                                handleSetAccommodationSetOffTime(
+                                  activeDay.id,
+                                  'end',
+                                  activeEndMode,
+                                  nextTime,
+                                )
+                              }
+                              ariaLabel={`Set off time from ${lastStop.title} to ${endAcc.name}`}
+                            />
                           </div>
                         ) : (
                           <div className="relative z-10 rounded-xl border border-amber-200 bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-800">
@@ -3076,6 +3237,31 @@ export function DaysStopsSection({
                   }
                 />
               </div>
+
+              {stopDialog.mode === 'edit' && stopDialog.setOffTarget && (
+                <div>
+                  <label
+                    htmlFor="stop-dialog-set-off-time"
+                    className={LABEL_CLS}
+                  >
+                    Set Off Time (Optional)
+                  </label>
+                  <SetOffTimeControl
+                    id="stop-dialog-set-off-time"
+                    variant="field"
+                    value={stopDialog.setOffTime}
+                    onChange={(nextTime) =>
+                      setStopDialog((prev) =>
+                        prev ? { ...prev, setOffTime: nextTime } : null,
+                      )
+                    }
+                    ariaLabel="Optional set off time leaving this stop"
+                  />
+                  <p className="mt-1 text-[11px] text-[#64748B]">
+                    Shown on the main itinerary transit pill (e.g. &ldquo;Set off 8.30am by Car&rdquo;).
+                  </p>
+                </div>
+              )}
 
               <StopOperatingHoursField
                 dayNumber={activeDay.dayNumber}
