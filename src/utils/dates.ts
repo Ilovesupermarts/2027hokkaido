@@ -255,3 +255,53 @@ export function shiftAllDayDates(
     }
   })
 }
+
+/**
+ * Normalize a time string (e.g. "08:30", "8:30", "8.30am", "2:15 pm") to 24-hour "HH:mm"
+ * suitable for `<input type="time">`. Returns "" if empty or unparseable.
+ */
+export function normalizeSetOffTimeTo24h(raw?: string): string {
+  if (!raw) return ''
+  const trimmed = raw.trim()
+  if (!trimmed) return ''
+
+  const ampmMatch = /^(\d{1,2})[:.](\d{2})\s*(am|pm)$/i.exec(trimmed)
+  if (ampmMatch) {
+    const rawHour = Number(ampmMatch[1])
+    const minute = Number(ampmMatch[2])
+    const period = ampmMatch[3].toLowerCase()
+    if (rawHour < 1 || rawHour > 12 || minute < 0 || minute > 59) return ''
+    let hour24 = rawHour % 12
+    if (period === 'pm') hour24 += 12
+    return `${String(hour24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+  }
+
+  const h24Match = /^(\d{1,2})[:.](\d{2})$/.exec(trimmed)
+  if (h24Match) {
+    const hour24 = Number(h24Match[1])
+    const minute = Number(h24Match[2])
+    if (hour24 < 0 || hour24 > 23 || minute < 0 || minute > 59) return ''
+    return `${String(hour24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`
+  }
+
+  return ''
+}
+
+/**
+ * Format a set-off time (e.g. "08:30", "13:05") as "8.30am", "1.05pm", etc.
+ * Returns "" if the input is blank.
+ */
+export function formatSetOffTime(raw?: string): string {
+  if (!raw) return ''
+  const trimmed = raw.trim()
+  if (!trimmed) return ''
+
+  const normalized = normalizeSetOffTimeTo24h(trimmed)
+  if (!normalized) return trimmed
+
+  const [hourStr, minuteStr] = normalized.split(':')
+  const hour24 = Number(hourStr)
+  const period = hour24 >= 12 ? 'pm' : 'am'
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12
+  return `${hour12}.${minuteStr}${period}`
+}

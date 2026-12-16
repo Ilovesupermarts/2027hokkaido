@@ -15,6 +15,8 @@ export interface TransitLeg {
   label: string;
   distanceKm?: number;
   notes?: string;
+  /** Optional 24-hour "HH:mm" departure time (e.g. "08:30"), rendered as "Set off 8.30am by Car...". */
+  setOffTime?: string;
 }
 
 export interface StopPhoto {

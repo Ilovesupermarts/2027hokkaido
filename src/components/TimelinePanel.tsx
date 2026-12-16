@@ -17,7 +17,10 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { TRANSIT_MODE_LABEL } from '../data/categories'
 import { getStopPurpose } from '../data/purposes'
-import type { SeasonalPalette } from '../theme/haishokuTheme'
+import {
+  resolveSetOffTimeColor,
+  type SeasonalPalette,
+} from '../theme/haishokuTheme'
 import type { InkScrollBridge } from '../theme/inkScrollBridge'
 import type {
   AccommodationInfo,
@@ -34,7 +37,7 @@ import {
   normalizeSimpleTransitMode,
   resolveDayAccommodations,
 } from '../utils/accommodations'
-import { formatDayDisplayDate } from '../utils/dates'
+import { formatDayDisplayDate, formatSetOffTime } from '../utils/dates'
 import {
   buildGoogleMapsDirectionsUrl,
   buildGoogleMapsPlaceUrl,
@@ -160,6 +163,94 @@ function TransitIcon({ mode }: { mode: TransitMode }) {
     case 'flight':
       return <Plane className={cls} />
   }
+}
+
+function TransitConnectorPill({
+  leg,
+  href,
+  title,
+  dayColor,
+  activePalette,
+}: {
+  leg: TransitLeg
+  href: string
+  title: string
+  dayColor: string
+  activePalette: SeasonalPalette
+}) {
+  const formattedSetOff = formatSetOffTime(leg.setOffTime)
+  const setOffColor = formattedSetOff
+    ? resolveSetOffTimeColor(activePalette, dayColor)
+    : undefined
+  const modeLabel = TRANSIT_MODE_LABEL[leg.mode]
+  const setOffPreposition = leg.mode === 'walk' ? 'on' : 'by'
+  const setOffModeWord = leg.mode === 'walk' ? 'Foot' : modeLabel
+
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="washi-card relative z-10 ml-3 inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl border px-2.5 py-1 text-[0.6875rem] text-[var(--wada-ink-soft)] transition-transform hover:scale-[1.01]"
+      title={title}
+    >
+      {formattedSetOff ? (
+        <span className="inline-flex flex-wrap items-center gap-x-1 gap-y-0.5">
+          <span className="font-semibold text-[var(--wada-ink-soft)]">
+            Set off
+          </span>
+          <span
+            className="font-bold underline decoration-2 underline-offset-2"
+            style={{ color: setOffColor }}
+          >
+            {formattedSetOff}
+          </span>
+          <span className="font-semibold text-[var(--wada-ink-soft)]">
+            {setOffPreposition}
+          </span>
+          <span
+            className="inline-flex items-center gap-1 font-bold"
+            style={{ color: dayColor }}
+          >
+            <TransitIcon mode={leg.mode} />
+            {setOffModeWord}
+          </span>
+        </span>
+      ) : (
+        <span
+          className="inline-flex items-center gap-1 font-bold"
+          style={{ color: dayColor }}
+        >
+          <TransitIcon mode={leg.mode} />
+          {modeLabel}
+        </span>
+      )}
+      {leg.duration && (
+        <span className="font-mono-code text-[0.6875rem] font-semibold text-[var(--wada-ink)]">
+          {leg.duration}
+        </span>
+      )}
+      {leg.label &&
+        !/^(Train|Car|Walk)\s*·/.test(leg.label) &&
+        leg.label !== modeLabel && (
+          <span className="text-[0.6875rem] text-pretty text-[var(--wada-ink-soft)]">
+            ·{' '}
+            {formatNoOrphans(leg.label, {
+              mode: 'body',
+            })}
+          </span>
+        )}
+      {typeof leg.distanceKm === 'number' && leg.distanceKm > 0 && (
+        <span className="text-[0.65625rem] text-[var(--wada-ink-muted)]">
+          · {formatDistanceKm(leg.distanceKm)}
+        </span>
+      )}
+      <ExternalLink
+        className="h-3 w-3 shrink-0 opacity-70"
+        style={{ color: activePalette.tokens.secondaryDeep }}
+      />
+    </a>
+  )
 }
 
 export function TimelinePanel({
@@ -553,49 +644,17 @@ export function TimelinePanel({
                           aria-hidden="true"
                         />
                         {startTransitLeg ? (
-                          <a
+                          <TransitConnectorPill
+                            leg={startTransitLeg}
                             href={buildGoogleMapsDirectionsUrl(
                               startAccStop,
                               stops[0],
                               startTransitLeg.mode,
                             )}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="washi-card relative z-10 ml-3 inline-flex flex-wrap items-center gap-2 rounded-xl border px-2.5 py-1 text-[0.6875rem] text-[var(--wada-ink-soft)] transition-transform hover:scale-[1.01]"
                             title="Open directions from accommodation to first stop in Google Maps"
-                          >
-                            <span
-                              className="inline-flex items-center gap-1 font-bold"
-                              style={{ color: dayColor }}
-                            >
-                              <TransitIcon mode={startTransitLeg.mode} />
-                              {TRANSIT_MODE_LABEL[startTransitLeg.mode]}
-                            </span>
-                            <span className="font-mono-code text-[0.6875rem] font-semibold text-[var(--wada-ink)]">
-                              {startTransitLeg.duration}
-                            </span>
-                            {startTransitLeg.label &&
-                              !/^(Train|Car|Walk)\s*·/.test(
-                                startTransitLeg.label,
-                              ) && (
-                                <span className="text-[0.6875rem] text-pretty text-[var(--wada-ink-soft)]">
-                                  ·{' '}
-                                  {formatNoOrphans(startTransitLeg.label, {
-                                    mode: 'body',
-                                  })}
-                                </span>
-                              )}
-                            {typeof startTransitLeg.distanceKm === 'number' &&
-                              startTransitLeg.distanceKm > 0 && (
-                                <span className="text-[0.65625rem] text-[var(--wada-ink-muted)]">
-                                  · {formatDistanceKm(startTransitLeg.distanceKm)}
-                                </span>
-                              )}
-                            <ExternalLink
-                              className="h-3 w-3 opacity-70"
-                              style={{ color: tokens.secondaryDeep }}
-                            />
-                          </a>
+                            dayColor={dayColor}
+                            activePalette={activePalette}
+                          />
                         ) : (
                           <a
                             href={buildGoogleMapsDirectionsUrl(
@@ -816,50 +875,17 @@ export function TimelinePanel({
                               }}
                               aria-hidden="true"
                             />
-                            <a
+                            <TransitConnectorPill
+                              leg={stop.transitToNext}
                               href={buildGoogleMapsDirectionsUrl(
                                 stop,
                                 nextStop,
                                 stop.transitToNext.mode,
                               )}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="washi-card relative z-10 ml-3 inline-flex flex-wrap items-center gap-2 rounded-xl border px-2.5 py-1 text-[0.6875rem] text-[var(--wada-ink-soft)] transition-transform hover:scale-[1.01]"
                               title="Open directions in Google Maps"
-                            >
-                              <span
-                                className="inline-flex items-center gap-1 font-bold"
-                                style={{ color: dayColor }}
-                              >
-                                <TransitIcon mode={stop.transitToNext.mode} />
-                                {TRANSIT_MODE_LABEL[stop.transitToNext.mode]}
-                              </span>
-                              <span className="font-mono-code text-[0.6875rem] font-semibold text-[var(--wada-ink)]">
-                                {stop.transitToNext.duration}
-                              </span>
-                              {stop.transitToNext.label &&
-                                !/^(Train|Car|Walk)\s*·/.test(
-                                  stop.transitToNext.label,
-                                ) && (
-                                  <span className="text-[0.6875rem] text-pretty text-[var(--wada-ink-soft)]">
-                                    ·{' '}
-                                    {formatNoOrphans(stop.transitToNext.label, {
-                                      mode: 'body',
-                                    })}
-                                  </span>
-                                )}
-                              {typeof stop.transitToNext.distanceKm ===
-                                'number' &&
-                                stop.transitToNext.distanceKm > 0 && (
-                                  <span className="text-[0.65625rem] text-[var(--wada-ink-muted)]">
-                                    · {formatDistanceKm(stop.transitToNext.distanceKm)}
-                                  </span>
-                                )}
-                              <ExternalLink
-                                className="h-3 w-3 opacity-70"
-                                style={{ color: tokens.secondaryDeep }}
-                              />
-                            </a>
+                              dayColor={dayColor}
+                              activePalette={activePalette}
+                            />
                           </div>
                         )}
                         {!showTransitLeg && idx < stops.length - 1 && (
@@ -883,49 +909,17 @@ export function TimelinePanel({
                           aria-hidden="true"
                         />
                         {endTransitLeg ? (
-                          <a
+                          <TransitConnectorPill
+                            leg={endTransitLeg}
                             href={buildGoogleMapsDirectionsUrl(
                               lastStop,
                               endAccStop,
                               endTransitLeg.mode,
                             )}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="washi-card relative z-10 ml-3 inline-flex flex-wrap items-center gap-2 rounded-xl border px-2.5 py-1 text-[0.6875rem] text-[var(--wada-ink-soft)] transition-transform hover:scale-[1.01]"
                             title="Open directions from last stop to accommodation in Google Maps"
-                          >
-                            <span
-                              className="inline-flex items-center gap-1 font-bold"
-                              style={{ color: dayColor }}
-                            >
-                              <TransitIcon mode={endTransitLeg.mode} />
-                              {TRANSIT_MODE_LABEL[endTransitLeg.mode]}
-                            </span>
-                            <span className="font-mono-code text-[0.6875rem] font-semibold text-[var(--wada-ink)]">
-                              {endTransitLeg.duration}
-                            </span>
-                            {endTransitLeg.label &&
-                              !/^(Train|Car|Walk)\s*·/.test(
-                                endTransitLeg.label,
-                              ) && (
-                                <span className="text-[0.6875rem] text-pretty text-[var(--wada-ink-soft)]">
-                                  ·{' '}
-                                  {formatNoOrphans(endTransitLeg.label, {
-                                    mode: 'body',
-                                  })}
-                                </span>
-                              )}
-                            {typeof endTransitLeg.distanceKm === 'number' &&
-                              endTransitLeg.distanceKm > 0 && (
-                                <span className="text-[0.65625rem] text-[var(--wada-ink-muted)]">
-                                  · {formatDistanceKm(endTransitLeg.distanceKm)}
-                                </span>
-                              )}
-                            <ExternalLink
-                              className="h-3 w-3 opacity-70"
-                              style={{ color: tokens.secondaryDeep }}
-                            />
-                          </a>
+                            dayColor={dayColor}
+                            activePalette={activePalette}
+                          />
                         ) : (
                           <a
                             href={buildGoogleMapsDirectionsUrl(
