@@ -1644,12 +1644,12 @@ export function DaysStopsSection({
           {/* Day Details Card — Only Date, Region/City, Day Title, and Auto-Populated Historical Weather */}
           <section className={CARD_CLS}>
             <div className="flex flex-col gap-3 border-b border-[#F1F5F9] pb-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-              <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
                 <span className="inline-flex shrink-0 whitespace-nowrap rounded-lg bg-[#1E7A6E] px-2.5 py-1 font-mono-code text-xs font-bold text-white">
                   DAY {activeDay.dayNumber}
                 </span>
-                <div className="min-w-0">
-                  <h3 className="text-sm font-bold text-balance text-[#111827]">
+                <div className="min-w-0 flex-1">
+                  <h3 className="text-sm font-bold text-[#111827]">
                     {formatNoOrphans(activeDay.title || 'Untitled Day', {
                       mode: 'title',
                     })}
@@ -2233,7 +2233,7 @@ export function DaysStopsSection({
                             <span>Hide</span>
                           </button>
                         </div>
-                        <div className="mt-1.5 text-sm leading-snug font-bold text-balance text-[#111827]">
+                        <div className="mt-1.5 text-sm leading-snug font-bold text-[#111827]">
                           {formatNoOrphans(startAcc.name, { mode: 'title' })}
                         </div>
                         {startLocLabel && (
@@ -2416,7 +2416,7 @@ export function DaysStopsSection({
                           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1B365D] font-display text-xs font-bold text-white">
                             {idx + 1}
                           </span>
-                          <span className="min-w-0 flex-1 text-sm leading-snug font-bold text-balance text-[#111827]">
+                          <span className="min-w-0 flex-1 text-sm leading-snug font-bold text-[#111827]">
                             {formatNoOrphans(stop.title || 'Untitled Stop', {
                               mode: 'title',
                             })}
@@ -2900,7 +2900,7 @@ export function DaysStopsSection({
                             <span>Hide</span>
                           </button>
                         </div>
-                        <div className="mt-1.5 text-sm leading-snug font-bold text-balance text-[#111827]">
+                        <div className="mt-1.5 text-sm leading-snug font-bold text-[#111827]">
                           {formatNoOrphans(endAcc.name, { mode: 'title' })}
                         </div>
                         {endLocLabel && (

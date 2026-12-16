@@ -376,9 +376,9 @@ export function TimelinePanel({
                   />
                 </div>
 
-                <div className="flex flex-wrap items-start justify-between gap-2 pt-0.5">
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
+                <div className="pt-0.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <span
                         className="inline-flex items-center rounded-md px-2 py-0.5 font-mono-code text-[0.6875rem] font-bold text-white shadow-2xs"
                         style={{ backgroundColor: dayColor }}
@@ -402,54 +402,56 @@ export function TimelinePanel({
                         </>
                       )}
                     </div>
-                    <h2
-                      id={`day-heading-${day.id}`}
-                      className="font-editorial mt-1.5 text-base font-bold text-balance text-[var(--wada-ink)] sm:text-[1.1875rem]"
-                    >
-                      {formatNoOrphans(day.title, { mode: 'title' })}
-                    </h2>
-                    {dayAcc.headerAccommodation && (
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[var(--wada-ink-soft)]">
-                        <BedDouble
-                          className="h-3.5 w-3.5 shrink-0"
-                          style={{ color: dayColor }}
-                        />
-                        <span className="text-balance">
-                          {formatNoOrphans(dayAcc.headerAccommodation.name, {
-                            mode: 'title',
-                          })}
-                        </span>
-                        {dayAcc.isCheckoutOnlyDay && (
-                          <span className="rounded-md bg-black/5 px-1.5 py-0.5 text-[0.625rem] font-semibold text-[var(--wada-ink-muted)]">
-                            Check-out
-                          </span>
-                        )}
-                      </div>
+
+                    {selectedDayId === 'all' && (
+                      <button
+                        type="button"
+                        onClick={() => onFocusDayOnMap(day.id)}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[0.6875rem] font-semibold transition-all hover:text-white"
+                        style={{
+                          borderColor: `${dayColor}40`,
+                          backgroundColor: `${dayColor}12`,
+                          color: dayColor,
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = dayColor
+                          e.currentTarget.style.color = '#ffffff'
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = `${dayColor}12`
+                          e.currentTarget.style.color = dayColor
+                        }}
+                      >
+                        <Navigation className="h-3 w-3" />
+                        <span>Focus Day</span>
+                      </button>
                     )}
                   </div>
 
-                  {selectedDayId === 'all' && (
-                    <button
-                      type="button"
-                      onClick={() => onFocusDayOnMap(day.id)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[0.6875rem] font-semibold transition-all hover:text-white"
-                      style={{
-                        borderColor: `${dayColor}40`,
-                        backgroundColor: `${dayColor}12`,
-                        color: dayColor,
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.backgroundColor = dayColor
-                        e.currentTarget.style.color = '#ffffff'
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.backgroundColor = `${dayColor}12`
-                        e.currentTarget.style.color = dayColor
-                      }}
-                    >
-                      <Navigation className="h-3 w-3" />
-                      <span>Focus Day</span>
-                    </button>
+                  <h2
+                    id={`day-heading-${day.id}`}
+                    className="font-editorial mt-1.5 text-base font-bold text-[var(--wada-ink)] sm:text-[1.1875rem]"
+                  >
+                    {formatNoOrphans(day.title, { mode: 'title' })}
+                  </h2>
+
+                  {dayAcc.headerAccommodation && (
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[var(--wada-ink-soft)]">
+                      <BedDouble
+                        className="h-3.5 w-3.5 shrink-0"
+                        style={{ color: dayColor }}
+                      />
+                      <span>
+                        {formatNoOrphans(dayAcc.headerAccommodation.name, {
+                          mode: 'title',
+                        })}
+                      </span>
+                      {dayAcc.isCheckoutOnlyDay && (
+                        <span className="rounded-md bg-black/5 px-1.5 py-0.5 text-[0.625rem] font-semibold text-[var(--wada-ink-muted)]">
+                          Check-out
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
 
@@ -500,7 +502,7 @@ export function TimelinePanel({
                                   ? 'Start · Check-out Accommodation'
                                   : 'Start · Accommodation'}
                               </div>
-                              <div className="mt-0.5 text-[0.875rem] leading-snug font-bold break-words text-balance text-[var(--wada-ink)]">
+                              <div className="mt-0.5 text-[0.875rem] leading-snug font-bold break-words text-[var(--wada-ink)]">
                                 {formatNoOrphans(startAcc.name, {
                                   mode: 'title',
                                 })}
@@ -694,7 +696,7 @@ export function TimelinePanel({
                                 {pinNumber}
                               </span>
 
-                              <h3 className="min-w-0 flex-1 text-[0.9375rem] leading-snug font-bold text-balance text-[var(--wada-ink)]">
+                              <h3 className="min-w-0 flex-1 text-[0.9375rem] leading-snug font-bold text-[var(--wada-ink)]">
                                 {formatNoOrphans(stop.title, { mode: 'title' })}
                               </h3>
                             </div>
@@ -969,7 +971,7 @@ export function TimelinePanel({
                                   ? 'End · Check-in Accommodation'
                                   : 'End · Accommodation'}
                               </div>
-                              <div className="mt-0.5 text-[0.875rem] leading-snug font-bold break-words text-balance text-[var(--wada-ink)]">
+                              <div className="mt-0.5 text-[0.875rem] leading-snug font-bold break-words text-[var(--wada-ink)]">
                                 {formatNoOrphans(endAcc.name, { mode: 'title' })}
                               </div>
                               {getAccommodationLocationLabel(endAcc) && (

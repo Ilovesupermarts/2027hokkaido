@@ -529,7 +529,7 @@ export function OptionalVisitsSection({
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
-                            <div className="text-sm leading-snug font-bold text-balance text-[#111827] sm:text-[15px]">
+                            <div className="text-sm leading-snug font-bold text-[#111827] sm:text-[15px]">
                               {formatNoOrphans(visit.title, { mode: 'title' })}
                             </div>
                             {locLabel && (

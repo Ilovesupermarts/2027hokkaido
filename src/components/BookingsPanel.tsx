@@ -435,7 +435,7 @@ export function BookingsPanel({
 
               <h2
                 id="bookings-panel-heading"
-                className="font-editorial mt-2 text-lg font-bold text-balance text-[var(--wada-ink)] sm:text-[1.375rem]"
+                className="font-editorial mt-2 text-lg font-bold text-[var(--wada-ink)] sm:text-[1.375rem]"
               >
                 Trip Bookings
               </h2>
@@ -585,79 +585,84 @@ export function BookingsPanel({
                             aria-hidden="true"
                           />
 
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <h4 className="font-editorial text-base font-bold text-balance text-[var(--wada-ink)]">
-                                  {formatNoOrphans(acc.name, { mode: 'title' })}
-                                </h4>
-                                {summary.nights && (
-                                  <span
-                                    className="rounded-md px-2 py-0.5 font-mono-code text-[0.6875rem] font-bold"
-                                    style={{
-                                      backgroundColor: `${tokens.primary}18`,
-                                      color: tokens.primaryDeep,
-                                    }}
+                          <div>
+                            <h4 className="font-editorial text-base font-bold text-[var(--wada-ink)]">
+                              {formatNoOrphans(acc.name, { mode: 'title' })}
+                            </h4>
+
+                            {(summary.nights ||
+                              formattedCost ||
+                              acc.confirmationNumber?.trim()) && (
+                              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {summary.nights && (
+                                    <span
+                                      className="rounded-md px-2 py-0.5 font-mono-code text-[0.6875rem] font-bold"
+                                      style={{
+                                        backgroundColor: `${tokens.primary}18`,
+                                        color: tokens.primaryDeep,
+                                      }}
+                                    >
+                                      {summary.nights}
+                                    </span>
+                                  )}
+                                  {formattedCost && (
+                                    <span
+                                      className="inline-flex items-center gap-1 rounded-md border border-[var(--wada-border-strong)] bg-white/90 px-2 py-0.5 font-mono-code text-xs font-bold text-[var(--wada-ink)] shadow-2xs"
+                                      title="Booking cost"
+                                    >
+                                      <Banknote
+                                        className="h-3.5 w-3.5 shrink-0"
+                                        style={{ color: tokens.primaryDeep }}
+                                        aria-hidden="true"
+                                      />
+                                      <span>{formattedCost}</span>
+                                    </span>
+                                  )}
+                                </div>
+
+                                {acc.confirmationNumber?.trim() && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void handleCopyCode(acc.confirmationNumber!)
+                                    }
+                                    title="Tap to copy booking confirmation number"
+                                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--wada-border-strong)] bg-white/90 px-2.5 py-1.5 font-mono-code text-xs font-bold text-[var(--wada-ink)] shadow-2xs transition-colors hover:bg-white active:scale-[0.98]"
                                   >
-                                    {summary.nights}
-                                  </span>
-                                )}
-                                {formattedCost && (
-                                  <span
-                                    className="inline-flex items-center gap-1 rounded-md border border-[var(--wada-border-strong)] bg-white/90 px-2 py-0.5 font-mono-code text-xs font-bold text-[var(--wada-ink)] shadow-2xs"
-                                    title="Booking cost"
-                                  >
-                                    <Banknote
-                                      className="h-3.5 w-3.5 shrink-0"
-                                      style={{ color: tokens.primaryDeep }}
-                                      aria-hidden="true"
+                                    <Hash
+                                      className="h-3 w-3 shrink-0"
+                                      style={{ color: tokens.botanicalDeep }}
                                     />
-                                    <span>{formattedCost}</span>
-                                  </span>
+                                    <span>{acc.confirmationNumber.trim()}</span>
+                                    <Copy className="h-3 w-3 shrink-0 opacity-60" />
+                                  </button>
                                 )}
                               </div>
+                            )}
 
-                              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-[var(--wada-ink-soft)]">
-                                <span className="inline-flex items-center gap-1.5">
-                                  <Calendar
-                                    className="h-3.5 w-3.5 shrink-0"
-                                    style={{ color: tokens.primaryDeep }}
-                                  />
+                            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-[var(--wada-ink-soft)]">
+                              <span className="inline-flex items-center gap-1.5">
+                                <Calendar
+                                  className="h-3.5 w-3.5 shrink-0"
+                                  style={{ color: tokens.primaryDeep }}
+                                />
+                                <span>
+                                  {inFmt && outFmt
+                                    ? `${inFmt.date} → ${outFmt.date}`
+                                    : summary.dates || 'Dates TBC'}
+                                </span>
+                              </span>
+                              {(acc.checkIn || acc.checkOut) && (
+                                <span className="inline-flex items-center gap-1 font-mono-code text-[0.6875rem] text-[var(--wada-ink-muted)]">
+                                  <Clock className="h-3 w-3 shrink-0" />
                                   <span>
-                                    {inFmt && outFmt
-                                      ? `${inFmt.date} → ${outFmt.date}`
-                                      : summary.dates || 'Dates TBC'}
+                                    In {acc.checkIn || '15:00'} · Out{' '}
+                                    {acc.checkOut || '11:00'}
                                   </span>
                                 </span>
-                                {(acc.checkIn || acc.checkOut) && (
-                                  <span className="inline-flex items-center gap-1 font-mono-code text-[0.6875rem] text-[var(--wada-ink-muted)]">
-                                    <Clock className="h-3 w-3 shrink-0" />
-                                    <span>
-                                      In {acc.checkIn || '15:00'} · Out{' '}
-                                      {acc.checkOut || '11:00'}
-                                    </span>
-                                  </span>
-                                )}
-                              </div>
+                              )}
                             </div>
-
-                            {acc.confirmationNumber?.trim() && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void handleCopyCode(acc.confirmationNumber!)
-                                }
-                                title="Tap to copy booking confirmation number"
-                                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--wada-border-strong)] bg-white/90 px-2.5 py-1.5 font-mono-code text-xs font-bold text-[var(--wada-ink)] shadow-2xs transition-colors hover:bg-white active:scale-[0.98]"
-                              >
-                                <Hash
-                                  className="h-3 w-3 shrink-0"
-                                  style={{ color: tokens.botanicalDeep }}
-                                />
-                                <span>{acc.confirmationNumber.trim()}</span>
-                                <Copy className="h-3 w-3 shrink-0 opacity-60" />
-                              </button>
-                            )}
                           </div>
 
                           {locLabel && (
@@ -804,49 +809,54 @@ export function BookingsPanel({
                           />
 
                           {/* Header */}
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <h4 className="font-editorial text-base font-bold text-[var(--wada-ink)]">
-                                  {title}
-                                </h4>
-                                {formattedCost && (
-                                  <span
-                                    className="inline-flex items-center gap-1 rounded-md border border-[var(--wada-border-strong)] bg-white/90 px-2 py-0.5 font-mono-code text-xs font-bold text-[var(--wada-ink)] shadow-2xs"
-                                    title="Booking cost"
+                          <div>
+                            <h4 className="font-editorial text-base font-bold text-[var(--wada-ink)]">
+                              {formatNoOrphans(title, { mode: 'title' })}
+                            </h4>
+
+                            {(formattedCost ||
+                              car.vehicleType.trim() ||
+                              car.confirmationNumber.trim()) && (
+                              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                  {formattedCost && (
+                                    <span
+                                      className="inline-flex items-center gap-1 rounded-md border border-[var(--wada-border-strong)] bg-white/90 px-2 py-0.5 font-mono-code text-xs font-bold text-[var(--wada-ink)] shadow-2xs"
+                                      title="Booking cost"
+                                    >
+                                      <Banknote
+                                        className="h-3.5 w-3.5 shrink-0"
+                                        style={{ color: tokens.botanicalDeep }}
+                                        aria-hidden="true"
+                                      />
+                                      <span>{formattedCost}</span>
+                                    </span>
+                                  )}
+                                  {car.vehicleType.trim() && (
+                                    <p className="text-xs font-semibold text-[var(--wada-ink-soft)]">
+                                      {car.vehicleType.trim()}
+                                    </p>
+                                  )}
+                                </div>
+
+                                {car.confirmationNumber.trim() && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void handleCopyCode(car.confirmationNumber)
+                                    }
+                                    title="Tap to copy booking confirmation number"
+                                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--wada-border-strong)] bg-white/90 px-2.5 py-1.5 font-mono-code text-xs font-bold text-[var(--wada-ink)] shadow-2xs transition-colors hover:bg-white active:scale-[0.98]"
                                   >
-                                    <Banknote
-                                      className="h-3.5 w-3.5 shrink-0"
+                                    <Hash
+                                      className="h-3 w-3 shrink-0"
                                       style={{ color: tokens.botanicalDeep }}
-                                      aria-hidden="true"
                                     />
-                                    <span>{formattedCost}</span>
-                                  </span>
+                                    <span>{car.confirmationNumber.trim()}</span>
+                                    <Copy className="h-3 w-3 shrink-0 opacity-60" />
+                                  </button>
                                 )}
                               </div>
-                              {car.vehicleType.trim() && (
-                                <p className="mt-0.5 text-xs font-semibold text-[var(--wada-ink-soft)]">
-                                  {car.vehicleType.trim()}
-                                </p>
-                              )}
-                            </div>
-
-                            {car.confirmationNumber.trim() && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void handleCopyCode(car.confirmationNumber)
-                                }
-                                title="Tap to copy booking confirmation number"
-                                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--wada-border-strong)] bg-white/90 px-2.5 py-1.5 font-mono-code text-xs font-bold text-[var(--wada-ink)] shadow-2xs transition-colors hover:bg-white active:scale-[0.98]"
-                              >
-                                <Hash
-                                  className="h-3 w-3 shrink-0"
-                                  style={{ color: tokens.botanicalDeep }}
-                                />
-                                <span>{car.confirmationNumber.trim()}</span>
-                                <Copy className="h-3 w-3 shrink-0 opacity-60" />
-                              </button>
                             )}
                           </div>
 
@@ -1024,60 +1034,66 @@ export function BookingsPanel({
                           />
 
                           {/* Header */}
-                          <div className="flex flex-wrap items-start justify-between gap-2">
-                            <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <h4 className="font-editorial text-base font-bold text-[var(--wada-ink)]">
-                                  {title}
-                                </h4>
-                                {dateFmt && (
-                                  <span
-                                    className="rounded-md px-2 py-0.5 font-mono-code text-[0.6875rem] font-bold"
-                                    style={{
-                                      backgroundColor: `${tokens.secondary}18`,
-                                      color: tokens.secondaryDeep,
-                                    }}
+                          <div>
+                            <h4 className="font-editorial text-base font-bold text-[var(--wada-ink)]">
+                              {formatNoOrphans(title, { mode: 'title' })}
+                            </h4>
+
+                            {(dateFmt ||
+                              formattedCost ||
+                              train.ticketType?.trim() ||
+                              train.confirmationNumber.trim()) && (
+                              <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                                  {dateFmt && (
+                                    <span
+                                      className="rounded-md px-2 py-0.5 font-mono-code text-[0.6875rem] font-bold"
+                                      style={{
+                                        backgroundColor: `${tokens.secondary}18`,
+                                        color: tokens.secondaryDeep,
+                                      }}
+                                    >
+                                      {dateFmt.date}
+                                    </span>
+                                  )}
+                                  {formattedCost && (
+                                    <span
+                                      className="inline-flex items-center gap-1 rounded-md border border-[var(--wada-border-strong)] bg-white/90 px-2 py-0.5 font-mono-code text-xs font-bold text-[var(--wada-ink)] shadow-2xs"
+                                      title="Booking cost"
+                                    >
+                                      <Banknote
+                                        className="h-3.5 w-3.5 shrink-0"
+                                        style={{ color: tokens.secondaryDeep }}
+                                        aria-hidden="true"
+                                      />
+                                      <span>{formattedCost}</span>
+                                    </span>
+                                  )}
+                                  {train.ticketType?.trim() && (
+                                    <p className="text-xs font-medium text-[var(--wada-ink-muted)]">
+                                      {train.ticketType.trim()}
+                                    </p>
+                                  )}
+                                </div>
+
+                                {train.confirmationNumber.trim() && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void handleCopyCode(train.confirmationNumber)
+                                    }
+                                    title="Tap to copy reservation / pickup code"
+                                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--wada-border-strong)] bg-white/90 px-2.5 py-1.5 font-mono-code text-xs font-bold text-[var(--wada-ink)] shadow-2xs transition-colors hover:bg-white active:scale-[0.98]"
                                   >
-                                    {dateFmt.date}
-                                  </span>
-                                )}
-                                {formattedCost && (
-                                  <span
-                                    className="inline-flex items-center gap-1 rounded-md border border-[var(--wada-border-strong)] bg-white/90 px-2 py-0.5 font-mono-code text-xs font-bold text-[var(--wada-ink)] shadow-2xs"
-                                    title="Booking cost"
-                                  >
-                                    <Banknote
-                                      className="h-3.5 w-3.5 shrink-0"
+                                    <Hash
+                                      className="h-3 w-3 shrink-0"
                                       style={{ color: tokens.secondaryDeep }}
-                                      aria-hidden="true"
                                     />
-                                    <span>{formattedCost}</span>
-                                  </span>
+                                    <span>{train.confirmationNumber.trim()}</span>
+                                    <Copy className="h-3 w-3 shrink-0 opacity-60" />
+                                  </button>
                                 )}
                               </div>
-                              {train.ticketType?.trim() && (
-                                <p className="mt-0.5 text-xs font-medium text-[var(--wada-ink-muted)]">
-                                  {train.ticketType.trim()}
-                                </p>
-                              )}
-                            </div>
-
-                            {train.confirmationNumber.trim() && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void handleCopyCode(train.confirmationNumber)
-                                }
-                                title="Tap to copy reservation / pickup code"
-                                className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--wada-border-strong)] bg-white/90 px-2.5 py-1.5 font-mono-code text-xs font-bold text-[var(--wada-ink)] shadow-2xs transition-colors hover:bg-white active:scale-[0.98]"
-                              >
-                                <Hash
-                                  className="h-3 w-3 shrink-0"
-                                  style={{ color: tokens.secondaryDeep }}
-                                />
-                                <span>{train.confirmationNumber.trim()}</span>
-                                <Copy className="h-3 w-3 shrink-0 opacity-60" />
-                              </button>
                             )}
                           </div>
 
