@@ -37,7 +37,12 @@ import {
   normalizeSimpleTransitMode,
   resolveDayAccommodations,
 } from '../utils/accommodations'
-import { formatDayDisplayDate, formatSetOffTime } from '../utils/dates'
+import {
+  formatDayDisplayDate,
+  formatIsoDate,
+  formatSetOffTime,
+  parseDisplayDateToIso,
+} from '../utils/dates'
 import {
   buildGoogleMapsDirectionsUrl,
   buildGoogleMapsPlaceUrl,
@@ -145,6 +150,42 @@ function AccommodationBookingFilesButton({
       </button>
     </div>
   )
+}
+
+function formatCompactDayDate(day: ItineraryDay): string {
+  const iso = parseDisplayDateToIso(day.date)
+  if (iso) {
+    const fmt = formatIsoDate(iso)
+    if (fmt) return `${fmt.date}, ${fmt.weekdayShort}`
+  }
+  return formatDayDisplayDate(day)
+}
+
+const CJK_RE = /[\u3040-\u30FF\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/
+
+/**
+ * Splits a short non-CJK trailing parenthetical highlight (e.g. "(No Repacking!)")
+ * from a long day title so it renders as a tidy badge instead of hanging alone on
+ * a sparse extra headline line.
+ */
+function splitDayTitleNote(rawTitle: string): {
+  mainTitle: string
+  note: string | null
+} {
+  const trimmed = rawTitle.trim()
+  const match = /^(.*\S)\s+\(([^()]+)\)$/.exec(trimmed)
+  if (!match) return { mainTitle: trimmed, note: null }
+  const mainTitle = match[1].trim()
+  const note = match[2].trim()
+  if (
+    mainTitle.length < 12 ||
+    note.length < 2 ||
+    note.length > 24 ||
+    CJK_RE.test(note)
+  ) {
+    return { mainTitle: trimmed, note: null }
+  }
+  return { mainTitle, note }
 }
 
 function TransitIcon({ mode }: { mode: TransitMode }) {
@@ -467,96 +508,124 @@ export function TimelinePanel({
                   />
                 </div>
 
-                <div className="pt-0.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <span
-                        className="inline-flex items-center rounded-md px-2 py-0.5 font-mono-code text-[0.6875rem] font-bold text-white shadow-2xs"
-                        style={{ backgroundColor: dayColor }}
-                      >
-                        DAY {day.dayNumber}
-                      </span>
-                      <span className="text-xs font-semibold text-[var(--wada-ink-soft)]">
-                        {formatDayDisplayDate(day)}
-                      </span>
-                      {day.region && (
-                        <>
-                          <span className="text-xs text-[var(--wada-border-strong)]">
-                            •
-                          </span>
-                          <span
-                            className="text-xs font-bold"
-                            style={{ color: dayColor }}
-                          >
-                            {day.region}
-                          </span>
-                        </>
+                {(() => {
+                  const { mainTitle, note: titleNote } = splitDayTitleNote(
+                    day.title,
+                  )
+                  return (
+                    <>
+                      <div className="pt-0.5">
+                        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
+                          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                            <span
+                              className="inline-flex shrink-0 items-center rounded-md px-2 py-0.5 font-mono-code text-[0.6875rem] font-bold text-white shadow-2xs"
+                              style={{ backgroundColor: dayColor }}
+                            >
+                              DAY {day.dayNumber}
+                            </span>
+                            <span className="whitespace-nowrap text-xs font-semibold text-[var(--wada-ink-soft)]">
+                              {formatCompactDayDate(day)}
+                            </span>
+                            {day.region && (
+                              <span
+                                className="inline-flex items-center rounded-md px-2 py-0.5 text-[0.6875rem] font-bold"
+                                style={{
+                                  backgroundColor: `${dayColor}14`,
+                                  color: dayColor,
+                                }}
+                              >
+                                {day.region}
+                              </span>
+                            )}
+                            {titleNote && (
+                              <span
+                                className="inline-flex items-center rounded-md border px-2 py-0.5 text-[0.6875rem] font-semibold"
+                                style={{
+                                  backgroundColor: `${tokens.botanical}12`,
+                                  borderColor: `${tokens.botanical}2E`,
+                                  color: tokens.botanicalDeep,
+                                }}
+                              >
+                                {titleNote}
+                              </span>
+                            )}
+                          </div>
+
+                          {selectedDayId === 'all' && (
+                            <button
+                              type="button"
+                              onClick={() => onFocusDayOnMap(day.id)}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[0.6875rem] font-semibold transition-all hover:text-white"
+                              style={{
+                                borderColor: `${dayColor}40`,
+                                backgroundColor: `${dayColor}12`,
+                                color: dayColor,
+                              }}
+                              onMouseEnter={(e) => {
+                                e.currentTarget.style.backgroundColor = dayColor
+                                e.currentTarget.style.color = '#ffffff'
+                              }}
+                              onMouseLeave={(e) => {
+                                e.currentTarget.style.backgroundColor = `${dayColor}12`
+                                e.currentTarget.style.color = dayColor
+                              }}
+                            >
+                              <Navigation className="h-3 w-3" />
+                              <span>Focus Day</span>
+                            </button>
+                          )}
+                        </div>
+
+                        <h2
+                          id={`day-heading-${day.id}`}
+                          className="font-editorial mt-2 text-base leading-[1.26] font-bold tracking-[-0.015em] text-[var(--wada-ink)] sm:text-[1.1875rem] sm:leading-[1.24]"
+                        >
+                          {formatNoOrphans(mainTitle, { mode: 'title' })}
+                        </h2>
+                      </div>
+
+                      {(dayAcc.headerAccommodation || day.weatherHint) && (
+                        <div className="mt-2.5 space-y-1.5 border-t border-[var(--wada-border)] pt-2.5">
+                          {dayAcc.headerAccommodation && (
+                            <div className="flex items-start gap-2 text-xs leading-snug font-semibold text-[var(--wada-ink-soft)]">
+                              <BedDouble
+                                className="mt-[0.125rem] h-3.5 w-3.5 shrink-0"
+                                style={{ color: dayColor }}
+                              />
+                              <div className="min-w-0 flex-1">
+                                <span>
+                                  {formatNoOrphans(
+                                    dayAcc.headerAccommodation.name,
+                                    { mode: 'title' },
+                                  )}
+                                </span>
+                                {dayAcc.isCheckoutOnlyDay && (
+                                  <span className="ml-1.5 inline-flex align-middle rounded-md bg-black/6 px-1.5 py-0.5 text-[0.625rem] font-semibold text-[var(--wada-ink-muted)]">
+                                    Check-out
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {day.weatherHint && (
+                            <div className="flex items-start gap-2 text-xs leading-snug text-[var(--wada-ink-muted)]">
+                              <CloudSun
+                                className="mt-[0.125rem] h-3.5 w-3.5 shrink-0"
+                                style={{ color: tokens.secondary }}
+                              />
+                              <span className="min-w-0 flex-1 text-pretty">
+                                {formatNoOrphans(day.weatherHint, {
+                                  mode: 'body',
+                                })}
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       )}
-                    </div>
-
-                    {selectedDayId === 'all' && (
-                      <button
-                        type="button"
-                        onClick={() => onFocusDayOnMap(day.id)}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[0.6875rem] font-semibold transition-all hover:text-white"
-                        style={{
-                          borderColor: `${dayColor}40`,
-                          backgroundColor: `${dayColor}12`,
-                          color: dayColor,
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.backgroundColor = dayColor
-                          e.currentTarget.style.color = '#ffffff'
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.backgroundColor = `${dayColor}12`
-                          e.currentTarget.style.color = dayColor
-                        }}
-                      >
-                        <Navigation className="h-3 w-3" />
-                        <span>Focus Day</span>
-                      </button>
-                    )}
-                  </div>
-
-                  <h2
-                    id={`day-heading-${day.id}`}
-                    className="font-editorial mt-1.5 text-base font-bold text-[var(--wada-ink)] sm:text-[1.1875rem]"
-                  >
-                    {formatNoOrphans(day.title, { mode: 'title' })}
-                  </h2>
-
-                  {dayAcc.headerAccommodation && (
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-[var(--wada-ink-soft)]">
-                      <BedDouble
-                        className="h-3.5 w-3.5 shrink-0"
-                        style={{ color: dayColor }}
-                      />
-                      <span>
-                        {formatNoOrphans(dayAcc.headerAccommodation.name, {
-                          mode: 'title',
-                        })}
-                      </span>
-                      {dayAcc.isCheckoutOnlyDay && (
-                        <span className="rounded-md bg-black/5 px-1.5 py-0.5 text-[0.625rem] font-semibold text-[var(--wada-ink-muted)]">
-                          Check-out
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {day.weatherHint && (
-                  <div className="mt-2.5 flex items-center gap-1.5 border-t border-[var(--wada-border)] pt-2.5 text-xs text-[var(--wada-ink-muted)]">
-                    <CloudSun
-                      className="h-3.5 w-3.5 shrink-0"
-                      style={{ color: tokens.secondary }}
-                    />
-                    <span className="text-pretty">
-                      {formatNoOrphans(day.weatherHint, { mode: 'body' })}
-                    </span>
-                  </div>
-                )}
+                    </>
+                  )
+                })()}
               </div>
 
               {/* Stops & Transit Connectors */}
@@ -739,7 +808,7 @@ export function TimelinePanel({
 
                           <div className="min-w-0 pl-1.5">
                             {/* Pin + Title */}
-                            <div className="flex items-center gap-2.5">
+                            <div className="flex items-start gap-2.5">
                               <span
                                 className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold text-white shadow-xs ring-2 ring-[#FFFDF9] transition-transform sm:h-8 sm:w-8 ${
                                   isSelected || isHovered ? 'scale-110' : ''
@@ -755,7 +824,7 @@ export function TimelinePanel({
                                 {pinNumber}
                               </span>
 
-                              <h3 className="min-w-0 flex-1 text-[0.9375rem] leading-snug font-bold text-[var(--wada-ink)]">
+                              <h3 className="min-w-0 flex-1 pt-0.5 text-[0.9375rem] leading-[1.3] font-bold text-[var(--wada-ink)]">
                                 {formatNoOrphans(stop.title, { mode: 'title' })}
                               </h3>
                             </div>

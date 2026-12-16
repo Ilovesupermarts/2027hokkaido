@@ -1758,12 +1758,12 @@ export function DaysStopsSection({
           {/* Day Details Card — Only Date, Region/City, Day Title, and Auto-Populated Historical Weather */}
           <section className={CARD_CLS}>
             <div className="flex flex-col gap-3 border-b border-[#F1F5F9] pb-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-              <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                <span className="inline-flex shrink-0 whitespace-nowrap rounded-lg bg-[#1E7A6E] px-2.5 py-1 font-mono-code text-xs font-bold text-white">
+              <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                <span className="mt-0.5 inline-flex shrink-0 whitespace-nowrap rounded-lg bg-[#1E7A6E] px-2.5 py-1 font-mono-code text-xs font-bold text-white">
                   DAY {activeDay.dayNumber}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-sm font-bold text-[#111827]">
+                  <h3 className="text-sm leading-snug font-bold text-[#111827]">
                     {formatNoOrphans(activeDay.title || 'Untitled Day', {
                       mode: 'title',
                     })}

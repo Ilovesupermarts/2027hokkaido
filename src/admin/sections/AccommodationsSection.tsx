@@ -1239,12 +1239,12 @@ export function AccommodationsSection({
                 className="rounded-2xl border border-[#E5E9F0] bg-white px-4 py-3.5 shadow-2xs transition-colors hover:border-slate-300"
               >
                 {/* Header: Icon + Name + Nights & Cost badges */}
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1B365D]/10 text-[#1B365D]">
+                <div className="flex items-start gap-2.5">
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#1B365D]/10 text-[#1B365D]">
                     <BedDouble className="h-4 w-4" />
                   </div>
                   <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
-                    <h3 className="text-sm font-bold text-[#111827]">
+                    <h3 className="text-sm leading-snug font-bold text-[#111827]">
                       {formatNoOrphans(acc.name, { mode: 'title' })}
                     </h3>
                     {summary.nights && (

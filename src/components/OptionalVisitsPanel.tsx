@@ -486,7 +486,7 @@ export function OptionalVisitsPanel({
 
                         <div className="min-w-0 pl-1.5">
                           {/* Pin / Bookmark + Title */}
-                          <div className="flex items-center gap-2.5">
+                          <div className="flex items-start gap-2.5">
                             <span
                               className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-display text-xs font-bold text-white shadow-xs ring-2 ring-[#FFFDF9] transition-transform sm:h-8 sm:w-8 ${
                                 isSelected || isHovered ? 'scale-110' : ''
@@ -506,7 +506,7 @@ export function OptionalVisitsPanel({
                               {pinNumber ?? <Bookmark className="h-3.5 w-3.5" />}
                             </span>
 
-                            <h4 className="min-w-0 flex-1 text-[0.9375rem] leading-snug font-bold text-[var(--wada-ink)]">
+                            <h4 className="min-w-0 flex-1 pt-0.5 text-[0.9375rem] leading-[1.3] font-bold text-[var(--wada-ink)]">
                               {formatNoOrphans(visit.title, { mode: 'title' })}
                             </h4>
                           </div>
