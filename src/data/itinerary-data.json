@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-16T08:06:44.489Z",
+  "updatedAt": "2026-12-19T14:44:25.534Z",
   "themeSeasonMode": "autumn",
   "overviewTitle": "Hokkaido 2027 Trip Overview",
   "overviewContent": "<p>Welcome to our <strong>Hokkaido 2027</strong> early-summer journey — a 9-day family adventure from <em>Tokyo</em> north by bullet train to <em>Hakodate</em>, across <em>Lake Toya</em>, <em>Niseko</em>, <em>Yoichi</em>, <em>Otaru</em>, and <em>Sapporo West</em>, to the flower hills of <em>Furano &amp; Biei</em>, before flying back via <em>New Chitose</em> to <em>Haneda</em>.</p><h3>Trip Highlights</h3><ul><li><strong>Tokyo &amp; Shinkansen North:</strong> Step-free arrival at Haneda and the emerald-green Hayabusa 5 bullet train straight to Shin-Hakodate-Hokuto.</li><li><strong>Hakodate &amp; Southern Coast:</strong> Lucky Pierrot flagship, Kanemori Red Brick Warehouse, Morning Market kaisendon, Goryōkaku Tower, Shikabe Geyser Park steam feast, and Mt. Hakodate panorama.</li><li><strong>Lake Toya, Niseko, Yoichi &amp; Otaru:</strong> Caldera panoramas, MILK KOBO dairy treats, June cherry picking in Yoichi, seaside charcoal herring BBQ at Aotsuka Shokudo, LeTAO, and Otaru Canal.</li><li><strong>Sapporo West &amp; Furano / Biei Finale:</strong> King crab brunch at Sapporo Curb Market, peak June roses at Shiroi Koibito Park, Farm Tomita lavender, Shikisai-no-oka, Shirogane Blue Pond, Campana Rokkatei, and a 3+ hour CTS airport gourmet finale.</li></ul><h3>Overnight Bases</h3><ol><li><strong>Day 1 (18 Jun):</strong> Tokyo (1N)</li><li><strong>Days 2–3 (19–20 Jun):</strong> Hakodate (2N — no repacking on Day 3)</li><li><strong>Days 4–5 (21–22 Jun):</strong> Kutchan / Niseko (2N — no repacking on Day 5)</li><li><strong>Days 6–7 (23–24 Jun):</strong> Furano (2N — no repacking on Day 7)</li><li><strong>Day 8 (25 Jun):</strong> Tokyo / Haneda (1N)</li></ol>",
@@ -3898,6 +3898,54 @@
       "headerImage": "stop-photos/opt-1797295332530.jpg",
       "headerImageAlt": "スーパー一色",
       "headerImageAttribution": "Photo · ゆみおくん (Google Maps)",
+      "summary": ""
+    },
+    {
+      "id": "opt-1797691452384",
+      "title": "Lake Hill Farm レークヒル･ファーム",
+      "location": "Lake Hill Farm, 127 Hanawa, Toyako, Abuta District, Hokkaido 049-5724",
+      "city": "Lake Toya",
+      "purpose": "cafe-dessert",
+      "category": "food",
+      "neighborhood": "127 Hanawa, Toyako, Abuta District, Hokkaido 049-5724",
+      "googlePlaceId": "ChIJt84zVDJWdV8RiDubucSznAM",
+      "lat": 42.61553,
+      "lng": 140.78649,
+      "headerPhotos": [
+        {
+          "url": "stop-photos/opt-1797691452384-lake-hill-farm.jpg",
+          "alt": "Lake Hill Farm レークヒル･ファーム",
+          "attribution": "Photo · Esther L (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797691452384-lake-hill-farm-2.jpg",
+          "alt": "Lake Hill Farm レークヒル･ファーム",
+          "attribution": "Photo · レークヒル･ファーム (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797691452384-lake-hill-farm-3.jpg",
+          "alt": "Lake Hill Farm レークヒル･ファーム",
+          "attribution": "Photo · Chen (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797691452384-lake-hill-farm-4.jpg",
+          "alt": "Lake Hill Farm レークヒル･ファーム",
+          "attribution": "Photo · 米米 (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797691452384-lake-hill-farm-5.jpg",
+          "alt": "Lake Hill Farm レークヒル･ファーム",
+          "attribution": "Photo · 陳聖元 (Google Maps)"
+        },
+        {
+          "url": "stop-photos/opt-1797691452384-lake-hill-farm-6.jpg",
+          "alt": "Lake Hill Farm レークヒル･ファーム",
+          "attribution": "Photo · Lim Mike (Google Maps)"
+        }
+      ],
+      "headerImage": "stop-photos/opt-1797691452384-lake-hill-farm.jpg",
+      "headerImageAlt": "Lake Hill Farm レークヒル･ファーム",
+      "headerImageAttribution": "Photo · Esther L (Google Maps)",
       "summary": ""
     }
   ],
